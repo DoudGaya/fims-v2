@@ -105,79 +105,192 @@ export async function GET(req: NextRequest) {
       where.agentId = agentId;
     }
 
-    // Export to CSV if requested
+    // Export to CSV if requested (streaming + excluding heavy base64 photo columns)
     if (isExport) {
-      const records = await prisma.household.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          agent: {
-            select: { firstName: true, lastName: true, email: true },
-          },
-        },
-      });
+      const csvCell = (v: unknown): string => {
+        if (v === null || v === undefined) return '""';
+        const s = String(v).replace(/\r?\n/g, ' ').replace(/"/g, '""');
+        return `"${s}"`;
+      };
 
       const headers = [
         'House Number',
-        'Head Full Name',
-        'Phone Number',
-        'NIN',
-        'Gender',
+        'House Type',
         'State',
         'LGA',
         'Ward',
         'Polling Unit',
+        'Street / Landmark',
+        'GPS Address',
         'Latitude',
         'Longitude',
+        'GPS Accuracy (m)',
+        'Head First Name',
+        'Head Middle Name',
+        'Head Last Name',
+        'Head Phone',
+        'Phone Verified',
+        'Head NIN',
+        'NIN Verified',
+        'Gender',
+        'Date of Birth',
+        'Marital Status',
+        'Employment Status',
+        'Major Occupation',
+        'Education Level',
+        'Email',
+        'State of Origin',
+        'LGA of Origin',
+        'NIN Residence Address',
         'Wives Count',
         'Children Count',
-        'Total Members',
+        'Other Dependents',
+        'Total Household Members',
+        'Dependents Notes',
+        'Has Livestock',
+        'Cattle',
+        'Horses',
+        'Sheep',
+        'Goats',
+        'Poultry',
+        'Donkeys',
+        'Other Animals',
+        'Total Animals',
+        'Livestock Notes',
         'Telco Providers',
         'Network Type',
         'Commercial Customers',
         'PUE Enabled',
         'PUE Type',
-        'Energy Source',
-        'Status',
+        'PUE Equipment',
+        'PUE Daily Hours',
+        'Primary Energy Source',
+        'Water Source',
+        'Intervention Status',
+        'Intervention Type',
+        'Intervention Notes',
         'Agent Name',
+        'Agent Email',
+        'Agent Phone',
         'Captured Date',
+        'Synced Date',
       ];
 
-      const csvRows = [headers.join(',')];
-      for (const r of records) {
-        const row = [
-          `"${r.houseNumber}"`,
-          `"${r.headFirstName} ${r.headLastName}"`,
-          `"${r.headPhone}"`,
-          `"${r.headNin || ''}"`,
-          `"${r.headGender}"`,
-          `"${r.state}"`,
-          `"${r.lga}"`,
-          `"${r.ward}"`,
-          `"${r.pollingUnit}"`,
-          r.latitude || '',
-          r.longitude || '',
-          r.wivesCount,
-          r.childrenCount,
-          r.totalHouseholdMembers,
-          `"${(r.telcoProviders || []).join(', ')}"`,
-          `"${r.networkType || ''}"`,
-          r.commercialCustomersCount,
-          r.hasPUE ? 'Yes' : 'No',
-          `"${r.pueType || ''}"`,
-          `"${r.primaryEnergySource || ''}"`,
-          `"${r.interventionStatus}"`,
-          `"${r.agent ? `${r.agent.firstName} ${r.agent.lastName}` : ''}"`,
-          `"${new Date(r.createdAt).toISOString()}"`,
-        ];
-        csvRows.push(row.join(','));
-      }
+      const encoder = new TextEncoder();
+      const BATCH_SIZE = 1000;
 
-      return new NextResponse(csvRows.join('\n'), {
+      const stream = new ReadableStream({
+        async start(controller) {
+          try {
+            // UTF-8 BOM for clean Excel import + header row
+            controller.enqueue(encoder.encode('\uFEFF' + headers.map(csvCell).join(',') + '\n'));
+
+            let cursorId: string | undefined;
+            while (true) {
+              const records = await prisma.household.findMany({
+                where,
+                take: BATCH_SIZE,
+                ...(cursorId ? { skip: 1, cursor: { id: cursorId } } : {}),
+                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+                select: {
+                  ...HOUSEHOLD_LIST_SELECT,
+                  agent: {
+                    select: { firstName: true, lastName: true, email: true, phoneNumber: true },
+                  },
+                },
+              });
+
+              if (records.length === 0) break;
+
+              const lines: string[] = [];
+              for (const r of records) {
+                const agentName = r.agent
+                  ? [r.agent.firstName, r.agent.lastName].filter(Boolean).join(' ')
+                  : '';
+                const row = [
+                  csvCell(r.houseNumber),
+                  csvCell(r.houseType),
+                  csvCell(r.state),
+                  csvCell(r.lga),
+                  csvCell(r.ward),
+                  csvCell(r.pollingUnit),
+                  csvCell(r.address),
+                  csvCell(r.gpsAddress),
+                  r.latitude ?? '',
+                  r.longitude ?? '',
+                  r.accuracy ?? '',
+                  csvCell(r.headFirstName),
+                  csvCell(r.headMiddleName),
+                  csvCell(r.headLastName),
+                  csvCell(r.headPhone),
+                  r.headPhoneVerified ? 'Yes' : 'No',
+                  csvCell(r.headNin),
+                  r.headNinVerified ? 'Yes' : 'No',
+                  csvCell(r.headGender),
+                  r.headDateOfBirth ? new Date(r.headDateOfBirth).toISOString().slice(0, 10) : '',
+                  csvCell(r.headMaritalStatus),
+                  csvCell(r.headEmploymentStatus),
+                  csvCell(r.headOccupation),
+                  csvCell(r.headEducationLevel),
+                  csvCell(r.headEmail),
+                  csvCell(r.headStateOfOrigin),
+                  csvCell(r.headLgaOfOrigin),
+                  csvCell(r.headResidenceAddress),
+                  r.wivesCount,
+                  r.childrenCount,
+                  r.otherDependentsCount,
+                  r.totalHouseholdMembers,
+                  csvCell(r.dependentsNotes),
+                  r.hasLivestock ? 'Yes' : 'No',
+                  r.cattleCount,
+                  r.horsesCount,
+                  r.sheepCount,
+                  r.goatsCount,
+                  r.poultryCount,
+                  r.donkeysCount,
+                  r.otherAnimalsCount,
+                  r.totalAnimalsCount,
+                  csvCell(r.livestockNotes),
+                  csvCell((r.telcoProviders || []).join(', ')),
+                  csvCell(r.networkType),
+                  r.commercialCustomersCount,
+                  r.hasPUE ? 'Yes' : 'No',
+                  csvCell(r.pueType),
+                  csvCell((r.pueEquipment || []).join(', ')),
+                  r.pueDailyHours ?? '',
+                  csvCell(r.primaryEnergySource),
+                  csvCell(r.waterSource),
+                  csvCell(r.interventionStatus),
+                  csvCell(r.interventionType),
+                  csvCell(r.interventionNotes),
+                  csvCell(agentName),
+                  csvCell(r.agent?.email),
+                  csvCell(r.agent?.phoneNumber),
+                  r.createdAt ? new Date(r.createdAt).toISOString() : '',
+                  r.syncedAt ? new Date(r.syncedAt).toISOString() : '',
+                ];
+                lines.push(row.join(','));
+              }
+
+              controller.enqueue(encoder.encode(lines.join('\n') + '\n'));
+
+              if (records.length < BATCH_SIZE) break;
+              cursorId = records[records.length - 1].id;
+            }
+
+            controller.close();
+          } catch (streamErr) {
+            console.error('Error streaming household CSV:', streamErr);
+            controller.error(streamErr);
+          }
+        },
+      });
+
+      return new NextResponse(stream, {
         status: 200,
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': `attachment; filename="households_export_${new Date().toISOString().slice(0, 10)}.csv"`,
+          'Content-Disposition': `attachment; filename="households_comprehensive_report_${new Date().toISOString().slice(0, 10)}.csv"`,
         },
       });
     }
