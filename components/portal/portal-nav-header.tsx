@@ -33,7 +33,7 @@ export function PortalNavHeader() {
           </div>
           <span className="h-4 w-px bg-slate-300 dark:bg-slate-700" />
           <div className="flex items-center gap-2">
-            <span className="text-sm font-extrabold text-[#013358] dark:text-blue-300 tracking-wider uppercase">
+            <span className="text-sm font-extrabold text-primary dark:text-primary tracking-wider uppercase">
               FIMS
             </span>
             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
@@ -52,8 +52,8 @@ export function PortalNavHeader() {
                 href={href}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                   isActive
-                    ? 'text-[#013358] dark:text-white bg-slate-100 dark:bg-slate-800'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#013358] dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                    ? 'text-primary dark:text-white bg-slate-100 dark:bg-slate-800'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-primary dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
                 }`}
               >
                 {label}
@@ -67,14 +67,14 @@ export function PortalNavHeader() {
           {pathname.startsWith('/portal/register') ? (
             <Link
               href="/portal/login"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#013358] dark:text-blue-300 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-primary dark:text-primary border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               Sign In
             </Link>
           ) : (
             <Link
               href="/portal/register"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#013358] hover:bg-[#01264a] dark:bg-emerald-600 dark:hover:bg-emerald-700 rounded-lg shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 dark:bg-emerald-600 dark:hover:bg-emerald-700 rounded-lg shadow-xs transition-colors"
             >
               Register Portal
               <ArrowRight className="w-3.5 h-3.5" />

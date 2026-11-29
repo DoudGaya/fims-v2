@@ -1,329 +1,118 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import { ArrowRight, UsersRound, MapPinned, House, ChartNoAxesCombined, Sprout, Database, ScanLine, FileCheck2, BriefcaseBusiness, Code2, Fingerprint, ShieldCheck, Globe2 } from 'lucide-react';
+import { publicMetadata, serializeJsonLd, siteUrl } from '@/lib/seo';
 
-export const metadata = {
-  title: 'FIMS — Farmer Information Management System | CCSA',
-  description:
-    'The CCSA Farmer Information Management System (FIMS) captures the most accurate farmer and farm data in Nigeria using advanced geospatial technology and rigorous field verification.',
-};
+export const metadata = publicMetadata('/fims');
 
-const stats = [
-  { label: 'Registered Farmers', value: '60,000+' },
-  { label: 'Farm Plots Captured', value: '70,000+' },
-  { label: 'States Covered', value: '36' },
-  { label: 'Data Accuracy Rate', value: '99.2%' },
+const modules = [
+  { title: 'Farmers & farms', icon: Sprout, text: 'Organise farmer profiles, crop records, farm areas and captured boundaries.' },
+  { title: 'Household interventions', icon: House, text: 'Connect dwelling records with residents, energy access and productive use.' },
+  { title: 'Agents & clusters', icon: UsersRound, text: 'Coordinate field teams, assignments and registrations across locations.' },
+  { title: 'Maps & geography', icon: MapPinned, text: 'Explore captured locations and farm boundaries in their geographic context.' },
+  { title: 'Reports & analytics', icon: ChartNoAxesCombined, text: 'Follow registration trends, compare locations and inspect the records behind totals.' },
+  { title: 'Certificates & verification', icon: FileCheck2, text: 'Check issued certificate references and dwelling records through their public links.' },
 ];
-
-const features = [
-  {
-    title: 'GPS Farm Boundary Mapping',
-    description:
-      'Every farm plot is demarcated using sub-metre GPS coordinates collected by trained field agents, producing precise polygon boundaries rather than estimated acreage.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Satellite Imagery Verification',
-    description:
-      'Captured farm boundaries are cross-validated against high-resolution satellite imagery to detect outliers, duplicate registrations, and boundary errors before data is committed.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Biometric Identity Verification',
-    description:
-      'Each farmer is enrolled with NIN and BVN identity checks, eliminating ghost farmers and ensuring one-farmer-one-record integrity across all programme clusters.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M7.864 4.243A7.5 7.5 0 0 1 19.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 0 0 4.5 10.5a7.464 7.464 0 0 1-1.15 3.993m1.989 3.559A11.209 11.209 0 0 0 8.25 10.5a3.75 3.75 0 1 1 7.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 0 1-3.6 9.75m6.633-4.596a18.666 18.666 0 0 1-2.485 5.33" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Multi-Stage Field Validation',
-    description:
-      'Data passes through agent capture, cluster supervisor review, and state-level validation before receiving Verified status — creating an auditable, multi-party approval chain.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Real-Time GIS Dashboard',
-    description:
-      'All registered farms are rendered on an interactive GIS layer, allowing programme managers to visualise spatial distribution, identify coverage gaps, and monitor registration progress.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Open, Auditable API',
-    description:
-      'Verified data is made available to government agencies, research institutions, and development partners through a scoped, token-based REST API with comprehensive usage logging.',
-    icon: (
-      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-      </svg>
-    ),
-  },
+const capabilities = [
+  { icon: MapPinned, title: 'GPS farm boundary mapping', text: 'Capture farm locations and polygon boundaries, connect parcels to their owners, and review recorded areas alongside crop and location details.' },
+  { icon: Globe2, title: 'Geospatial analysis & GIS', text: 'Explore farm distribution on a map and use available spatial analysis tools to understand land coverage and support field review.' },
+  { icon: Fingerprint, title: 'Identity checks', text: 'Connect farmer and household registrations with identity information and NIN verification where enabled. Keep recorded identity checks distinct from registration status.' },
+  { icon: ShieldCheck, title: 'Field validation & review', text: 'Track capture, validation and verification through explicit record statuses. Supervisors can inspect individual records and follow up on information that needs attention.' },
+  { icon: ChartNoAxesCombined, title: 'Programme reporting', text: 'Compare registration activity, locations, crops, agents and clusters. Use filtered reports and underlying records to understand the figures behind a programme.' },
+  { icon: Code2, title: 'Scoped partner API', text: 'Approved organisations can request access to supported REST endpoints. Access scopes and documented redaction rules define the data available to each integration.' },
 ];
-
 const dataScopes = [
-  {
-    scope: 'Farmer Registry',
-    description: 'Names, demographics, location, and registration status for enrolled farmers.',
-    endpoint: '/api/v1/farmers',
-  },
-  {
-    scope: 'Farm Plots',
-    description: 'Crop type, farm size, season, and geolocation metadata for captured farms.',
-    endpoint: '/api/v1/farms',
-  },
-  {
-    scope: 'Cluster Data',
-    description: 'Organisational units grouping farmers by geography and programme cluster.',
-    endpoint: '/api/v1/clusters',
-  },
-  {
-    scope: 'Aggregated Analytics',
-    description: 'Statistical summaries: totals, breakdowns by state/crop/status, growth trends.',
-    endpoint: '/api/v1/analytics',
-  },
+  { scope: 'Farmer registry', description: 'Farmer registration, demographics, location and status within the approved access scope.', endpoint: '/api/v1/farmers' },
+  { scope: 'Farm plots', description: 'Recorded crops, farm sizes, seasons and location information for captured parcels.', endpoint: '/api/v1/farms' },
+  { scope: 'Cluster data', description: 'Organisational units connecting farmer records with programme clusters and geography.', endpoint: '/api/v1/clusters' },
+  { scope: 'Aggregated analytics', description: 'Supported totals, state and crop breakdowns, registration statuses and trends.', endpoint: '/api/v1/analytics' },
+];
+const faqs = [
+  { question: 'What is CCSA FIMS?', answer: 'FIMS is the Centre for Climate-Smart Agriculture’s information platform at Cosmopolitan University Abuja. It connects farmer and farm registrations, field teams, household records and agricultural programme reporting.' },
+  { question: 'Who can request access to the FIMS API?', answer: 'Organisations, research institutions and programme partners can submit their use case through the API access request form. Access is reviewed by CCSA and limited to the approved scopes.' },
+  { question: 'How do I verify a farmer certificate or dwelling slip?', answer: 'Scan the QR code on the document to open its public verification page. Compare the reference, name and address with the registry record. Record registration and intervention approval are separate checks.' },
 ];
 
 export default function FimsLandingPage() {
-  return (
-    <div className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100">
-      {/* ── Hero ─────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[#013358]">
-        {/* Deep navy → teal diagonal gradient base */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#013358] via-[#014a7a] to-[#016a8a] pointer-events-none" />
-
-        {/* Radial glow — top-right */}
-        <div className="absolute -top-24 -right-24 h-[520px] w-[520px] rounded-full bg-blue-400/10 blur-3xl pointer-events-none" />
-        {/* Radial glow — bottom-left */}
-        <div className="absolute -bottom-16 -left-16 h-[380px] w-[380px] rounded-full bg-teal-400/10 blur-3xl pointer-events-none" />
-
-        {/* Subtle dot-grid overlay */}
-        <div
-          className="absolute inset-0 opacity-[0.06] pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
-        />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32 relative">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/20 bg-white/10 text-blue-100 text-sm font-medium mb-6 backdrop-blur-sm">
-              <span className="h-2 w-2 bg-green-400 rounded-full animate-pulse" />
-              Live — API v1.0
-            </div>
-
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight text-white mb-6">
-              Nigeria&apos;s most accurate{' '}
-              <span className="text-teal-300">
-                farmer data platform
-              </span>
-            </h1>
-
-            <p className="text-lg md:text-xl text-blue-100 leading-relaxed mb-8 max-w-2xl">
-              FIMS is the Centre for Climate Smart Agriculture&apos;s (CCSA's) flagship farmer
-              information platform: Combining GPS farm mapping, biometric identity
-              verification, and multi-stage field validation to produce uniquely
-              reliable agricultural data.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/access"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[#013358] font-semibold rounded-lg hover:bg-blue-50 transition-colors shadow-md"
-              >
-                Request API Access
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                </svg>
-              </Link>
-              <Link
-                href="/docs"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 text-white font-semibold rounded-lg border border-white/20 hover:bg-white/20 transition-colors backdrop-blur-sm"
-              >
-                View API Docs
-              </Link>
-              <Link
-                href="/agribusiness"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 text-white font-semibold rounded-lg border border-white/20 hover:bg-white/20 transition-colors backdrop-blur-sm"
-              >
-                Agri-Business Hub
-              </Link>
-            </div>
+  return <div>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+      '@context': 'https://schema.org', '@type': 'FAQPage', '@id': `${siteUrl}/fims#questions`,
+      mainEntity: faqs.map(faq => ({ '@type': 'Question', name: faq.question, acceptedAnswer: { '@type': 'Answer', text: faq.answer } })),
+    }) }} />
+    <section className="relative isolate overflow-hidden bg-linear-to-br from-[#013358] via-[#014a7a] to-[#016a8a] text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-teal-300/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+        <div>
+          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-[#dceaf3]"><Sprout className="h-3.5 w-3.5" />Centre for Climate-Smart Agriculture · CCSA</p>
+          <h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl">Nigeria&apos;s farmer<br /><span className="text-teal-200">information platform.</span></h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-[#dceaf3]">FIMS connects farmer registration, GPS farm mapping, identity checks and field validation to support climate-smart agricultural programmes and clearer decisions.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/access" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-[#013358] transition hover:bg-[#edf3f6] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Request API access <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/docs" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20">View API documentation</Link>
+            <Link href="/agribusiness" className="inline-flex min-h-11 items-center gap-2 px-1 py-3 text-sm font-medium text-white underline-offset-4 hover:underline">Agri-business hub <ArrowRight className="h-4 w-4" /></Link>
           </div>
+          <p className="mt-5 text-xs text-[#dceaf3]">An initiative of CCSA at Cosmopolitan University Abuja, Nigeria.</p>
         </div>
-      </section>
-
-      {/* ── Stats band ───────────────────────────────────────────── */}
-      <section className="border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <dl className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {stats.map(({ label, value }) => (
-              <div key={label} className="text-center">
-                <dt className="text-3xl font-bold text-[#013358] dark:text-blue-300">{value}</dt>
-                <dd className="text-sm text-gray-500 dark:text-gray-400 mt-1">{label}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      {/* ── About FIMS ───────────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div>
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-              Built for programme integrity
-            </h2>
-            <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-4">
-              FIMS was purpose-built by the Centre for Climate Smart Agriculture at
-              Cosmopolitan University Abuja to address the systemic data quality
-              failures that plague agricultural intervention programmes in Nigeria:
-              duplicate beneficiaries, ghost farmers, and inaccurate land sizes.
-            </p>
-            <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-4">
-              Every record in FIMS goes through agent capture → supervisor
-              verification → state validation before it can advance to &apos;Verified&apos;
-              status. This creates genuine accountability at every level of the data
-              collection pipeline.
-            </p>
-            <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
-              The result is a registry that government agencies, NGOs, and development
-              finance institutions can trust for beneficiary targeting, subsidy
-              disbursement, and impact measurement.
-            </p>
+        <div className="rounded-2xl border border-white/20 bg-black/15 p-5 backdrop-blur-sm sm:p-7">
+          <div className="mb-5 flex items-center justify-between border-b border-white/20 pb-4"><span className="text-sm font-semibold">From field to insight</span><Sprout className="h-5 w-5 text-teal-200" /></div>
+          <div className="space-y-3">
+            {[
+              { icon: ScanLine, label: 'Capture in the field', text: 'People, plots and dwelling records', number: '01' },
+              { icon: Database, label: 'Organise connected records', text: 'Locations, teams and programme status', number: '02' },
+              { icon: ChartNoAxesCombined, label: 'Understand the bigger picture', text: 'Trends, comparisons and useful reports', number: '03' },
+            ].map(({ icon: Icon, label, text, number }) => <div key={label} className="flex items-center gap-4 rounded-xl border border-white/15 bg-white/10 p-4"><Icon className="h-5 w-5 shrink-0 text-teal-200" /><div className="min-w-0 flex-1"><p className="text-sm font-medium">{label}</p><p className="mt-1 text-xs leading-5 text-[#dceaf3]">{text}</p></div><span className="text-xs tabular-nums text-[#dceaf3]">{number}</span></div>)}
           </div>
-          <div className="rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-8">
-            <div className="space-y-4">
-              {['Agent Field Capture', 'Biometric Identity Check', 'GPS Farm Boundary', 'Supervisor Verification', 'State Validation', 'Verified Record'].map((step, i) => (
-                <div key={step} className="flex items-center gap-3">
-                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${i === 5 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-[#013358]/10 text-[#013358] dark:bg-blue-900/30 dark:text-blue-300'}`}>
-                    {i === 5 ? '✓' : i + 1}
-                  </div>
-                  <span className={`text-sm ${i === 5 ? 'font-semibold text-green-700 dark:text-green-400' : 'text-gray-700 dark:text-gray-300'}`}>{step}</span>
-                  {i < 5 && <div className="ml-4 h-px flex-1 bg-gray-200 dark:bg-gray-700" />}
-                </div>
-              ))}
-            </div>
-          </div>
+          <p className="mt-5 text-xs leading-5 text-[#dceaf3]">Field operations, connected records and programme oversight in one workspace.</p>
         </div>
-      </section>
-
-      {/* ── Geospatial Technology ────────────────────────────────── */}
-      <section className="bg-[#013358] dark:bg-[#01264a] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="max-w-2xl mx-auto text-center mb-14">
-            <h2 className="text-3xl font-bold mb-4">Advanced geospatial data collection</h2>
-            <p className="text-blue-100 leading-relaxed">
-              FIMS combines field-grade GPS hardware, satellite imagery cross-validation,
-              and GIS analytics to produce farm boundary data with precision unavailable
-              from any other agricultural registry in Nigeria.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map(({ title, description, icon }) => (
-              <div
-                key={title}
-                className="rounded-xl bg-white/5 border border-white/10 p-6 hover:bg-white/10 transition-colors"
-              >
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-blue-200 mb-4">
-                  {icon}
-                </div>
-                <h3 className="font-semibold text-white mb-2">{title}</h3>
-                <p className="text-sm text-blue-100 leading-relaxed">{description}</p>
-              </div>
-            ))}
-          </div>
+      </div>
+    </section>
+    <section className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.1fr_1fr]">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">About FIMS</p>
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Built for programme integrity.</h2>
+        <p className="mt-4 text-sm leading-7 text-muted-foreground">The Centre for Climate-Smart Agriculture at Cosmopolitan University Abuja developed FIMS to bring agricultural field information into one connected registry. Farmer profiles, mapped farms, agent assignments and programme clusters provide context for each record.</p>
+        <p className="mt-4 text-sm leading-7 text-muted-foreground">Capture and review tools help teams identify incomplete information, inspect locations and follow registration progress. Programme managers can move from a national or state summary to the records that explain it, supporting beneficiary targeting, field follow-up and impact reporting.</p>
+      </div>
+      <div className="rounded-xl border border-border bg-card p-6">
+        <h3 className="font-semibold">A clearer path from capture to review</h3>
+        <ol className="mt-5 grid gap-4 sm:grid-cols-2">{['Agent field capture', 'Identity information & checks', 'GPS location & farm boundary', 'Supervisor review', 'Record validation', 'Verification status'].map((step, i) => <li key={step} className="flex items-center gap-3 text-sm"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{i + 1}</span>{step}</li>)}</ol>
+        <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">The status on an individual record shows its current stage. Captured records are not automatically verified.</p>
+      </div>
+    </section>
+    <section className="border-y border-border bg-card">
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Field data & technology</p>
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">From geospatial capture to useful intelligence.</h2>
+        <div className="mt-8 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+          {capabilities.map(({ icon: Icon, title, text }) => <article key={title}><Icon className="mb-4 h-5 w-5 text-chart-2" /><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p></article>)}
         </div>
-      </section>
-
-      {/* ── API Data Overview ────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-            What data is available via the API?
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300 max-w-xl mx-auto">
-            Approved partners receive scoped, token-based access to the datasets
-            below. Sensitive identity and financial fields are redacted by default.
-          </p>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-4 mb-12">
-          {dataScopes.map(({ scope, description, endpoint }) => (
-            <div
-              key={scope}
-              className="rounded-xl border border-gray-200 dark:border-gray-800 p-5 hover:border-[#013358]/30 dark:hover:border-blue-500/30 transition-colors"
-            >
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <h3 className="font-semibold text-gray-900 dark:text-white">{scope}</h3>
-                <code className="text-xs bg-gray-100 dark:bg-gray-800 text-[#013358] dark:text-blue-300 px-2 py-0.5 rounded font-mono shrink-0">
-                  {endpoint}
-                </code>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">{description}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 text-sm text-gray-600 dark:text-gray-400">
-          <span className="font-semibold text-gray-900 dark:text-white">Privacy note: </span>
-          All API responses include a <code className="bg-gray-200 dark:bg-gray-700 px-1 rounded">meta.redactedGroups</code> field
-          listing which PII groups are withheld. Identity (NIN), financial (BVN, bank details),
-          and contact (phone, email) fields are never exposed to third-party tokens.
-        </div>
-      </section>
-
-      {/* ── CTA ──────────────────────────────────────────────────── */}
-      <section className="border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-            Ready to integrate with FIMS data?
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300 max-w-lg mx-auto mb-8">
-            Submit a short access request and our team will review your use case. Approved
-            partners receive a scoped API token within 2–3 business days.
-          </p>
-          <div className="flex flex-wrap gap-3 justify-center">
-            <Link
-              href="/agribusiness/apply"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#013358] text-white font-semibold rounded-lg hover:bg-[#02426F] transition-colors shadow-sm"
-            >
-              Apply as Agri-Business Partner
-            </Link>
-            <Link
-              href="/access"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-semibold rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
-            >
-              Request API Access
-            </Link>
-            <Link
-              href="/docs"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-semibold rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
-            >
-              Read the Docs
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+      </div>
+    </section>
+    <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">The FIMS workspace</p>
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Connected records. Practical tools.</h2>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{modules.map(({ title, icon: Icon, text }) => <article key={title} className="rounded-xl border border-border bg-card p-6"><Icon className="mb-5 h-5 w-5 text-chart-2" /><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p></article>)}</div>
+    </section>
+    <section id="api-data" className="border-y border-border bg-card">
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">For developers & programme partners</p><h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">What data is available through the API?</h2></div><Link href="/docs" className="public-button">Read the API documentation <ArrowRight className="h-4 w-4" /></Link></div>
+        <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">Request access to the datasets relevant to your use case. Approved scopes determine which endpoints your organisation can use; the documentation explains field redaction and access requirements.</p>
+        <div className="mt-7 grid gap-4 md:grid-cols-2">{dataScopes.map(({ scope, description, endpoint }) => <article key={scope} className="rounded-xl border border-border p-5"><h3 className="font-semibold">{scope}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p><code className="mt-4 inline-block max-w-full break-all rounded bg-muted px-2 py-1 text-xs text-primary">{endpoint}</code></article>)}</div>
+      </div>
+    </section>
+    <section id="questions" className="mx-auto max-w-4xl px-5 py-14 sm:px-8">
+      <h2 className="text-2xl font-semibold tracking-tight">Common questions</h2>
+      <div className="mt-6 divide-y divide-border border-y border-border">{faqs.map(faq => <details key={faq.question} className="group py-5"><summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{faq.question}</summary><p className="mt-3 text-sm leading-7 text-muted-foreground">{faq.answer}</p></details>)}</div>
+    </section>
+    <section className="border-t border-border bg-card">
+      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+        <h2 className="text-2xl font-semibold tracking-tight">Choose your next step</h2>
+        <div className="mt-7 grid gap-6 md:grid-cols-3">{[
+          { icon: UsersRound, title: 'Join the field team', text: 'Apply to support CCSA field operations.', label: 'Agent application', href: '/apply/agent' },
+          { icon: BriefcaseBusiness, title: 'Partner with CCSA', text: 'Explore agricultural and value-chain partnerships.', label: 'Partnership opportunities', href: '/agribusiness' },
+          { icon: Code2, title: 'Build with FIMS data', text: 'Tell us about your organisation and the access you need.', label: 'Request API access', href: '/access' },
+        ].map(({ icon: Icon, title, text, label, href }) => <div key={title} className="border-l-2 border-border pl-5"><Icon className="mb-4 h-5 w-5 text-muted-foreground" /><h3 className="font-medium">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p><Link href={href} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">{label}<ArrowRight className="h-4 w-4" /></Link></div>)}</div>
+      </div>
+    </section>
+  </div>;
 }

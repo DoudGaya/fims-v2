@@ -1,17 +1,10 @@
 'use client';
 
+import { PageHeader, RecordSummary } from '@/components/workspace/patterns';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowPathIcon,
-  BuildingOffice2Icon,
-  CheckCircleIcon,
-  DocumentTextIcon,
-  MagnifyingGlassIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-} from '@heroicons/react/24/outline';
-import { Handshake, MapPinned } from 'lucide-react';
+import { ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { MapPinned } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -71,22 +64,22 @@ const kybStatuses = ['NOT_SUBMITTED', 'SUBMITTED', 'VERIFIED', 'NEEDS_MORE_INFO'
 
 function badgeClass(status: string) {
   const normalized = status.toLowerCase();
-  if (['active', 'approved', 'verified'].includes(normalized)) return 'bg-green-100 text-green-700 border-green-200';
-  if (['new', 'submitted', 'kyb_pending', 'under_review'].includes(normalized)) return 'bg-blue-100 text-[#013358] border-blue-200';
-  if (['needs_more_info', 'suspended'].includes(normalized)) return 'bg-amber-100 text-amber-800 border-amber-200';
-  return 'bg-red-100 text-red-700 border-red-200';
+  if (['active', 'approved', 'verified'].includes(normalized)) return 'bg-status-success-soft text-status-success border-green-200';
+  if (['new', 'submitted', 'kyb_pending', 'under_review'].includes(normalized)) return 'bg-accent text-primary border-blue-200';
+  if (['needs_more_info', 'suspended'].includes(normalized)) return 'bg-status-warning-soft text-status-warning border-amber-200';
+  return 'bg-status-danger-soft text-status-danger border-red-200';
 }
 
 function StatCard({ title, value, icon: Icon, note }: StatCardProps) {
   return (
-    <Card className="border-[#DCEAF3]">
+    <Card className="border-border">
       <CardContent className="flex items-center gap-4 p-5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#F3F8FC] text-[#013358]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-muted text-primary">
           <Icon className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[#475569]">{title}</p>
-          <p className="mt-1 text-2xl font-bold text-[#1E293B] dark:text-white">{value}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</p>
+          <p className="mt-1 text-2xl font-bold text-foreground dark:text-foreground">{value}</p>
           {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
       </CardContent>
@@ -145,35 +138,11 @@ export default function AgriBusinessPipelinePage() {
   };
 
   return (
-    <div className="space-y-6 py-4">
-      <div className="overflow-hidden rounded-lg border border-[#DCEAF3] brand-gradient-dark p-6 text-white shadow-sm">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#DCEAF3]">
-              <Handshake className="h-4 w-4" />
-              Agri-Business and Agri-Entrepreneurship
-            </div>
-            <h1 className="text-3xl font-bold tracking-normal">Stakeholder Partnership Pipeline</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[#DCEAF3]">
-              Manage KYB, business interests, applications, partnership agreements, and outreach
-              plans that connect verified stakeholders with FIMS farmer cohorts.
-            </p>
-          </div>
-          <Button asChild className="bg-white text-[#013358] hover:bg-[#F3F8FC]">
-            <Link href="/agribusiness" target="_blank">Open Public Page</Link>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-5 pb-6">
+      <PageHeader title="Agri-businesses" description="Manage business stakeholders, verification, applications, and partnerships." actions={<Button asChild variant="outline"><Link href="/agribusiness" target="_blank" rel="noopener noreferrer">Public application page</Link></Button>}/>
+      <RecordSummary dataset="businesses" note="Current stakeholder records" items={[{label: 'Stakeholders', value: stats.total}, {label: 'New', value: stats.new}, {label: 'KYB pending', value: stats.kybPending}, {label: 'Active', value: stats.active}, {label: 'Agreements', value: stats.agreements}]}/>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <StatCard title="Stakeholders" value={stats.total} icon={BuildingOffice2Icon} />
-        <StatCard title="New" value={stats.new} icon={UsersIcon} />
-        <StatCard title="KYB pending" value={stats.kybPending} icon={ShieldCheckIcon} />
-        <StatCard title="Active" value={stats.active} icon={CheckCircleIcon} />
-        <StatCard title="Agreements" value={stats.agreements} icon={DocumentTextIcon} />
-      </div>
-
-      <Card className="border-[#DCEAF3]">
+      <Card className="border-border">
         <CardContent className="p-5">
           <form
             className="flex flex-col gap-3 md:flex-row md:items-center"
@@ -183,7 +152,7 @@ export default function AgriBusinessPipelinePage() {
             }}
           >
             <div className="relative flex-1">
-              <MagnifyingGlassIcon className="absolute left-3 top-3.5 h-4 w-4 text-[#94A3B8]" />
+              <MagnifyingGlassIcon className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -209,16 +178,16 @@ export default function AgriBusinessPipelinePage() {
         </CardContent>
       </Card>
 
-      {error && <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</div>}
+      {error && <div className="rounded-md border border-red-200 bg-status-danger-soft p-4 text-sm font-semibold text-status-danger">{error}</div>}
 
-      <Card className="border-[#DCEAF3]">
-        <CardHeader className="border-b border-[#E5E7EB]">
+      <Card className="border-border">
+        <CardHeader className="border-b border-border">
           <CardTitle>Agri-Business Stakeholders</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-[#F8FAFC]">
+              <TableRow className="bg-muted">
                 <TableHead className="px-4">Business</TableHead>
                 <TableHead>Interests</TableHead>
                 <TableHead>Applications</TableHead>
@@ -245,11 +214,11 @@ export default function AgriBusinessPipelinePage() {
                   <TableRow key={stakeholder.id}>
                     <TableCell className="px-4">
                       <div className="max-w-sm">
-                        <Link href={`/agribusiness/pipeline/${stakeholder.id}`} className="font-bold text-[#1E293B] hover:text-blue-600 hover:underline dark:text-white">
+                        <Link href={`/agribusiness/pipeline/${stakeholder.id}`} className="font-bold text-foreground hover:text-primary hover:underline dark:text-foreground">
                           {stakeholder.businessName}
                         </Link>
                         <p className="text-xs text-muted-foreground">{stakeholder.businessType}</p>
-                        <p className="mt-1 text-xs text-[#475569]">{stakeholder.contactName} - {stakeholder.email}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{stakeholder.contactName} - {stakeholder.email}</p>
                         {(stakeholder.state || stakeholder.lga) && (
                           <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
                             <MapPinned className="h-3 w-3" />
@@ -261,7 +230,7 @@ export default function AgriBusinessPipelinePage() {
                     <TableCell>
                       <div className="flex max-w-xs flex-wrap gap-1.5">
                         {[...stakeholder.interests, ...stakeholder.targetCrops].slice(0, 5).map((item) => (
-                          <Badge key={item} variant="outline" className="border-[#DCEAF3] bg-[#F3F8FC] text-[#013358]">
+                          <Badge key={item} variant="outline" className="border-border bg-muted text-primary">
                             {item}
                           </Badge>
                         ))}

@@ -1,25 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  XCircle,
-  RefreshCw,
-  AlertTriangle,
-  KeyRound,
-  Mail,
-  User,
-  Building2,
-  Phone,
-  ShieldCheck,
-  Send,
-  Loader2,
-  Check,
-  Copy,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, RefreshCw, AlertTriangle, KeyRound, Phone, ShieldCheck, Send, Loader2 } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -30,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
+
 import { Label } from '@/components/ui/label';
 import {
   Dialog,
@@ -190,18 +174,18 @@ export default function ZoraAccessRequestsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="workspace-page-header">
             <Link
               href="/requests"
-              className="text-slate-500 hover:text-slate-700 transition"
+              className="text-muted-foreground hover:text-muted-foreground transition"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               CCSA Zora Access Requests
             </h1>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Review Zora applications and enable free access for existing FIMS farmers and agents.
           </p>
         </div>
@@ -220,14 +204,14 @@ export default function ZoraAccessRequestsPage() {
 
       {/* Success Notification */}
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-status-success-soft border border-emerald-200 text-status-success text-xs flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-status-success shrink-0" />
             <span className="font-medium">{successMsg}</span>
           </div>
           <button
             onClick={() => setSuccessMsg(null)}
-            className="text-emerald-700 hover:text-emerald-900 font-bold"
+            className="text-status-success hover:text-status-success font-bold"
           >
             ✕
           </button>
@@ -248,15 +232,15 @@ export default function ZoraAccessRequestsPage() {
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg self-start">
+            <div className="flex items-center gap-1.5 p-1 bg-muted rounded-lg self-start">
               {STATUS_TABS.map((tab) => (
                 <button
                   key={tab.value}
                   onClick={() => setActiveTab(tab.value)}
                   className={`px-3 py-1 rounded-md text-xs font-semibold transition ${
                     activeTab === tab.value
-                      ? 'bg-white text-emerald-800 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-card text-status-success shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {tab.label}
@@ -268,18 +252,18 @@ export default function ZoraAccessRequestsPage() {
 
         <CardContent className="p-0">
           {loading ? (
-            <div className="py-16 text-center text-slate-500 text-xs space-y-2">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-600" />
+            <div className="py-16 text-center text-muted-foreground text-xs space-y-2">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto text-status-success" />
               <p>Loading Zora access requests...</p>
             </div>
           ) : error ? (
-            <div className="py-12 text-center text-red-600 text-xs space-y-2">
+            <div className="py-12 text-center text-status-danger text-xs space-y-2">
               <AlertTriangle className="w-6 h-6 mx-auto" />
               <p>{error}</p>
             </div>
           ) : requests.length === 0 ? (
-            <div className="py-16 text-center text-slate-500 text-xs space-y-1">
-              <p className="font-semibold text-slate-700">No requests found</p>
+            <div className="py-16 text-center text-muted-foreground text-xs space-y-1">
+              <p className="font-semibold text-muted-foreground">No requests found</p>
               <p>There are no {activeTab !== 'ALL' ? activeTab.toLowerCase() : ''} Zora access requests at this time.</p>
             </div>
           ) : (
@@ -298,23 +282,23 @@ export default function ZoraAccessRequestsPage() {
                 {requests.map((req) => (
                   <TableRow key={req.id} className="text-xs">
                     <TableCell>
-                      <div className="font-bold text-slate-900">{req.fullName}</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="font-bold text-foreground">{req.fullName}</div>
+                      <div className="text-[11px] text-muted-foreground">
                         {new Date(req.createdAt).toLocaleDateString()}
                       </div>
                     </TableCell>
 
                     <TableCell>
-                      <div className="font-medium text-slate-800">{req.organizationName}</div>
-                      <Badge variant="outline" className="mt-0.5 text-[10px] bg-emerald-50 text-emerald-800 border-emerald-200">
+                      <div className="font-medium text-foreground">{req.organizationName}</div>
+                      <Badge variant="outline" className="mt-0.5 text-[10px] bg-status-success-soft text-status-success border-emerald-200">
                         {req.role}
                       </Badge>
                     </TableCell>
 
                     <TableCell>
-                      <div className="font-mono text-slate-700">{req.email}</div>
+                      <div className="font-mono text-muted-foreground">{req.email}</div>
                       {req.phone && (
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                        <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
                           <Phone className="w-3 h-3" />
                           <span>{req.phone}</span>
                         </div>
@@ -322,24 +306,24 @@ export default function ZoraAccessRequestsPage() {
                     </TableCell>
 
                     <TableCell className="max-w-xs">
-                      <p className="truncate text-slate-600" title={req.useCase}>
+                      <p className="truncate text-muted-foreground" title={req.useCase}>
                         {req.useCase}
                       </p>
                     </TableCell>
 
                     <TableCell>
                       {req.status === 'PENDING' && (
-                        <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200">
+                        <Badge className="bg-status-warning-soft text-status-warning hover:bg-status-warning-soft border-amber-200">
                           Pending
                         </Badge>
                       )}
                       {req.status === 'APPROVED' && (
-                        <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200">
+                        <Badge className="bg-status-success-soft text-status-success hover:bg-status-success-soft border-emerald-200">
                           Approved
                         </Badge>
                       )}
                       {req.status === 'REJECTED' && (
-                        <Badge className="bg-red-100 text-red-800 hover:bg-red-100 border-red-200">
+                        <Badge className="bg-status-danger-soft text-status-danger hover:bg-status-danger-soft border-red-200">
                           Declined
                         </Badge>
                       )}
@@ -359,7 +343,7 @@ export default function ZoraAccessRequestsPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-7 px-2 text-xs"
+                            className="text-status-danger hover:text-status-danger hover:bg-status-danger-soft h-7 px-2 text-xs"
                             onClick={() => {
                               setRejecting(req);
                               setRejectNotes('');
@@ -372,7 +356,7 @@ export default function ZoraAccessRequestsPage() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 px-2 text-xs text-slate-500"
+                          className="h-7 px-2 text-xs text-muted-foreground"
                           onClick={() => handleOpenApprove(req)}
                         >
                           View Credentials
@@ -391,11 +375,11 @@ export default function ZoraAccessRequestsPage() {
       <Dialog open={!!approving} onOpenChange={(open) => !open && setApproving(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+            <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-status-success" />
               <span>{approving?.status === 'APPROVED' ? 'Zora Access' : 'Enable Free Zora Access'}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-muted-foreground">
               {approving?.status === 'APPROVED'
                 ? 'Access is managed through the farmer or agent table.'
                 : 'Enable Zora for the matching FIMS identity. Farmers use phone verification; agents use CCSA Mobile.'}
@@ -405,19 +389,19 @@ export default function ZoraAccessRequestsPage() {
           {approving && (
             <div className="space-y-4 py-2">
               {submitError && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                <div className="p-3 rounded-lg bg-status-danger-soft border border-red-200 text-xs text-status-danger">
                   {submitError}
                 </div>
               )}
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                <div className="font-semibold text-slate-900">{approving.fullName}</div>
-                <div className="text-slate-600">{approving.organizationName} · {approving.role}</div>
-                <div className="font-mono text-emerald-800">{approving.email}</div>
+              <div className="p-3 rounded-xl bg-muted border border-border space-y-1 text-xs">
+                <div className="font-semibold text-foreground">{approving.fullName}</div>
+                <div className="text-muted-foreground">{approving.organizationName} · {approving.role}</div>
+                <div className="font-mono text-status-success">{approving.email}</div>
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
                   Admin Review Notes (Optional)
                 </Label>
                 <Textarea
@@ -466,16 +450,16 @@ export default function ZoraAccessRequestsPage() {
       <Dialog open={!!rejecting} onOpenChange={(open) => !open && setRejecting(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-slate-900">
+            <DialogTitle className="text-base font-bold text-foreground">
               Decline Access Request
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to decline the access request for {rejecting?.email}?
             </DialogDescription>
           </DialogHeader>
 
           <div className="py-2">
-            <Label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+            <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
               Reason / Internal Notes (Optional)
             </Label>
             <Textarea

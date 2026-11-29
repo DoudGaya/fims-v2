@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { CertificateGenerator } from '@/lib/certificate-generator';
+import { documentBaseUrl } from '@/lib/registry-display';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest) {
       include: {
         farms: true,
         cluster: true,
+        certificates: { orderBy: { issuedDate: 'desc' }, take: 1 },
       },
     });
 
@@ -35,7 +37,13 @@ export async function GET(req: NextRequest) {
     }
 
     const generator = new CertificateGenerator();
-    const pdfArrayBuffer = await generator.generateFarmerCertificate(farmer, farmer.cluster);
+    const issuedCertificate = farmer.certificates[0];
+    const pdfArrayBuffer = await generator.generateFarmerCertificate(farmer, farmer.cluster, {
+      certificateId: issuedCertificate?.certificateId,
+      issuedDate: issuedCertificate?.issuedDate,
+      baseUrl: documentBaseUrl(req),
+      preview: !issuedCertificate,
+    });
 
     return new NextResponse(pdfArrayBuffer, {
       status: 200,

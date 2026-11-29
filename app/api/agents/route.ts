@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/authOptions';
 export const dynamic = "force-dynamic";
 import prisma from '@/lib/prisma';
 import { PERMISSIONS } from '@/lib/permissions';
-import { Prisma } from '@prisma/client';
+import { agentRegistryWhere, agentPerformanceWhere, agentRegistryOrder, registryPage, MOBILE_AGENT_ROLES, AGENT_TYPES as AGENT_TYPE_ROLE_MAP } from '@/lib/registry-query';
 import { auth as firebaseAuth } from '@/lib/firebase-admin';
 import ProductionLogger from '@/lib/productionLogger';
 import bcrypt from 'bcryptjs';
@@ -13,24 +13,6 @@ import { getCached, cacheKey, invalidateByPrefix } from '@/lib/cache';
 // Helper to check permissions
 const checkPermission = (permissions: string[] | undefined, permission: string) => {
   return permissions?.includes(permission) || false;
-};
-
-// All mobile agent roles managed from this dashboard
-const MOBILE_AGENT_ROLES = [
-  'agent',
-  'household_agent',
-  'data_correction_agent',
-  'survey_agent',
-  'agri_business_agent',
-] as const;
-
-// Map agentType param → User.role value
-const AGENT_TYPE_ROLE_MAP: Record<string, string> = {
-  enrollment: 'agent',
-  household: 'household_agent',
-  correction: 'data_correction_agent',
-  survey: 'survey_agent',
-  agribusiness: 'agri_business_agent',
 };
 
 export async function GET(req: NextRequest) {
@@ -50,99 +32,20 @@ export async function GET(req: NextRequest) {
     }
 
     const searchParams = req.nextUrl.searchParams;
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const search = searchParams.get('search') || '';
-    const status = searchParams.get('status') || '';
-    const state = searchParams.get('state') || '';
-    const lga = searchParams.get('lga') || '';
-    const cluster = searchParams.get('cluster') || '';
-    const startDate = searchParams.get('startDate');
-    const endDate = searchParams.get('endDate');
-
-    const roleType = searchParams.get('roleType') || searchParams.get('type') || '';
-    const skip = (page - 1) * limit;
-
-    // Build where clause — include all mobile agent role types
-    const roleFilter = roleType && roleType !== 'all' && AGENT_TYPE_ROLE_MAP[roleType.toLowerCase()]
-      ? AGENT_TYPE_ROLE_MAP[roleType.toLowerCase()]
-      : undefined;
-
-    const where: Prisma.UserWhereInput = {
-      role: roleFilter ? roleFilter : { in: [...MOBILE_AGENT_ROLES] },
-    };
-
-    if (search) {
-      where.OR = [
-        { displayName: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } },
-        { phoneNumber: { contains: search, mode: 'insensitive' } },
-        { firstName: { contains: search, mode: 'insensitive' } },
-        { lastName: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-
-    // Initialize agent conditions if not already present
-    const agentWhere: Prisma.AgentWhereInput = {};
-
-    if (status === 'active') {
-      where.isActive = true;
-      agentWhere.status = 'active'; 
-    } else if (status === 'inactive') {
-      where.isActive = false;
-    } else if (['Applied', 'CallForInterview', 'Accepted', 'Rejected', 'Enrolled', 'pending'].includes(status)) {
-      agentWhere.status = status;
-    }
-
-    if (state && state !== 'all') {
-      agentWhere.OR = [
-        { assignedState: { contains: state, mode: 'insensitive' } },
-        { state: { contains: state, mode: 'insensitive' } },
-      ];
-    }
-    
-    if (lga && lga !== 'all') {
-      agentWhere.assignedLGA = { contains: lga, mode: 'insensitive' };
-    }
-
-    if (cluster && cluster !== 'all') {
-      agentWhere.address = { contains: cluster, mode: 'insensitive' };
-    }
-
-    // Assign collected agent filters to the main where clause
-    if (Object.keys(agentWhere).length > 0) {
-      where.agent = agentWhere;
-    }
-
-    // Date filtering for farmers count
-    const farmersWhere: Prisma.FarmerWhereInput = {};
-    if (startDate || endDate) {
-      farmersWhere.createdAt = {};
-      
-      if (startDate) {
-        const date = new Date(startDate);
-        if(!isNaN(date.getTime())) {
-          farmersWhere.createdAt.gte = date;
-        }
-      }
-      
-      if (endDate) {
-        const date = new Date(endDate);
-        if(!isNaN(date.getTime())) {
-          farmersWhere.createdAt.lte = date;
-        }
-      }
-    }
+    const {page, limit, skip} = registryPage(searchParams, 50);
+    const where = agentRegistryWhere(searchParams);
+    const farmersWhere = agentPerformanceWhere(searchParams);
+    const scope = Object.fromEntries(searchParams);
 
     // Execute query — cache keyed by all filter/pagination params
-    const key = cacheKey('agents', { page, limit, search, status, state, lga, cluster, startDate, endDate, roleType });
+    const key = cacheKey('agents', {...scope, page, limit});
     const result = await getCached(key, 300, async () => {
     const [agents, total] = await Promise.all([
       prisma.user.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: agentRegistryOrder(searchParams.get('sort')),
         select: {
           id: true,
           email: true,

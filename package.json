@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "test:reporting": "tsx tests/reporting.test.ts",
+    "check:reporting": "tsx tests/reporting.integration.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

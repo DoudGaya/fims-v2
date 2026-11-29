@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordSummary } from '@/components/workspace/patterns';
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
@@ -24,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -166,7 +167,7 @@ export default function SurveysClient() {
   return (
     <div className="space-y-6 pb-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="workspace-page-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Surveys</h1>
           <p className="text-muted-foreground text-sm mt-1">
@@ -233,45 +234,7 @@ export default function SurveysClient() {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Surveys</CardTitle>
-            <ClipboardDocumentListIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{surveys.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Published</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{totalPublished}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Draft</CardTitle>
-            <XCircleIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-muted-foreground">{totalDraft}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Responses</CardTitle>
-            <ClipboardDocumentListIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalResponses}</div>
-          </CardContent>
-        </Card>
-      </div>
+      <RecordSummary dataset="surveys" items={[{label: 'Surveys', value: loading ? '…' : surveys.length}, {label: 'Published', value: loading ? '…' : totalPublished}, {label: 'Draft', value: loading ? '…' : totalDraft}, {label: 'Responses', value: loading ? '…' : totalResponses}]}/>
 
       {/* Surveys Table */}
       <Card>

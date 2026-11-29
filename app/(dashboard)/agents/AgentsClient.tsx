@@ -1,48 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { ZoraAccessButton } from '@/components/ZoraAccessButton';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/components/PermissionProvider';
 import { PERMISSIONS } from '@/lib/permissions';
-import {
-  MagnifyingGlassIcon,
-  PlusIcon,
-  ArrowPathIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  EllipsisHorizontalIcon,
-  PencilIcon,
-  TrashIcon,
-  UserIcon,
-  UserGroupIcon,
-  HomeIcon,
-  ClipboardDocumentCheckIcon,
-  BuildingStorefrontIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  InboxArrowDownIcon,
-  PhoneIcon,
-  ArrowDownTrayIcon,
-  ClipboardDocumentIcon,
-  CheckIcon
-} from '@heroicons/react/24/outline';
+import { PlusIcon, ArrowPathIcon, EllipsisHorizontalIcon, PencilIcon, TrashIcon, UserIcon, ArrowDownTrayIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer
-} from 'recharts';
+
 
 import {
   Table,
@@ -52,16 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,16 +32,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
-import { Calendar } from "@/components/ui/calendar"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+
+
 import { Checkbox } from "@/components/ui/checkbox"
 import { format } from "date-fns"
-import { CalendarIcon } from "lucide-react"
-import { cn } from "@/lib/utils"
+
+import { PageHeader, RecordSummary, SearchField, FilterField, FilterSummary, RegistryPagination, TableFeedback, useRegistryColumns } from '@/components/workspace/patterns';
+import { NIGERIAN_STATES } from '@/lib/registry-query';
 
 interface Agent {
   id: string;
@@ -127,13 +85,8 @@ interface AnalyticsData {
   agentsByState: { state: string; count: number }[];
 }
 
-const NIGERIAN_STATES = [
-  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
-  'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT - Abuja', 'Gombe',
-  'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
-  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto',
-  'Taraba', 'Yobe', 'Zamfara'
-];
+const DEFAULT_FILTERS = {search: '', status: 'all', roleType: 'all', state: 'all', lga: '', accountStatus: 'all', sort: 'newest', startDate: '', endDate: ''};
+const AGENT_COLUMNS = [{id: 'nin', label: 'NIN', defaultVisible: false}, {id: 'gender', label: 'Gender', defaultVisible: false}, {id: 'joined', label: 'Joined date'}, {id: 'zora', label: 'Zora access', defaultVisible: false}] as const;
 
 interface Pagination {
   page: number;
@@ -152,8 +105,15 @@ const getLocationName = (location: LocationOption) =>
 
 export default function AgentsClient() {
   const { status } = useSession();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
   const router = useRouter();
+  const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
+  const [accountStatus, setAccountStatus] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [advanced, setAdvanced] = useState(false);
+  const {visible, menu: columnsMenu} = useRegistryColumns(AGENT_COLUMNS);
+  const requestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => requestRef.current?.abort(), []);
 
   // Data States
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -193,9 +153,8 @@ export default function AgentsClient() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
-  const [filterState, setFilterState] = useState('');
+  const [filterState, setFilterState] = useState('all');
   const [filterLGA, setFilterLGA] = useState('');
-  const [filterCluster, setFilterCluster] = useState('all');
   const [locations, setLocations] = useState<{ states: string[], lgas: Record<string, string[]> }>({ states: NIGERIAN_STATES, lgas: {} });
 
   // Fetch Locations
@@ -206,7 +165,7 @@ export default function AgentsClient() {
           if (res.ok) {
             const data = await res.json();
             
-            let rawList: any[] = [];
+            let rawList: LocationOption[] = [];
             if (Array.isArray(data)) rawList = data;
             else if (Array.isArray(data.data)) rawList = data.data;
             else if (Array.isArray(data.states)) rawList = data.states;
@@ -232,11 +191,11 @@ export default function AgentsClient() {
     setAnalyticsLoading(true);
     try {
       const res = await fetch('/api/agents/analytics');
-      if (res.ok) {
-        const data = await res.json();
-        setAnalytics(data);
-      }
+      if (!res.ok) throw new Error('Agent summary is unavailable');
+      const data = await res.json();
+      setAnalytics(data);
     } catch (err) {
+      setAnalytics(null);
       console.error("Failed to fetch analytics", err);
     } finally {
       setAnalyticsLoading(false);
@@ -245,23 +204,14 @@ export default function AgentsClient() {
 
   // Fetch Agents
   const fetchAgents = useCallback(async () => {
-    if (status !== 'authenticated') return;
+    if (status !== 'authenticated' || permissionsLoading || !hasPermission(PERMISSIONS.AGENTS_READ)) return;
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', pagination.page.toString());
-      params.append('limit', pagination.limit.toString());
-      if (search) params.append('search', search);
-      if (filterStatus && filterStatus !== 'all') params.append('status', filterStatus);
-      if (filterType && filterType !== 'all') params.append('roleType', filterType);
-      if (filterState && filterState !== 'all') params.append('state', filterState);
-      if (filterLGA) params.append('lga', filterLGA);
-      if (filterCluster && filterCluster !== 'all') params.append('cluster', filterCluster);
-
-      if (dateRange.from) params.append('startDate', dateRange.from.toISOString());
-      if (dateRange.to) params.append('endDate', dateRange.to.toISOString());
-
-      const res = await fetch(`/api/agents?${params.toString()}`);
+      const params = new URLSearchParams({...appliedFilters, page: String(pagination.page), limit: String(pagination.limit)});
+      const res = await fetch(`/api/agents?${params}`, {signal: controller.signal});
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -269,27 +219,31 @@ export default function AgentsClient() {
       }
 
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setAgents(data.agents);
-      setPagination(prev => ({ ...prev, ...data.pagination }));
+      setPagination(prev => ({ ...prev, ...data.pagination, page: Math.min(data.pagination.page, Math.max(1, data.pagination.pages)) }));
       setError(null);
     } catch (err: unknown) {
+      if (controller.signal.aborted) return;
       console.error('Error loading agents', err);
       setError(getErrorMessage(err, 'An error occurred while fetching agents'));
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [status, pagination.page, pagination.limit, search, filterStatus, filterType, filterState, filterLGA, filterCluster, dateRange]);
+  }, [status, permissionsLoading, hasPermission, pagination.page, pagination.limit, appliedFilters]);
 
-  // Initial Load
-  useEffect(() => {
-    fetchAgents();
-    fetchAnalytics();
-  }, [fetchAgents, fetchAnalytics]);
+  useEffect(() => { void fetchAgents(); }, [fetchAgents]);
+  useEffect(() => { void fetchAnalytics(); }, [fetchAnalytics]);
 
+  const draftFilters = {search: search.trim(), status: filterStatus, roleType: filterType, state: filterState, lga: filterLGA, accountStatus, sort, startDate: dateRange.from?.toISOString() || '', endDate: dateRange.to?.toISOString() || ''};
+  const filtersPending = JSON.stringify(draftFilters) !== JSON.stringify(appliedFilters);
+  const filtered = Object.entries(appliedFilters).some(([key, value]) => key !== 'sort' && value !== DEFAULT_FILTERS[key as keyof typeof DEFAULT_FILTERS]);
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setPagination(prev => ({ ...prev, page: 1 }));
-    fetchAgents();
+    setSelectedIds(new Set());
+    setAppliedFilters(draftFilters);
+    setPagination(prev => ({...prev, page: 1}));
+    if (!filtersPending && pagination.page === 1) void fetchAgents();
   };
 
   const handleReset = () => {
@@ -298,7 +252,10 @@ export default function AgentsClient() {
     setFilterType('all');
     setFilterState('all');
     setFilterLGA('');
-    setFilterCluster('all');
+    setAccountStatus('all');
+    setSort('newest');
+    setAppliedFilters(DEFAULT_FILTERS);
+    setSelectedIds(new Set());
     setDateRange({ from: undefined, to: undefined });
     setPagination(prev => ({ ...prev, page: 1 }));
   };
@@ -321,6 +278,7 @@ export default function AgentsClient() {
 
       fetchAgents();
       fetchAnalytics(); // Refresh stats
+      setSelectedIds(prev => {const next = new Set(prev); next.delete(id); return next;});
     } catch (err: unknown) {
       alert(getErrorMessage(err, 'Failed to delete agent'));
     } finally {
@@ -369,15 +327,7 @@ export default function AgentsClient() {
   const handleExport = async () => {
     try {
       setDownloading(true);
-      const params = new URLSearchParams();
-      if (search) params.append('search', search);
-      if (filterStatus && filterStatus !== 'all') params.append('status', filterStatus);
-      if (filterType && filterType !== 'all') params.append('roleType', filterType);
-      if (filterState && filterState !== 'all') params.append('state', filterState);
-      if (filterLGA) params.append('lga', filterLGA);
-      if (filterCluster && filterCluster !== 'all') params.append('cluster', filterCluster);
-      if (dateRange.from) params.append('startDate', dateRange.from.toISOString());
-      if (dateRange.to) params.append('endDate', dateRange.to.toISOString());
+      const params = new URLSearchParams(appliedFilters);
 
       const response = await fetch(`/api/agents/export?${params.toString()}`);
 
@@ -402,493 +352,92 @@ export default function AgentsClient() {
     }
   };
 
-  if (status === 'loading') {
+  if (status === 'loading' || permissionsLoading) {
     return <div className="p-8 text-center">Loading...</div>;
   }
+
+  if (!hasPermission(PERMISSIONS.AGENTS_READ)) return <div className="space-y-5"><PageHeader title="Agents" description="Field agent records and recruitment."/><p role="alert">You don’t have access to agent records.</p></div>;
 
   const getRoleTypeBadge = (role: string) => {
     switch (role) {
       case 'agent':
-        return <Badge className="border-[#DCEAF3] bg-[#F3F8FC] text-[#013358] hover:bg-[#DCEAF3]">Farmer Enrollment</Badge>;
+        return <Badge className="border-border bg-muted text-primary hover:bg-accent">Farmer Enrollment</Badge>;
       case 'household_agent':
-        return <Badge className="border-teal-200 bg-teal-50 text-blue-800 hover:bg-teal-100">Household</Badge>;
+        return <Badge className="border-teal-200 bg-status-success-soft text-primary hover:bg-status-success-soft">Household</Badge>;
       case 'data_correction_agent':
-        return <Badge className="border-amber-200 bg-amber-50 text-blue-900 hover:bg-amber-100">Correction</Badge>;
+        return <Badge className="border-amber-200 bg-status-warning-soft text-primary hover:bg-status-warning-soft">Correction</Badge>;
       case 'survey_agent':
-        return <Badge className="border-blue-200 bg-blue-50 text-blue-900 hover:bg-blue-100">Survey</Badge>;
+        return <Badge className="border-blue-200 bg-accent text-primary hover:bg-accent">Survey</Badge>;
       case 'agri_business_agent':
-        return <Badge className="border-indigo-200 bg-indigo-50 text-blue-900 hover:bg-indigo-100">Agri-Business</Badge>;
+        return <Badge className="border-indigo-200 bg-indigo-50 text-primary hover:bg-indigo-100">Agri-Business</Badge>;
       default:
         return <Badge variant="outline">{role}</Badge>;
     }
   };
 
   const getStatusBadge = (agent: Agent) => {
-    const status = agent.agent?.status || (agent.isActive ? 'active' : 'inactive');
+    const status = agent.agent?.status || 'Not recorded';
 
     switch (status.toLowerCase()) {
       case 'active':
       case 'enrolled':
-        return <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Active</Badge>;
+        return <Badge className="border-emerald-200 bg-status-success-soft text-status-success hover:bg-status-success-soft">{status.toLowerCase() === 'enrolled' ? 'Enrolled' : 'Active'}</Badge>;
       case 'applied':
-        return <Badge className="border-[#DCEAF3] bg-[#F3F8FC] text-[#013358] hover:bg-[#DCEAF3]">New Application</Badge>;
+        return <Badge className="border-border bg-muted text-primary hover:bg-accent">New Application</Badge>;
       case 'callforinterview':
-        return <Badge className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100">Interviewing</Badge>;
+        return <Badge className="border-amber-200 bg-status-warning-soft text-status-warning hover:bg-status-warning-soft">Interviewing</Badge>;
       case 'accepted':
-        return <Badge className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">Onboarding</Badge>;
+        return <Badge className="border-blue-200 bg-accent text-primary hover:bg-accent">Onboarding</Badge>;
       case 'rejected':
       case 'inactive':
-        return <Badge className="border-red-200 bg-red-50 text-red-700 hover:bg-red-100">Inactive</Badge>;
+        return <Badge className="border-red-200 bg-status-danger-soft text-status-danger hover:bg-status-danger-soft">Inactive</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
   };
 
   return (
-    <div className="space-y-6 pb-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 rounded-lg border border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[#013358] dark:text-blue-400">FIMS Workforce</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-normal text-[#1E293B] dark:text-white">Agents Management</h1>
-          <p className="mt-1 text-[#64748B] dark:text-gray-400">
-            Recruit, onboard, and manage field agents.
-          </p>
+    <div className="workspace-page registry-page space-y-5 pb-6">
+      <PageHeader title="Agents" description="Find field agents, manage assignments, and review recruitment." actions={<>
+        <Button variant="outline" onClick={handleCopyApplicationLink}><ClipboardDocumentIcon className="h-4 w-4"/>{copiedApplyLink ? 'Link copied' : 'Application link'}</Button>
+        {hasPermission(PERMISSIONS.AGENTS_READ) && <Button variant="outline" onClick={handleExport} disabled={downloading}><ArrowDownTrayIcon className="h-4 w-4"/>{downloading ? 'Exporting…' : 'Export CSV'}</Button>}
+        {hasPermission(PERMISSIONS.AGENTS_CREATE) && <Button asChild><Link href="/agents/create"><PlusIcon className="h-4 w-4"/>Add agent</Link></Button>}
+      </>}/>
+      <RecordSummary dataset="agents" note="Across all agent accounts" items={[
+        {label: 'Total agents', value: analyticsLoading ? '…' : analytics?.totalAgents.toLocaleString()},
+        {label: 'Enabled accounts', value: analyticsLoading ? '…' : analytics?.activeAgents.toLocaleString()},
+        {label: 'Disabled accounts', value: analyticsLoading ? '…' : analytics?.inactiveAgents.toLocaleString()},
+        {label: 'New applications', value: analyticsLoading ? '…' : analytics?.newApplications.toLocaleString()},
+        {label: 'Interviewing', value: analyticsLoading ? '…' : analytics?.interviewing.toLocaleString()},
+      ]}/>
+
+      <form className="workspace-toolbar" onSubmit={handleSearch}>
+        <div className="workspace-filter-row">
+          <SearchField value={search} onChange={setSearch} placeholder="Search agent name, email or phone"/>
+          <FilterField label="State"><select aria-label="Agent state" value={filterState} onChange={e => setFilterState(e.target.value)}><option value="all">All states</option>{locations.states.map(state => <option key={state}>{state}</option>)}</select></FilterField>
+          <FilterField label="Agent type"><select aria-label="Agent type" value={filterType} onChange={e => setFilterType(e.target.value)}><option value="all">All types</option><option value="enrollment">Farmer enrollment</option><option value="household">Household</option><option value="survey">Survey</option><option value="correction">Data correction</option><option value="agribusiness">Agri-business</option></select></FilterField>
+          <Button type="submit">Apply filters</Button><Button type="button" variant="outline" onClick={handleReset}>Reset</Button>
+          <Button type="button" variant="ghost" aria-expanded={advanced} aria-controls="agent-advanced-filters" onClick={() => setAdvanced(v => !v)}>{advanced ? 'Fewer filters' : 'More filters'}</Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={handleCopyApplicationLink}
-            className="gap-2 border-[#DCEAF3] dark:border-gray-600 text-[#013358] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-          >
-            {copiedApplyLink ? (
-              <>
-                <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
-                <span className="text-green-600 dark:text-green-400 font-medium">Link Copied!</span>
-              </>
-            ) : (
-              <>
-                <ClipboardDocumentIcon className="h-4 w-4 text-[#013358] dark:text-blue-300" />
-                <span>Copy Application Form URL</span>
-              </>
-            )}
-          </Button>
-          {hasPermission(PERMISSIONS.AGENTS_CREATE) && (
-            <>
-              <Button
-                variant="outline"
-                onClick={handleExport}
-                disabled={downloading}
-              >
-                <ArrowDownTrayIcon className={`mr-2 h-4 w-4 ${downloading ? 'animate-bounce' : ''}`} />
-                {downloading ? 'Generating...' : 'Generate Report'}
-              </Button>
-              <Button asChild className="bg-[#013358] hover:bg-blue-800 text-white">
-                <Link href="/agents/create">
-                  <PlusIcon className="mr-2 h-4 w-4" />
-                  Add Agent
-                </Link>
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Workforce & Lifecycle Metrics */}
-      {/* Workforce & Lifecycle Metrics */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">
-            Workforce Status &amp; Recruitment Pipeline
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4" style={{ gap: '1rem' }}>
-          <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Total Workforce</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#013358]/10 text-[#013358] dark:bg-blue-900/30 dark:text-blue-300">
-                <UserGroupIcon className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl font-bold text-[#1E293B] dark:text-gray-100">
-                {analyticsLoading ? '...' : analytics?.totalAgents || 0}
-              </div>
-              <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Registered field agents</p>
-            </div>
-          </Card>
-
-          <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Active Deployed</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
-                <CheckCircleIcon className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                {analyticsLoading ? '...' : analytics?.activeAgents || 0}
-              </div>
-              <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Operational in field</p>
-            </div>
-          </Card>
-
-          <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Inactive / Paused</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                <XCircleIcon className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl font-bold text-rose-700 dark:text-rose-400">
-                {analyticsLoading ? '...' : analytics?.inactiveAgents || 0}
-              </div>
-              <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Suspended or dormant</p>
-            </div>
-          </Card>
-
-          <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Applications</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-                <InboxArrowDownIcon className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl font-bold text-[#1E293B] dark:text-gray-100">
-                {analyticsLoading ? '...' : analytics?.newApplications || 0}
-              </div>
-              <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Awaiting vetting</p>
-            </div>
-          </Card>
-
-          <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Interviewing</span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
-                <PhoneIcon className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <div className="text-2xl font-bold text-amber-700 dark:text-amber-400">
-                {analyticsLoading ? '...' : analytics?.interviewing || 0}
-              </div>
-              <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Interview stage</p>
-            </div>
-          </Card>
-        </div>
-
-        {/* Deployments by Specialization */}
-        <div className="pt-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400 mb-3">
-            Agent Specializations &amp; Deployments
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4" style={{ gap: '1rem' }}>
-            <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Farmer Enrollment</span>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#013358]/10 text-[#013358] dark:bg-blue-900/30 dark:text-blue-300">
-                  <UserIcon className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl font-bold text-[#013358] dark:text-blue-300">
-                  {analyticsLoading ? '...' : analytics?.enrollmentCount || 0}
-                </div>
-                <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Farmer &amp; farm capture</p>
-              </div>
-            </Card>
-
-            <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Household Capture</span>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
-                  <HomeIcon className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl font-bold text-teal-700 dark:text-teal-300">
-                  {analyticsLoading ? '...' : analytics?.householdCount || 0}
-                </div>
-                <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">
-                  Intervention households{analytics?.householdAgentsCount ? ` (${analytics.householdAgentsCount} agents)` : ''}
-                </p>
-              </div>
-            </Card>
-
-            <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Field Survey</span>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                  <ClipboardDocumentCheckIcon className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl font-bold text-blue-700 dark:text-blue-400">
-                  {analyticsLoading ? '...' : analytics?.surveyCount || 0}
-                </div>
-                <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Surveys &amp; questionnaires</p>
-              </div>
-            </Card>
-
-            <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Data Correction</span>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                  <PencilIcon className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl font-bold text-amber-700 dark:text-amber-400">
-                  {analyticsLoading ? '...' : analytics?.correctionCount || 0}
-                </div>
-                <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Audit &amp; corrections</p>
-              </div>
-            </Card>
-
-            <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm hover:shadow transition-shadow p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-gray-400">Agri-Business</span>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
-                  <BuildingStorefrontIcon className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl font-bold text-indigo-700 dark:text-indigo-300">
-                  {analyticsLoading ? '...' : analytics?.agriBusinessCount || 0}
-                </div>
-                <p className="text-[11px] text-[#94A3B8] dark:text-gray-500 mt-0.5">Commercial onboarding</p>
-              </div>
-            </Card>
-          </div>
-        </div>
-      </div>
-
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-[#1E293B] dark:text-gray-100">Application Status</CardTitle>
-            <div className="text-sm text-[#64748B] dark:text-gray-400">Distribution of agent recruitment pipeline</div>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer minHeight={1} minWidth={1} width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={Object.entries(analytics?.agentsByStatus || {}).map(([name, value]) => ({ name, value }))}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {Object.keys(analytics?.agentsByStatus || {}).map((entry, index) => {
-                      const colors: Record<string, string> = {
-                        'active': '#10B981',
-                        'Enrolled': '#10B981',
-                        'Applied': '#02426F',
-                        'CallForInterview': '#F59E0B',
-                        'Accepted': '#3B82F6',
-                        'rejected': '#EF4444',
-                        'inactive': '#94A3B8',
-                        'pending': '#8EBAD4'
-                      };
-                      return <Cell key={`cell-${index}`} fill={colors[entry] || '#94A3B8'} />;
-                    })}
-                  </Pie>
-                  <Tooltip />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-[#1E293B] dark:text-gray-100">Top Assignments</CardTitle>
-            <div className="text-sm text-[#64748B] dark:text-gray-400">Agents by Assigned State</div>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer minHeight={1} minWidth={1} width="100%" height="100%">
-                <BarChart
-                  data={analytics?.agentsByState?.map(item => ({ name: item.state, value: item.count })) || []}
-                  layout="vertical"
-                  margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                  <XAxis type="number" hide />
-                  <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }} />
-                  <Tooltip cursor={{ fill: 'transparent' }} />
-                  <Bar dataKey="value" fill="#013358" radius={[0, 6, 6, 0]} barSize={20} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters & Actions */}
-      <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
-        <CardContent className="p-4">
-          {error && (
-            <div className="mb-4 p-4 text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/20 rounded-md border border-red-200 dark:border-red-700 flex justify-between items-center">
-              <div>
-                <p className="font-medium">Error loading agents</p>
-                <p className="text-sm">{error}</p>
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="bg-white dark:bg-gray-800 border-red-300 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-                onClick={() => { setError(null); fetchAgents(); }}
-              >
-                Retry
-              </Button>
-            </div>
-          )}
-          <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4 flex-wrap">
-            <div className="flex-1 relative min-w-52">
-              <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search agents..."
-                className="pl-8"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={cn(
-                    "w-[170px] justify-start text-left font-normal",
-                    !dateRange.from && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange.from ? format(dateRange.from, "LLL dd, y") : <span>Start Date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={dateRange.from}
-                  onSelect={(date) => setDateRange(prev => ({ ...prev, from: date }))}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={cn(
-                    "w-[170px] justify-start text-left font-normal",
-                    !dateRange.to && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange.to ? format(dateRange.to, "LLL dd, y") : <span>End Date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={dateRange.to}
-                  onSelect={(date) => setDateRange(prev => ({ ...prev, to: date }))}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-
-            <div className="w-full md:w-[180px]">
-              <Select value={filterState} onValueChange={setFilterState}>
-                <SelectTrigger>
-                  <SelectValue placeholder="State" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All States</SelectItem>
-                  {locations.states.map((state) => (
-                    <SelectItem key={state} value={state}>
-                      {state}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="w-full md:w-[200px]">
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="Applied">New Applications</SelectItem>
-                  <SelectItem value="CallForInterview">Interviewing</SelectItem>
-                  <SelectItem value="Accepted">Onboarding</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="w-full md:w-[200px]">
-              <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Agent Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Agent Types</SelectItem>
-                  <SelectItem value="enrollment">Farmer Enrollment</SelectItem>
-                  <SelectItem value="household">Household Intervention</SelectItem>
-                  <SelectItem value="survey">Field Survey</SelectItem>
-                  <SelectItem value="correction">Data Correction</SelectItem>
-                  <SelectItem value="agribusiness">Agri-Business</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="w-full md:w-60">
-              <Select value={filterCluster} onValueChange={setFilterCluster}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Cluster" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Clusters</SelectItem>
-                  <SelectItem value="Audu Bako">Audu Bako College, Kano</SelectItem>
-                  <SelectItem value="OYSCATECH">OYSCATECH, Oyo</SelectItem>
-                  <SelectItem value="Adamawa State College">Adamawa State College</SelectItem>
-                  <SelectItem value="College of Agriculture, Science">CAST, Lafia</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <Button type="submit">
-              Filter
-            </Button>
-            <Button variant="outline" type="button" onClick={handleReset}>
-              Reset
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+        {advanced && <div id="agent-advanced-filters" className="workspace-filter-advanced"><div className="workspace-filter-row">
+          <FilterField label="Account access"><select aria-label="Account access" value={accountStatus} onChange={e => setAccountStatus(e.target.value)}><option value="all">Any account access</option><option value="active">Enabled</option><option value="inactive">Disabled</option></select></FilterField>
+          <FilterField label="Recruitment stage"><select aria-label="Recruitment stage" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}><option value="all">All stages</option><option value="Applied">New application</option><option value="CallForInterview">Interviewing</option><option value="Accepted">Onboarding</option><option value="Enrolled">Enrolled</option><option value="Rejected">Rejected</option><option value="pending">Pending</option></select></FilterField>
+          <FilterField label="Assigned LGA"><Input aria-label="Assigned LGA" value={filterLGA} onChange={e => setFilterLGA(e.target.value)} placeholder="Any LGA"/></FilterField>
+          <FilterField label="Sort by"><select aria-label="Sort agents" value={sort} onChange={e => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></FilterField>
+          <FilterField label="Farmer activity from"><Input type="date" aria-label="Farmer activity from" value={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, from: e.target.value ? new Date(`${e.target.value}T00:00:00+01:00`) : undefined}))}/></FilterField>
+          <FilterField label="Farmer activity to"><Input type="date" aria-label="Farmer activity to" min={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined} value={dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, to: e.target.value ? new Date(`${e.target.value}T23:59:59.999+01:00`) : undefined}))}/></FilterField>
+        </div><p className="text-xs text-muted-foreground mt-3">Activity dates affect farmer enrollment counts; other performance counts cover all recorded activity.</p></div>}
+        <FilterSummary filtered={filtered} pending={filtersPending}/>
+      </form>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-lg border border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+      <div className="workspace-records" aria-busy={loading}>
+        <div className="workspace-table-toolbar"><span><strong>{pagination.total.toLocaleString()} agents</strong>{filtered && ' match your filters'}</span><div><Button variant="ghost" size="sm" disabled={loading} onClick={() => {void fetchAgents(); void fetchAnalytics();}}><ArrowPathIcon className="h-4 w-4"/>Refresh</Button>{columnsMenu}</div></div>
         {/* Batch action bar */}
         {selectedIds.size > 0 && (
-          <div className="flex items-center gap-3 border-b border-[#DCEAF3] bg-[#F3F8FC] px-4 py-2">
-            <span className="text-sm font-semibold text-[#013358]">{selectedIds.size} selected</span>
-            <Button size="sm" variant="outline" disabled={batchLoading} onClick={() => handleBatchAction('activate')}>Activate</Button>
-            <Button size="sm" variant="outline" disabled={batchLoading} onClick={() => handleBatchAction('deactivate')}>Deactivate</Button>
+          <div className="workspace-bulk-actions">
+            <span className="text-sm font-semibold text-primary">{selectedIds.size} selected</span>
+            {hasPermission(PERMISSIONS.AGENTS_UPDATE) && <><Button size="sm" variant="outline" disabled={batchLoading} onClick={() => handleBatchAction('activate')}>Enable account</Button><Button size="sm" variant="outline" disabled={batchLoading} onClick={() => handleBatchAction('deactivate')}>Disable account</Button></>}
             {hasPermission(PERMISSIONS.AGENTS_DELETE) && (
               <Button size="sm" variant="destructive" disabled={batchLoading} onClick={() => handleBatchAction('delete')}>Delete</Button>
             )}
@@ -906,32 +455,19 @@ export default function AgentsClient() {
                 />
               </TableHead>
               <TableHead>Agent</TableHead>
-              <TableHead>NIN</TableHead>
-              <TableHead>Gender</TableHead>
+              {visible("nin") && <TableHead>NIN</TableHead>}
+              {visible("gender") && <TableHead>Gender</TableHead>}
               <TableHead>Location</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Recruitment / access</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Performance</TableHead>
-              <TableHead>Joined</TableHead>
+              {visible("joined") && <TableHead>Joined</TableHead>}
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {loading ? (
-              <TableRow>
-                  <TableCell colSpan={10} className="h-24 text-center">
-                    <div className="flex justify-center items-center">
-                      <ArrowPathIcon className="h-6 w-6 animate-spin text-gray-500" />
-                      <span className="ml-2">Loading agents...</span>
-                    </div>
-                  </TableCell>
-              </TableRow>
-            ) : agents.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
-                  No agents found.
-                </TableCell>
-              </TableRow>
+            {loading || error || agents.length === 0 ? (
+              <TableFeedback columns={7 + Number(visible('nin')) + Number(visible('gender')) + Number(visible('joined'))} loading={loading} error={error} empty="No agents match your filters" onRetry={fetchAgents} onReset={handleReset}/>
             ) : (
               agents.map((agent) => (
                 <TableRow key={agent.id}>
@@ -944,46 +480,42 @@ export default function AgentsClient() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F8FC] text-xs font-bold text-[#013358]">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-xs font-bold text-primary">
                         {agent.displayName?.substring(0, 2).toUpperCase() || <UserIcon className="h-5 w-5" />}
                       </div>
                       <div>
-                        <Link href={`/agents/${agent.id}`} className="font-semibold text-[#1E293B] dark:text-gray-100 hover:text-[#02426F] hover:underline">
+                        <Link href={`/agents/${agent.id}`} className="font-semibold text-foreground dark:text-gray-100 hover:text-primary hover:underline">
                           {agent.displayName}
                         </Link>
-                        <div className="text-xs text-[#64748B] dark:text-gray-400">{agent.email}</div>
-                        <div className="mt-0.5 font-mono text-xs text-[#94A3B8]">
+                        <div className="text-xs text-muted-foreground dark:text-muted-foreground">{agent.email}</div>
+                        <div className="mt-0.5 font-mono text-xs text-muted-foreground">
                           {agent.phoneNumber && !agent.phoneNumber.startsWith('temp_') ? agent.phoneNumber : <span className="italic opacity-50">No Phone</span>}
                         </div>
                         {agent.agent?.employmentStatus && (
-                          <span className="mt-0.5 inline-flex items-center rounded-full border border-[#DCEAF3] bg-[#F3F8FC] px-1.5 py-0.5 text-[10px] text-[#013358]">
+                          <span className="mt-0.5 inline-flex items-center rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] text-primary">
                             {agent.agent.employmentStatus}
                           </span>
                         )}
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="font-mono text-xs text-[#64748B] dark:text-gray-400">
-                    {agent.agent?.nin ? agent.agent.nin : <span className="text-gray-300">-</span>}
-                  </TableCell>
-                   <TableCell className="text-sm">
-                    {agent.agent?.gender || <span className="text-gray-300">-</span>}
-                  </TableCell>
+                  {visible("nin") && <TableCell className="text-xs text-muted-foreground">{agent.agent?.nin || 'Not recorded'}</TableCell>}
+                  {visible("gender") && <TableCell>{agent.agent?.gender || 'Not recorded'}</TableCell>}
                   <TableCell>
                     {agent.agent?.assignedState ? (
                       <div>
-                        <div className="text-sm font-semibold text-[#1E293B] dark:text-gray-100">{agent.agent.assignedState}</div>
-                        <div className="text-xs text-[#64748B] dark:text-gray-400">{agent.agent.assignedLGA || '-'}</div>
+                        <div className="text-sm font-semibold text-foreground dark:text-gray-100">{agent.agent.assignedState}</div>
+                        <div className="text-xs text-muted-foreground dark:text-muted-foreground">{agent.agent.assignedLGA || '-'}</div>
                       </div>
                     ) : (
                       <div className="opacity-60">
                          <div className="text-sm">{agent.agent?.state || 'Unassigned'}</div>
-                         <div className="text-xs text-[#94A3B8]">{agent.agent?.localGovernment}</div>
+                         <div className="text-xs text-muted-foreground">{agent.agent?.localGovernment}</div>
                       </div>
                     )}
                   </TableCell>
                   <TableCell>
-                    {getStatusBadge(agent)}
+                    <div className="flex flex-col items-start gap-1.5">{getStatusBadge(agent)}<span className="text-xs text-muted-foreground">Account {agent.isActive ? 'enabled' : 'disabled'}</span></div>
                   </TableCell>
                   <TableCell>
                     {getRoleTypeBadge(agent.role)}
@@ -992,35 +524,35 @@ export default function AgentsClient() {
                     {agent.role === 'agent' && (
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-[#013358]">{agent._count.farmers}</span>
+                          <span className="text-sm font-semibold text-primary">{agent._count.farmers}</span>
                           <span className="text-xs text-muted-foreground">enrolled</span>
                         </div>
                         {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-gray-400">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
+                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
                         )}
                       </div>
                     )}
                     {agent.role === 'household_agent' && (
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-teal-700 dark:text-teal-400">
+                          <span className="text-sm font-semibold text-status-success dark:text-teal-400">
                             {agent.householdCount ?? agent._count?.capturedHouseholds ?? 0}
                           </span>
                           <span className="text-xs text-muted-foreground">households</span>
                         </div>
                         {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-gray-400">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
+                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
                         )}
                       </div>
                     )}
                     {agent.role === 'data_correction_agent' && (
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-amber-700 dark:text-amber-400">{agent.agent?.totalFarmersRegistered ?? 0}</span>
+                          <span className="text-sm font-semibold text-status-warning dark:text-amber-400">{agent.agent?.totalFarmersRegistered ?? 0}</span>
                           <span className="text-xs text-muted-foreground">corrected</span>
                         </div>
                         {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-gray-400">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
+                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
                         )}
                       </div>
                     )}
@@ -1031,7 +563,7 @@ export default function AgentsClient() {
                           <span className="text-xs text-muted-foreground">surveys</span>
                         </div>
                         {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-gray-400">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
+                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
                         )}
                       </div>
                     )}
@@ -1042,20 +574,19 @@ export default function AgentsClient() {
                           <span className="text-xs text-muted-foreground">stakeholders</span>
                         </div>
                         {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-gray-400">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
+                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
                         )}
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="text-sm text-[#64748B] dark:text-gray-400">
-                    {new Date(agent.createdAt).toLocaleDateString()}
-                  </TableCell>
+                  {visible("joined") && <TableCell className="text-muted-foreground">{new Date(agent.createdAt).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos'})}</TableCell>}
                   <TableCell className="text-right">
-                    <ZoraAccessButton type="agent" id={agent.id} />
+                    {visible("zora") && <ZoraAccessButton type="agent" id={agent.id} />}
+                    <Button variant="ghost" size="sm" asChild><Link href={`/agents/${agent.id}`}>View</Link></Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
+                          <span className="sr-only">Actions for {agent.displayName}</span>
                           <EllipsisHorizontalIcon className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -1063,13 +594,13 @@ export default function AgentsClient() {
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => router.push(`/agents/${agent.id}`)}>
                           <PencilIcon className="mr-2 h-4 w-4" />
-                          View/Edit Details
+                          View profile
                         </DropdownMenuItem>
                         {hasPermission(PERMISSIONS.AGENTS_DELETE) && (
                           <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              className="text-red-600 focus:text-red-600 cursor-pointer"
+                              className="text-status-danger focus:text-status-danger cursor-pointer"
                               onClick={() => handleDelete(agent.id)}
                               disabled={deleting === agent.id}
                             >
@@ -1087,32 +618,8 @@ export default function AgentsClient() {
         </Table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between px-2">
-        <div className="text-sm text-gray-500 dark:text-gray-400">
-          Showing {(pagination.page - 1) * pagination.limit + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} entries
-        </div>
-        <div className="flex items-center space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
-            disabled={pagination.page <= 1}
-          >
-            <ChevronLeftIcon className="h-4 w-4" />
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
-            disabled={pagination.page >= pagination.pages}
-          >
-            Next
-            <ChevronRightIcon className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <RegistryPagination page={pagination.page} pageSize={pagination.limit} total={pagination.total} loading={loading} onPageChange={page => {setSelectedIds(new Set()); setPagination(prev => ({...prev, page}));}} onPageSizeChange={limit => {setSelectedIds(new Set()); setPagination(prev => ({...prev, page: 1, limit}));}}/>
+
     </div>
   );
 }

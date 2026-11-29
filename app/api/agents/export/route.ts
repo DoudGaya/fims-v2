@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { PERMISSIONS } from '@/lib/permissions';
-import { Prisma } from '@prisma/client';
+import { agentRegistryWhere, agentPerformanceWhere, agentRegistryOrder } from '@/lib/registry-query';
+import { csvCell } from '@/lib/reporting/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,16 +13,7 @@ const checkPermission = (permissions: string[] | undefined, permission: string) 
     return permissions?.includes(permission) || false;
 };
 
-function escapeCsv(value: any): string {
-    if (value === null || value === undefined) {
-        return '';
-    }
-    const stringValue = String(value);
-    if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-        return `"${stringValue.replace(/"/g, '""')}"`;
-    }
-    return stringValue;
-}
+const escapeCsv = csvCell;
 
 function extractFromBlob(address: string | null | undefined, label: string): string {
     if (!address) return '';
@@ -44,76 +36,12 @@ export async function GET(req: NextRequest) {
         }
 
         const searchParams = req.nextUrl.searchParams;
-        const search = searchParams.get('search') || '';
-        const status = searchParams.get('status') || '';
-        const state = searchParams.get('state') || '';
-        const lga = searchParams.get('lga') || '';
-        const cluster = searchParams.get('cluster') || '';
-        const startDate = searchParams.get('startDate');
-        const endDate = searchParams.get('endDate');
-
-        const where: Prisma.UserWhereInput = {
-            role: 'agent',
-        };
-
-        if (search) {
-            where.OR = [
-                { displayName: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } },
-                { phoneNumber: { contains: search, mode: 'insensitive' } },
-                { firstName: { contains: search, mode: 'insensitive' } },
-                { lastName: { contains: search, mode: 'insensitive' } },
-            ];
-        }
-
-        const agentWhere: Prisma.AgentWhereInput = {};
-
-        if (status === 'active') {
-            where.isActive = true;
-            agentWhere.status = 'active';
-        } else if (status === 'inactive') {
-            where.isActive = false;
-        } else if (['Applied', 'CallForInterview', 'Accepted', 'Rejected', 'Enrolled', 'pending'].includes(status)) {
-            agentWhere.status = status;
-        }
-
-        if (state) {
-            agentWhere.assignedState = { contains: state, mode: 'insensitive' };
-        }
-        
-        if (lga) {
-            agentWhere.assignedLGA = { contains: lga, mode: 'insensitive' };
-        }
-
-        if (cluster) {
-            agentWhere.address = { contains: cluster, mode: 'insensitive' };
-        }
-
-        if (Object.keys(agentWhere).length > 0) {
-            where.agent = agentWhere;
-        }
-
-        // Date filtering for farmers count
-        const farmersWhere: Prisma.FarmerWhereInput = {};
-        if (startDate || endDate) {
-            farmersWhere.createdAt = {};
-            if (startDate) {
-                const date = new Date(startDate);
-                if (!isNaN(date.getTime())) {
-                    farmersWhere.createdAt.gte = date;
-                }
-            }
-            if (endDate) {
-                const date = new Date(endDate);
-                if (!isNaN(date.getTime())) {
-                    farmersWhere.createdAt.lte = date;
-                }
-            }
-        }
+        const where = agentRegistryWhere(searchParams);
+        const farmersWhere = agentPerformanceWhere(searchParams);
 
         const agents = await prisma.user.findMany({
             where,
-            orderBy: { createdAt: 'desc' },
+            orderBy: agentRegistryOrder(searchParams.get('sort')),
             select: {
                 id: true,
                 email: true,
@@ -170,6 +98,8 @@ export async function GET(req: NextRequest) {
             'Email',
             'Phone Number',
             'Status',
+            'Agent Role',
+            'Account Access',
             'Assigned State',
             'Assigned LGA',
             'Assigned Wards',
@@ -208,7 +138,9 @@ export async function GET(req: NextRequest) {
                 agent.lastName,
                 agent.email,
                 agent.phoneNumber,
-                agent.agent?.status || (agent.isActive ? 'Active' : 'Inactive'),
+                agent.agent?.status || 'Not recorded',
+                agent.role,
+                agent.isActive ? 'Enabled' : 'Disabled',
                 agent.agent?.assignedState,
                 agent.agent?.assignedLGA,
                 Array.isArray(agent.agent?.assignedWards) ? agent.agent?.assignedWards.join(';') : '',
@@ -246,6 +178,7 @@ export async function GET(req: NextRequest) {
             status: 200,
             headers: {
                 'Content-Type': 'text/csv',
+                'Cache-Control': 'private, no-store',
                 'Content-Disposition': `attachment; filename="agents_report_${new Date().toISOString().split('T')[0]}.csv"`,
             },
         });

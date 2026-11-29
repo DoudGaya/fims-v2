@@ -109,32 +109,32 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   if (!children || children === '—' || children === 'N/A') {
     return (
       <div>
-        <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
-        <dd className="mt-1 text-sm text-gray-400 dark:text-gray-600">—</dd>
+        <dt className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">{label}</dt>
+        <dd className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">—</dd>
       </div>
     );
   }
   return (
     <div>
-      <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100">{children}</dd>
+      <dt className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-sm text-foreground dark:text-gray-100">{children}</dd>
     </div>
   );
 }
 
 function ApplicationStatusBadge({ status, isActive }: { status?: string | null; isActive: boolean }) {
   const map: Record<string, string> = {
-    Applied:          'bg-gray-100 text-gray-700 ring-gray-400/30 dark:bg-gray-700 dark:text-gray-300',
-    CallForInterview: 'bg-yellow-50 text-yellow-700 ring-yellow-600/20 dark:bg-yellow-900/20 dark:text-yellow-400',
-    Accepted:         'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-400',
-    Enrolled:         'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400',
-    Rejected:         'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400',
-    inactive:         'bg-orange-50 text-orange-700 ring-orange-600/20 dark:bg-orange-900/20 dark:text-orange-400',
+    Applied:          'bg-muted text-muted-foreground ring-gray-400/30 dark:bg-card dark:text-muted-foreground',
+    CallForInterview: 'bg-status-warning-soft text-status-warning ring-yellow-600/20 dark:bg-yellow-900/20 dark:text-yellow-400',
+    Accepted:         'bg-accent text-primary ring-blue-600/20 dark:bg-accent dark:text-primary',
+    Enrolled:         'bg-status-success-soft text-status-success ring-green-600/20 dark:bg-green-900/20 dark:text-green-400',
+    Rejected:         'bg-status-danger-soft text-status-danger ring-red-600/20 dark:bg-red-900/20 dark:text-red-400',
+    inactive:         'bg-status-warning-soft text-status-warning ring-orange-600/20 dark:bg-orange-900/20 dark:text-orange-400',
   };
-  const s = status || (isActive ? 'Enrolled' : 'inactive');
+  const s = status || 'Not recorded';
   const cls = map[s] ?? (isActive
-    ? 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/20 dark:text-green-400'
-    : 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/20 dark:text-red-400');
+    ? 'bg-status-success-soft text-status-success ring-green-600/20 dark:bg-green-900/20 dark:text-green-400'
+    : 'bg-status-danger-soft text-status-danger ring-red-600/20 dark:bg-red-900/20 dark:text-red-400');
   return (
     <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${cls}`}>
       {s === 'CallForInterview' ? 'Call For Interview' : s}
@@ -143,12 +143,12 @@ function ApplicationStatusBadge({ status, isActive }: { status?: string | null; 
 }
 
 function AgentTypeBadge({ role }: { role: string }) {
-  if (role === 'agent')                  return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20 dark:bg-blue-900/20 dark:text-blue-400 dark:ring-blue-500/30">Farmer Enrollment</span>;
-  if (role === 'household_agent')        return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-600/20 dark:bg-teal-900/20 dark:text-teal-400 dark:ring-teal-500/30">Household Enrollment</span>;
-  if (role === 'data_correction_agent')  return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-400 dark:ring-amber-500/30">Correction</span>;
+  if (role === 'agent')                  return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-accent text-primary ring-1 ring-inset ring-blue-600/20 dark:bg-accent dark:text-primary dark:ring-blue-500/30">Farmer Enrollment</span>;
+  if (role === 'household_agent')        return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-status-success-soft text-status-success ring-1 ring-inset ring-teal-600/20 dark:bg-teal-900/20 dark:text-teal-400 dark:ring-teal-500/30">Household Enrollment</span>;
+  if (role === 'data_correction_agent')  return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-status-warning-soft text-status-warning ring-1 ring-inset ring-amber-600/20 dark:bg-amber-900/20 dark:text-amber-400 dark:ring-amber-500/30">Correction</span>;
   if (role === 'survey_agent')           return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-600/20 dark:bg-purple-900/20 dark:text-purple-400 dark:ring-purple-500/30">Survey</span>;
   if (role === 'agri_business_agent')    return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-900/20 dark:text-indigo-400 dark:ring-indigo-500/30">Agri-Business</span>;
-  return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-gray-100 text-gray-700">{role}</span>;
+  return <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium bg-muted text-muted-foreground">{role}</span>;
 }
 
 export default function AgentDetailsClient({ id }: { id: string }) {
@@ -283,9 +283,9 @@ export default function AgentDetailsClient({ id }: { id: string }) {
     }
   };
 
-  if (loading) return <div className="p-6 text-center text-gray-500 dark:text-gray-400">Loading agent details…</div>;
+  if (loading) return <div className="p-6 text-center text-muted-foreground dark:text-muted-foreground">Loading agent details…</div>;
   if (error) return <div className="p-6 text-center text-red-500">{error}</div>;
-  if (!agent) return <div className="p-6 text-center text-gray-500 dark:text-gray-400">Agent not found</div>;
+  if (!agent) return <div className="p-6 text-center text-muted-foreground dark:text-muted-foreground">Agent not found</div>;
 
   const initials = `${agent.firstName?.[0] ?? ''}${agent.lastName?.[0] ?? ''}`.toUpperCase() || '?';
   const photoUrl = agent.agent?.photoUrl;
@@ -312,17 +312,17 @@ export default function AgentDetailsClient({ id }: { id: string }) {
     <div className="space-y-6">
       {/* Breadcrumb Nav */}
       <div className="flex items-center gap-2 text-sm">
-        <Link href="/agents" className="p-2 -ml-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400">
+        <Link href="/agents" className="p-2 -ml-2 rounded-full hover:bg-muted dark:hover:bg-card text-muted-foreground dark:text-muted-foreground">
           <ArrowLeftIcon className="h-5 w-5" />
         </Link>
-        <Link href="/agents" className="text-gray-500 dark:text-gray-400 hover:underline">Agents</Link>
-        <span className="text-gray-300 dark:text-gray-600">/</span>
-        <span className="font-medium text-gray-900 dark:text-gray-100 truncate max-w-xs">{agent.displayName}</span>
+        <Link href="/agents" className="text-muted-foreground dark:text-muted-foreground hover:underline">Agents</Link>
+        <span className="text-muted-foreground dark:text-muted-foreground">/</span>
+        <span className="font-medium text-foreground dark:text-gray-100 truncate max-w-xs">{agent.displayName}</span>
       </div>
 
       {/* Profile Banner */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-        <div className="px-6 py-6 flex flex-col sm:flex-row gap-6 items-start">
+      <div className="workspace-profile-banner overflow-hidden">
+        <div className="p-5 flex flex-col xl:flex-row flex-wrap gap-5 items-start">
           {/* Passport Photo */}
           <div className="shrink-0 flex flex-col items-center gap-3">
             {photoUrl ? (
@@ -331,7 +331,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 <img
                   src={photoUrl}
                   alt={agent.displayName}
-                  className="h-28 w-28 rounded-xl object-cover ring-2 ring-gray-200 dark:ring-gray-700 shadow"
+                  className="h-20 w-20 rounded-lg object-cover ring-2 ring-gray-200 dark:ring-gray-700 shadow-none"
                 />
                 <Button variant="outline" size="sm" className="w-full text-xs h-7" asChild>
                   <a href={photoUrl} download={`agent-${agent.id}-photo`}>
@@ -340,7 +340,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 </Button>
               </>
             ) : (
-              <div className="h-28 w-28 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-300 shadow ring-2 ring-gray-200 dark:ring-gray-700 select-none">
+              <div className="h-20 w-20 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-300 shadow-none ring-2 ring-gray-200 dark:ring-gray-700 select-none">
                 <span className="text-4xl font-bold">{initials}</span>
                 <span className="mt-1 text-[10px] text-indigo-400 dark:text-indigo-500">No photo</span>
               </div>
@@ -350,37 +350,37 @@ export default function AgentDetailsClient({ id }: { id: string }) {
           {/* Identity & quick stats */}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-start gap-3">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{agent.displayName}</h1>
+              <h1 className="text-2xl font-bold text-foreground dark:text-gray-100">{agent.displayName}</h1>
               <div className="flex gap-2 flex-wrap pt-0.5">
                 <AgentTypeBadge role={agent.role} />
-                <ApplicationStatusBadge status={agent.agent?.status} isActive={agent.isActive} />
+                <ApplicationStatusBadge status={agent.agent?.status} isActive={agent.isActive} /><span className="text-xs text-muted-foreground self-center">Account {agent.isActive ? 'enabled' : 'disabled'}</span>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-8 gap-y-3">
               <div className="text-sm">
-                <p className="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-0.5">Email</p>
-                <p className="text-gray-800 dark:text-gray-200 truncate">{agent.email}</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground dark:text-muted-foreground mb-0.5">Email</p>
+                <p className="text-foreground dark:text-gray-200 truncate">{agent.email}</p>
               </div>
               <div className="text-sm">
-                <p className="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-0.5">Phone</p>
-                <p className="text-gray-800 dark:text-gray-200">{agent.agent?.phone || agent.phoneNumber || '—'}</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground dark:text-muted-foreground mb-0.5">Phone</p>
+                <p className="text-foreground dark:text-gray-200">{agent.agent?.phone || agent.phoneNumber || '—'}</p>
               </div>
               <div className="text-sm">
-                <p className="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-0.5">Location</p>
-                <p className="text-gray-800 dark:text-gray-200">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground dark:text-muted-foreground mb-0.5">Location</p>
+                <p className="text-foreground dark:text-gray-200">
                   {agent.agent?.state || '—'}{agent.agent?.localGovernment ? `, ${agent.agent.localGovernment}` : ''}
                 </p>
               </div>
               <div className="text-sm">
-                <p className="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-0.5">Joined</p>
-                <p className="text-gray-800 dark:text-gray-200">{new Date(agent.createdAt).toLocaleDateString()}</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground dark:text-muted-foreground mb-0.5">Joined</p>
+                <p className="text-foreground dark:text-gray-200">{new Date(agent.createdAt).toLocaleDateString()}</p>
               </div>
             </div>
 
             {/* Role-specific summary quicklink */}
             {isHouseholdAgent ? (
               <div className="mt-3">
-                <Link href={`/households?agentId=${agent.id}`} className="text-sm font-medium text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1">
+                <Link href={`/households?agentId=${agent.id}`} className="text-sm font-medium text-status-success dark:text-teal-400 hover:underline inline-flex items-center gap-1">
                   <span>{householdsCount} household{householdsCount !== 1 ? 's' : ''} captured</span> &rarr;
                 </Link>
               </div>
@@ -392,7 +392,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </Link>
                 )}
                 {householdsCount > 0 && (
-                  <Link href={`/households?agentId=${agent.id}`} className="text-sm font-medium text-teal-600 dark:text-teal-400 hover:underline inline-flex items-center gap-1">
+                  <Link href={`/households?agentId=${agent.id}`} className="text-sm font-medium text-status-success dark:text-teal-400 hover:underline inline-flex items-center gap-1">
                     <span>{householdsCount} household{householdsCount !== 1 ? 's' : ''} captured</span> &rarr;
                   </Link>
                 )}
@@ -401,13 +401,13 @@ export default function AgentDetailsClient({ id }: { id: string }) {
           </div>
 
           {/* Edit actions & request update */}
-          <div className="shrink-0 self-start flex flex-wrap gap-2">
+          <div className="workspace-profile-actions flex flex-wrap gap-2">
             {hasPermission(PERMISSIONS.AGENTS_UPDATE) && (
               <Link
                 href={`/agents/${id}/edit`}
-                className="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
+                className="inline-flex items-center px-4 py-2 border border-border dark:border-border rounded-md shadow-none text-sm font-medium text-muted-foreground dark:text-muted-foreground bg-card dark:bg-card hover:bg-muted dark:hover:bg-card"
               >
-                <PencilIcon className="-ml-1 mr-2 h-4 w-4 text-gray-500 dark:text-gray-400" />
+                <PencilIcon className="-ml-1 mr-2 h-4 w-4 text-muted-foreground dark:text-muted-foreground" />
                 Edit Profile
               </Link>
             )}
@@ -429,7 +429,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   defaultSubject="Please Update Your CCSA Profile"
                   defaultBody={`Hello ${agent.firstName},\n\nPlease use the secure link below to update your agent profile records (including NIN, bank details, and operational address).\n\nUpdate link:\n${window.location.origin}/update/agent/${agent.id}\n\nThank you,\nCCSA Admin`}
                   trigger={
-                    <Button size="sm" variant="outline" className="gap-2 border-[#013358] text-[#013358] hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                    <Button size="sm" variant="outline" className="gap-2 border-[#013358] text-primary hover:bg-accent dark:hover:bg-accent">
                       Request Update
                     </Button>
                   }
@@ -438,16 +438,16 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   size="sm"
                   variant="outline"
                   onClick={handleCopyUpdateLink}
-                  className="gap-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  className="gap-2 border-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-card"
                 >
                   {copiedUpdateLink ? (
                     <>
-                      <CheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
-                      <span className="text-green-600 dark:text-green-400">Update Link Copied!</span>
+                      <CheckIcon className="h-4 w-4 text-status-success dark:text-green-400" />
+                      <span className="text-status-success dark:text-green-400">Update Link Copied!</span>
                     </>
                   ) : (
                     <>
-                      <ClipboardDocumentIcon className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                      <ClipboardDocumentIcon className="h-4 w-4 text-muted-foreground dark:text-muted-foreground" />
                       <span>Copy Update Link</span>
                     </>
                   )}
@@ -464,11 +464,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
         <div className="lg:col-span-2 space-y-6">
 
           {/* ── Operational Assignment (With In-Place Editor) ── */}
-          <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden border border-blue-100 dark:border-blue-900/50">
-            <div className="px-5 py-4 bg-blue-50/50 dark:bg-blue-950/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+          <div className="bg-card dark:bg-card shadow-none rounded-lg overflow-hidden border border-blue-100 dark:border-blue-900/50">
+            <div className="px-5 py-4 bg-blue-50/50 dark:bg-blue-950/20 border-b border-border dark:border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BriefcaseIcon className="h-5 w-5 text-[#013358] dark:text-blue-400" />
-                <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                <BriefcaseIcon className="h-5 w-5 text-primary dark:text-primary" />
+                <h3 className="text-base font-semibold text-foreground dark:text-gray-100">
                   Operational Assignment &amp; Role
                 </h3>
               </div>
@@ -495,9 +495,9 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Agent Role / Type */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Agent Type / Role</label>
+                      <label className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground">Agent Type / Role</label>
                       <Select value={assignedRole} onValueChange={setAssignedRole}>
-                        <SelectTrigger className="bg-white dark:bg-gray-800">
+                        <SelectTrigger className="bg-card dark:bg-card">
                           <SelectValue placeholder="Select Agent Type" />
                         </SelectTrigger>
                         <SelectContent>
@@ -512,7 +512,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
 
                     {/* Assigned State */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Assigned State</label>
+                      <label className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground">Assigned State</label>
                       <Select
                         value={assignedState}
                         onValueChange={(val) => {
@@ -520,7 +520,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                           setAssignedLGA('');
                         }}
                       >
-                        <SelectTrigger className="bg-white dark:bg-gray-800">
+                        <SelectTrigger className="bg-card dark:bg-card">
                           <SelectValue placeholder="Select Assigned State" />
                         </SelectTrigger>
                         <SelectContent>
@@ -531,13 +531,13 @@ export default function AgentDetailsClient({ id }: { id: string }) {
 
                     {/* Assigned LGA */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Assigned LGA</label>
+                      <label className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground">Assigned LGA</label>
                       <Select
                         value={assignedLGA}
                         onValueChange={setAssignedLGA}
                         disabled={!assignedState}
                       >
-                        <SelectTrigger className="bg-white dark:bg-gray-800">
+                        <SelectTrigger className="bg-card dark:bg-card">
                           <SelectValue placeholder={assignedState ? "Select Assigned LGA" : "Choose state first"} />
                         </SelectTrigger>
                         <SelectContent>
@@ -551,12 +551,12 @@ export default function AgentDetailsClient({ id }: { id: string }) {
 
                     {/* Assigned Cluster */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">Assigned Cluster</label>
+                      <label className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground">Assigned Cluster</label>
                       <Select
                         value={assignedCluster || 'none'}
                         onValueChange={(val) => setAssignedCluster(val === 'none' ? '' : val)}
                       >
-                        <SelectTrigger className="bg-white dark:bg-gray-800">
+                        <SelectTrigger className="bg-card dark:bg-card">
                           <SelectValue placeholder="Assign Cluster" />
                         </SelectTrigger>
                         <SelectContent>
@@ -576,7 +576,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                       size="sm"
                       onClick={handleAssignmentSave}
                       disabled={assignmentUpdating}
-                      className="bg-[#013358] hover:bg-blue-800"
+                      className="bg-primary hover:bg-primary/90"
                     >
                       {assignmentUpdating && <ArrowPathIcon className="h-4 w-4 mr-2 animate-spin" />}
                       {assignmentUpdating ? 'Saving...' : 'Save Assignment'}
@@ -596,8 +596,8 @@ export default function AgentDetailsClient({ id }: { id: string }) {
               {assignmentMsg && (
                 <div className={`p-3 rounded-md text-sm flex items-center gap-2 ${
                   assignmentMsg.type === 'success'
-                    ? 'bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-300 border border-green-200'
-                    : 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 border border-red-200'
+                    ? 'bg-status-success-soft text-status-success dark:bg-green-950/30 dark:text-green-300 border border-green-200'
+                    : 'bg-status-danger-soft text-status-danger dark:bg-red-950/30 dark:text-red-300 border border-red-200'
                 }`}>
                   <CheckCircleIcon className="h-4 w-4 shrink-0" />
                   {assignmentMsg.text}
@@ -611,7 +611,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 </Field>
                 <Field label="Assigned Cluster">
                   {addressParts['Cluster'] ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-900/30 px-3 py-1 text-xs font-semibold text-[#013358] dark:text-blue-300 border border-[#DCEAF3] dark:border-blue-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent dark:bg-blue-900/30 px-3 py-1 text-xs font-semibold text-primary dark:text-primary border border-border dark:border-blue-700">
                       <BuildingLibraryIcon className="h-3.5 w-3.5" />
                       {addressParts['Cluster']}
                     </span>
@@ -623,10 +623,10 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 <Field label="Assigned LGA">{agent.agent?.assignedLGA || 'Not Assigned'}</Field>
                 {agent.agent?.assignedWards && agent.agent.assignedWards.length > 0 && (
                   <div className="sm:col-span-2">
-                    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Assigned Wards</dt>
+                    <dt className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">Assigned Wards</dt>
                     <dd className="mt-2 flex flex-wrap gap-1">
                       {agent.agent.assignedWards.map(w => (
-                        <span key={w} className="inline-flex items-center rounded-full bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 text-xs text-blue-700 dark:text-blue-300">{w}</span>
+                        <span key={w} className="inline-flex items-center rounded-full bg-accent dark:bg-blue-900/30 px-2 py-0.5 text-xs text-primary dark:text-primary">{w}</span>
                       ))}
                     </dd>
                   </div>
@@ -636,10 +636,10 @@ export default function AgentDetailsClient({ id }: { id: string }) {
           </div>
 
           {/* ── Personal Information ── */}
-          <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-            <div className="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
-              <UserIcon className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-              <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">Personal Information</h3>
+          <div className="workspace-profile-banner overflow-hidden">
+            <div className="px-4 py-5 sm:px-6 border-b border-border dark:border-border flex items-center gap-2">
+              <UserIcon className="h-5 w-5 text-muted-foreground dark:text-muted-foreground" />
+              <h3 className="text-lg leading-6 font-medium text-foreground dark:text-gray-100">Personal Information</h3>
             </div>
             <div className="px-4 py-5 sm:p-6">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
@@ -678,10 +678,10 @@ export default function AgentDetailsClient({ id }: { id: string }) {
           </div>
 
           {/* ── Residential Location ── */}
-          <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-            <div className="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
-              <MapPinIcon className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-              <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">Residential Location</h3>
+          <div className="workspace-profile-banner overflow-hidden">
+            <div className="px-4 py-5 sm:px-6 border-b border-border dark:border-border flex items-center gap-2">
+              <MapPinIcon className="h-5 w-5 text-muted-foreground dark:text-muted-foreground" />
+              <h3 className="text-lg leading-6 font-medium text-foreground dark:text-gray-100">Residential Location</h3>
             </div>
             <div className="px-4 py-5 sm:p-6">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
@@ -692,8 +692,8 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 <Field label="City">{agent.agent?.city || '—'}</Field>
                 {plainAddress && (
                   <div className="sm:col-span-2">
-                    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Residential Address / Note</dt>
-                    <dd className="mt-1 text-sm text-gray-900 dark:text-gray-100 whitespace-pre-line">{plainAddress}</dd>
+                    <dt className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">Residential Address / Note</dt>
+                    <dd className="mt-1 text-sm text-foreground dark:text-gray-100 whitespace-pre-line">{plainAddress}</dd>
                   </div>
                 )}
               </dl>
@@ -701,10 +701,10 @@ export default function AgentDetailsClient({ id }: { id: string }) {
           </div>
 
           {/* ── Education & Background ── */}
-          <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-            <div className="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
-              <AcademicCapIcon className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-              <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">Education &amp; Background</h3>
+          <div className="workspace-profile-banner overflow-hidden">
+            <div className="px-4 py-5 sm:px-6 border-b border-border dark:border-border flex items-center gap-2">
+              <AcademicCapIcon className="h-5 w-5 text-muted-foreground dark:text-muted-foreground" />
+              <h3 className="text-lg leading-6 font-medium text-foreground dark:text-gray-100">Education &amp; Background</h3>
             </div>
             <div className="px-4 py-5 sm:p-6 space-y-5">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
@@ -719,24 +719,24 @@ export default function AgentDetailsClient({ id }: { id: string }) {
               </dl>
               {addressParts['Job History'] && (
                 <div>
-                  <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Work History</dt>
-                  <dd className="mt-2 text-sm text-gray-900 dark:text-gray-100 whitespace-pre-line bg-gray-50 dark:bg-gray-700/40 rounded-md p-3">{addressParts['Job History']}</dd>
+                  <dt className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">Work History</dt>
+                  <dd className="mt-2 text-sm text-foreground dark:text-gray-100 whitespace-pre-line bg-muted dark:bg-gray-700/40 rounded-md p-3">{addressParts['Job History']}</dd>
                 </div>
               )}
               {addressParts['Cover Note'] && (
                 <div>
-                  <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Motivation / Cover Note</dt>
-                  <dd className="mt-2 text-sm text-gray-900 dark:text-gray-100 italic bg-gray-50 dark:bg-gray-700/40 rounded-md p-3">{addressParts['Cover Note']}</dd>
+                  <dt className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">Motivation / Cover Note</dt>
+                  <dd className="mt-2 text-sm text-foreground dark:text-gray-100 italic bg-muted dark:bg-gray-700/40 rounded-md p-3">{addressParts['Cover Note']}</dd>
                 </div>
               )}
             </div>
           </div>
 
           {/* ── Bank Details ── */}
-          <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-            <div className="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2">
-              <BuildingLibraryIcon className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-              <h3 className="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">Bank Details</h3>
+          <div className="workspace-profile-banner overflow-hidden">
+            <div className="px-4 py-5 sm:px-6 border-b border-border dark:border-border flex items-center gap-2">
+              <BuildingLibraryIcon className="h-5 w-5 text-muted-foreground dark:text-muted-foreground" />
+              <h3 className="text-lg leading-6 font-medium text-foreground dark:text-gray-100">Bank Details</h3>
             </div>
             <div className="px-4 py-5 sm:p-6">
               <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
@@ -756,14 +756,14 @@ export default function AgentDetailsClient({ id }: { id: string }) {
 
           {/* Application Status update */}
           {hasPermission(PERMISSIONS.AGENTS_UPDATE) && (
-            <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-              <div className="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-                <h3 className="text-base font-medium text-gray-900 dark:text-gray-100">Application Status</h3>
+            <div className="workspace-profile-banner overflow-hidden">
+              <div className="px-4 py-4 border-b border-border dark:border-border">
+                <h3 className="text-base font-medium text-foreground dark:text-gray-100">Application Status</h3>
               </div>
               <div className="px-4 py-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-500 dark:text-gray-400">Current</span>
-                  <ApplicationStatusBadge status={agent.agent?.status} isActive={agent.isActive} />
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">Current</span>
+                  <ApplicationStatusBadge status={agent.agent?.status} isActive={agent.isActive} /><span className="text-xs text-muted-foreground self-center">Account {agent.isActive ? 'enabled' : 'disabled'}</span>
                 </div>
                 <Select value={newStatus} onValueChange={setNewStatus}>
                   <SelectTrigger className="w-full">
@@ -778,14 +778,14 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </SelectContent>
                 </Select>
                 <Button
-                  className="w-full bg-[#013358] hover:bg-blue-800"
+                  className="w-full bg-primary hover:bg-primary/90"
                   onClick={handleStatusUpdate}
                   disabled={!newStatus || statusUpdating}
                 >
                   {statusUpdating ? 'Updating…' : 'Update Status'}
                 </Button>
                 {statusMsg && (
-                  <p className={`text-xs ${statusMsg.type === 'success' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                  <p className={`text-xs ${statusMsg.type === 'success' ? 'text-status-success dark:text-green-400' : 'text-status-danger dark:text-red-400'}`}>
                     {statusMsg.text}
                   </p>
                 )}
@@ -794,9 +794,9 @@ export default function AgentDetailsClient({ id }: { id: string }) {
           )}
 
           {/* Performance Card — Tailored by Agent Type */}
-          <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
-            <div className="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Agent Performance</h3>
+          <div className="workspace-profile-banner overflow-hidden">
+            <div className="px-4 py-5 sm:px-6 border-b border-border dark:border-border">
+              <h3 className="text-base font-semibold text-foreground dark:text-gray-100">Agent Performance</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Based on agent enrollment assignment</p>
             </div>
 
@@ -809,11 +809,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </div>
                   <div className="ml-4 w-0 flex-1">
                     <dl>
-                      <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <dt className="text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                         Households Enrolled
                       </dt>
                       <dd>
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground dark:text-gray-100">
                           {householdsCount}
                         </div>
                       </dd>
@@ -827,11 +827,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </div>
                   <div className="ml-4 w-0 flex-1">
                     <dl>
-                      <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <dt className="text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                         Surveys Completed
                       </dt>
                       <dd>
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground dark:text-gray-100">
                           {surveyCount}
                         </div>
                       </dd>
@@ -845,11 +845,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </div>
                   <div className="ml-4 w-0 flex-1">
                     <dl>
-                      <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <dt className="text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                         Corrections Handled
                       </dt>
                       <dd>
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground dark:text-gray-100">
                           {correctionsCount}
                         </div>
                       </dd>
@@ -863,11 +863,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </div>
                   <div className="ml-4 w-0 flex-1">
                     <dl>
-                      <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <dt className="text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                         Agri-Businesses Registered
                       </dt>
                       <dd>
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground dark:text-gray-100">
                           {agriBusinessesCount}
                         </div>
                       </dd>
@@ -881,11 +881,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   </div>
                   <div className="ml-4 w-0 flex-1">
                     <dl>
-                      <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <dt className="text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                         Households Enrolled
                       </dt>
                       <dd>
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground dark:text-gray-100">
                           {householdsCount}
                         </div>
                       </dd>
@@ -894,16 +894,16 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 </div>
               ) : (
                 <div className="flex items-center">
-                  <div className="shrink-0 bg-blue-600 rounded-md p-3">
+                  <div className="shrink-0 bg-primary rounded-md p-3">
                     <BriefcaseIcon className="h-6 w-6 text-white" />
                   </div>
                   <div className="ml-4 w-0 flex-1">
                     <dl>
-                      <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <dt className="text-xs font-medium text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                         Farmers Registered
                       </dt>
                       <dd>
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground dark:text-gray-100">
                           {farmersCount}
                         </div>
                       </dd>
@@ -913,34 +913,34 @@ export default function AgentDetailsClient({ id }: { id: string }) {
               )}
 
               {/* Multi-Metric Breakdown (all categories including Agri-Business) */}
-              <div className="pt-3 border-t border-gray-100 dark:border-gray-700/60 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className="bg-gray-50 dark:bg-gray-700/40 p-2 rounded">
-                  <span className="text-gray-500 dark:text-gray-400 block">Farmers</span>
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">{farmersCount}</span>
+              <div className="pt-3 border-t border-border dark:border-gray-700/60 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="bg-muted dark:bg-gray-700/40 p-2 rounded">
+                  <span className="text-muted-foreground dark:text-muted-foreground block">Farmers</span>
+                  <span className="font-semibold text-foreground dark:text-gray-100">{farmersCount}</span>
                 </div>
-                <div className="bg-gray-50 dark:bg-gray-700/40 p-2 rounded">
-                  <span className="text-gray-500 dark:text-gray-400 block">Households</span>
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">{householdsCount}</span>
+                <div className="bg-muted dark:bg-gray-700/40 p-2 rounded">
+                  <span className="text-muted-foreground dark:text-muted-foreground block">Households</span>
+                  <span className="font-semibold text-foreground dark:text-gray-100">{householdsCount}</span>
                 </div>
-                <div className="bg-gray-50 dark:bg-gray-700/40 p-2 rounded">
-                  <span className="text-gray-500 dark:text-gray-400 block">Surveys</span>
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">{surveyCount}</span>
+                <div className="bg-muted dark:bg-gray-700/40 p-2 rounded">
+                  <span className="text-muted-foreground dark:text-muted-foreground block">Surveys</span>
+                  <span className="font-semibold text-foreground dark:text-gray-100">{surveyCount}</span>
                 </div>
-                <div className="bg-gray-50 dark:bg-gray-700/40 p-2 rounded">
-                  <span className="text-gray-500 dark:text-gray-400 block">Corrections</span>
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">{correctionsCount}</span>
+                <div className="bg-muted dark:bg-gray-700/40 p-2 rounded">
+                  <span className="text-muted-foreground dark:text-muted-foreground block">Corrections</span>
+                  <span className="font-semibold text-foreground dark:text-gray-100">{correctionsCount}</span>
                 </div>
-                <div className="bg-gray-50 dark:bg-gray-700/40 p-2 rounded col-span-2 sm:col-span-1">
-                  <span className="text-gray-500 dark:text-gray-400 block">Agri-Business</span>
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">{agriBusinessesCount}</span>
+                <div className="bg-muted dark:bg-gray-700/40 p-2 rounded col-span-2 sm:col-span-1">
+                  <span className="text-muted-foreground dark:text-muted-foreground block">Agri-Business</span>
+                  <span className="font-semibold text-foreground dark:text-gray-100">{agriBusinessesCount}</span>
                 </div>
               </div>
             </div>
 
             {/* Quick-links based on role */}
-            <div className="bg-gray-50 dark:bg-gray-700/50 px-4 py-3 sm:px-6 text-xs">
+            <div className="bg-muted dark:bg-gray-700/50 px-4 py-3 sm:px-6 text-xs">
               {isHouseholdAgent ? (
-                <Link href={`/households?agentId=${agent.id}`} className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+                <Link href={`/households?agentId=${agent.id}`} className="font-medium text-status-success dark:text-teal-400 hover:underline">
                   View all enrolled households &rarr;
                 </Link>
               ) : isSurveyAgent ? (
@@ -948,7 +948,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   View survey responses &rarr;
                 </Link>
               ) : isCorrectionAgent ? (
-                <Link href="/corrections" className="font-medium text-amber-600 dark:text-amber-400 hover:underline">
+                <Link href="/corrections" className="font-medium text-status-warning dark:text-amber-400 hover:underline">
                   View data corrections &rarr;
                 </Link>
               ) : isAgriBusinessAgent ? (
@@ -957,11 +957,11 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 </Link>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  <Link href={`/farmers?agentId=${agent.id}`} className="font-medium text-blue-600 dark:text-blue-400 hover:underline">
+                  <Link href={`/farmers?agentId=${agent.id}`} className="font-medium text-primary dark:text-primary hover:underline">
                     View all registered farmers &rarr;
                   </Link>
                   {householdsCount > 0 && (
-                    <Link href={`/households?agentId=${agent.id}`} className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+                    <Link href={`/households?agentId=${agent.id}`} className="font-medium text-status-success dark:text-teal-400 hover:underline">
                       View captured households ({householdsCount}) &rarr;
                     </Link>
                   )}

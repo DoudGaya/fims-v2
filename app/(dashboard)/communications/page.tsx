@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -69,16 +69,16 @@ interface LogEntry {
 const SMS_LIMIT = 160;
 
 function channelBadge(channel: string) {
-  if (channel === 'email') return <Badge variant="secondary" className="bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">Email</Badge>;
-  if (channel === 'sms') return <Badge variant="secondary" className="bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300">SMS</Badge>;
+  if (channel === 'email') return <Badge variant="secondary" className="bg-accent text-primary dark:bg-accent dark:text-primary">Email</Badge>;
+  if (channel === 'sms') return <Badge variant="secondary" className="bg-status-success-soft text-status-success dark:bg-green-900/20 dark:text-green-300">SMS</Badge>;
   return <Badge variant="secondary" className="bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-300">Email + SMS</Badge>;
 }
 
 function statusBadge(status: string) {
-  if (status === 'sent') return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border-0">Sent</Badge>;
-  if (status === 'partial') return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 border-0">Partial</Badge>;
-  if (status === 'sending') return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border-0 animate-pulse">Sending...</Badge>;
-  return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 border-0">Failed</Badge>;
+  if (status === 'sent') return <Badge className="bg-status-success-soft text-status-success dark:bg-green-900/30 dark:text-green-300 border-0">Sent</Badge>;
+  if (status === 'partial') return <Badge className="bg-status-warning-soft text-status-warning dark:bg-yellow-900/30 dark:text-yellow-300 border-0">Partial</Badge>;
+  if (status === 'sending') return <Badge className="bg-accent text-primary dark:bg-blue-900/30 dark:text-primary border-0 animate-pulse">Sending...</Badge>;
+  return <Badge className="bg-status-danger-soft text-status-danger dark:bg-red-900/30 dark:text-red-300 border-0">Failed</Badge>;
 }
 
 // ── Stats Dashboard ──────────────────────────────────────────────────────────
@@ -117,9 +117,9 @@ function StatsBar({ refresh }: { refresh: number }) {
       icon: <MessageSquareIcon className="h-4 w-4 text-muted-foreground" />,
     },
     {
-      label: 'Delivered',
+      label: 'Sent',
       value: stats?.sent ?? 0,
-      sub: `${pct(stats?.sent ?? 0)} success rate`,
+      sub: `${pct(stats?.sent ?? 0)} of send operations`,
       icon: <CheckCircle2Icon className="h-4 w-4 text-muted-foreground" />,
     },
     {
@@ -135,7 +135,7 @@ function StatsBar({ refresh }: { refresh: number }) {
       icon: <AlertCircleIcon className="h-4 w-4 text-muted-foreground" />,
     },
     {
-      label: 'Recipients Reached',
+      label: 'Attempted contacts',
       value: stats?.totalRecipients ?? 0,
       sub: stats?.total ? `across ${stats.total} send${stats.total !== 1 ? 's' : ''}` : 'No sends yet',
       icon: <UsersIcon className="h-4 w-4 text-muted-foreground" />,
@@ -148,8 +148,8 @@ function StatsBar({ refresh }: { refresh: number }) {
         {statCards.map((c) => (
           <Card key={c.label} className="animate-pulse">
             <CardContent className="p-4 pt-4">
-              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded mb-3 w-3/4" />
-              <div className="h-7 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
+              <div className="h-3 bg-accent dark:bg-card rounded mb-3 w-3/4" />
+              <div className="h-7 bg-accent dark:bg-card rounded w-1/2" />
             </CardContent>
           </Card>
         ))}
@@ -166,7 +166,7 @@ function StatsBar({ refresh }: { refresh: number }) {
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{card.label}</p>
               {card.icon}
             </div>
-            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{card.value.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-foreground dark:text-gray-100">{card.value.toLocaleString()}</p>
             <p className="text-xs text-muted-foreground mt-1">{card.sub}</p>
           </CardContent>
         </Card>
@@ -312,11 +312,11 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
   if (sendState.status === 'success') {
     return (
       <div className="flex flex-col items-center gap-4 py-8">
-        <div className="rounded-full bg-green-50 dark:bg-green-900/20 p-4">
-          <CheckCircle2Icon className="h-10 w-10 text-green-600" />
+        <div className="rounded-full bg-status-success-soft dark:bg-green-900/20 p-4">
+          <CheckCircle2Icon className="h-10 w-10 text-status-success" />
         </div>
         <div className="text-center space-y-1">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h3 className="text-lg font-semibold text-foreground dark:text-gray-100">
             {sendState.isBulk ? 'Bulk Sending Queued!' : 'Message Sent!'}
           </h3>
           <p className="text-sm text-muted-foreground max-w-sm mx-auto">
@@ -326,7 +326,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
             }
           </p>
         </div>
-        <Button onClick={handleReset} className="bg-ccsa-blue hover:bg-blue-800">Compose Another</Button>
+        <Button onClick={handleReset} className="bg-primary hover:bg-primary/90">Compose Another</Button>
       </div>
     );
   }
@@ -338,13 +338,13 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <UsersIcon className="h-4 w-4 text-ccsa-blue dark:text-blue-400" /> Recipients
+              <UsersIcon className="h-4 w-4 text-primary dark:text-primary" /> Recipients
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Mode */}
             <div className="space-y-1.5">
-              <Label className="text-xs text-gray-500 uppercase tracking-wide">Mode</Label>
+              <Label className="text-xs text-muted-foreground uppercase tracking-wide">Mode</Label>
               <div className="grid grid-cols-2 gap-2">
                 {(['individual', 'bulk'] as RecipientMode[]).map((m) => (
                   <button
@@ -353,8 +353,8 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                     onClick={() => { setMode(m); setSelectedRecipient(null); setSearchQuery(''); }}
                     className={`py-1.5 text-xs font-medium rounded-md border transition-colors
                       ${mode === m
-                        ? 'bg-ccsa-blue text-white border-ccsa-blue'
-                        : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'}
+                        ? 'bg-primary text-primary-foreground border-ccsa-blue'
+                        : 'bg-card dark:bg-card text-muted-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-card'}
                     `}
                   >
                     {m === 'individual' ? 'Individual' : 'Bulk'}
@@ -365,7 +365,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
 
             {/* Recipient type */}
             <div className="space-y-1.5">
-              <Label className="text-xs text-gray-500 uppercase tracking-wide">Type</Label>
+              <Label className="text-xs text-muted-foreground uppercase tracking-wide">Type</Label>
               <div className="grid grid-cols-2 gap-2">
                 {(['farmer', 'agent'] as RecipientType[]).map((t) => (
                   <button
@@ -374,8 +374,8 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                     onClick={() => { setRecipientType(t); setSelectedRecipient(null); setSearchQuery(''); }}
                     className={`py-1.5 text-xs font-medium rounded-md border capitalize transition-colors
                       ${recipientType === t
-                        ? 'bg-ccsa-blue text-white border-ccsa-blue'
-                        : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'}
+                        ? 'bg-primary text-primary-foreground border-ccsa-blue'
+                        : 'bg-card dark:bg-card text-muted-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-card'}
                     `}
                   >
                     {t === 'farmer' ? 'Farmers' : 'Agents'}
@@ -387,36 +387,36 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
             {/* Individual search */}
             {mode === 'individual' && (
               <div className="space-y-2">
-                <Label className="text-xs text-gray-500 uppercase tracking-wide">Search</Label>
+                <Label className="text-xs text-muted-foreground uppercase tracking-wide">Search</Label>
                 <div className="relative">
-                  <SearchIcon className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-400" />
+                  <SearchIcon className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                   <Input
                     placeholder={`Search ${recipientType}s…`}
                     value={searchQuery}
                     onChange={(e) => { setSearchQuery(e.target.value); setSelectedRecipient(null); }}
                     className="pl-8 text-sm"
                   />
-                  {searching && <Loader2Icon className="absolute right-2.5 top-2.5 h-3.5 w-3.5 animate-spin text-gray-400" />}
+                  {searching && <Loader2Icon className="absolute right-2.5 top-2.5 h-3.5 w-3.5 animate-spin text-muted-foreground" />}
                 </div>
                 {selectedRecipient ? (
-                  <div className="flex items-center justify-between p-2  rounded-md border  text-xs">
+                  <div className="flex items-center justify-between p-2 rounded-md border text-xs">
                     <div>
-                      <p className="font-medium text-ccsa-blue dark:text-blue-300">{selectedRecipient.name}</p>
-                      <p className="text-ccsa-blue/70 dark:text-blue-400">{selectedRecipient.email ?? selectedRecipient.phone ?? '—'}</p>
+                      <p className="font-medium text-primary dark:text-primary">{selectedRecipient.name}</p>
+                      <p className="text-ccsa-blue/70 dark:text-primary">{selectedRecipient.email ?? selectedRecipient.phone ?? '—'}</p>
                     </div>
-                    <button onClick={() => { setSelectedRecipient(null); setSearchQuery(''); }} className="text-ccsa-blue/50 hover:text-ccsa-blue text-xs">✕</button>
+                    <button onClick={() => { setSelectedRecipient(null); setSearchQuery(''); }} className="text-ccsa-blue/50 hover:text-primary text-xs">✕</button>
                   </div>
                 ) : searchResults.length > 0 && (
-                  <div className="border border-gray-200 dark:border-gray-700 rounded-md max-h-40 overflow-y-auto">
+                  <div className="border border-border dark:border-border rounded-md max-h-40 overflow-y-auto">
                     {searchResults.map((r) => (
                       <button
                         key={r.id}
                         type="button"
                         onClick={() => { setSelectedRecipient(r); setSearchQuery(r.name); setSearchResults([]); }}
-                        className="w-full text-left px-3 py-2 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-800 last:border-0"
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-muted dark:hover:bg-card border-b border-border dark:border-border last:border-0"
                       >
-                        <p className="font-medium text-gray-800 dark:text-gray-200">{r.name}</p>
-                        <p className="text-gray-500">{r.email ?? r.phone ?? '—'}</p>
+                        <p className="font-medium text-foreground dark:text-gray-200">{r.name}</p>
+                        <p className="text-muted-foreground">{r.email ?? r.phone ?? '—'}</p>
                       </button>
                     ))}
                   </div>
@@ -427,7 +427,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
             {/* Bulk filters */}
             {mode === 'bulk' && (
               <div className="space-y-3">
-                <Label className="text-xs text-gray-500 uppercase tracking-wide">Filters</Label>
+                <Label className="text-xs text-muted-foreground uppercase tracking-wide">Filters</Label>
                 <Input placeholder="State (optional)" value={bulkState} onChange={(e) => setBulkState(e.target.value)} className="text-sm" />
                 <Input placeholder="LGA (optional)" value={bulkLGA} onChange={(e) => setBulkLGA(e.target.value)} className="text-sm" />
                 {recipientType === 'farmer' && (
@@ -439,12 +439,12 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                 <button
                   type="button"
                   onClick={fetchBulkCount}
-                  className="text-xs text-ccsa-blue dark:text-blue-400 hover:underline font-medium"
+                  className="text-xs text-primary dark:text-primary hover:underline font-medium"
                 >
                   {countLoading ? 'Counting…' : 'Refresh count'}
                 </button>
                 {recipientCount !== null && (
-                  <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  <p className="text-xs font-medium text-muted-foreground dark:text-muted-foreground">
                     ~{recipientCount} {recipientType}(s) will receive this message
                   </p>
                 )}
@@ -459,7 +459,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <MessageSquareIcon className="h-4 w-4 text-ccsa-blue dark:text-blue-400" /> Compose Message
+              <MessageSquareIcon className="h-4 w-4 text-primary dark:text-primary" /> Compose Message
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -478,8 +478,8 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                     onClick={() => setChannel(opt.value)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors
                       ${channel === opt.value
-                        ? 'bg-ccsa-blue text-white border-ccsa-blue'
-                        : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'}
+                        ? 'bg-primary text-primary-foreground border-ccsa-blue'
+                        : 'bg-card dark:bg-card text-muted-foreground dark:text-muted-foreground border-border dark:border-border hover:bg-muted dark:hover:bg-card'}
                     `}
                   >
                     {opt.icon} {opt.label}
@@ -489,8 +489,8 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
             </div>
 
              {/* Personalization badges helper */}
-             <div className="flex flex-wrap items-center gap-1.5 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs">
-               <span className="text-gray-500 font-semibold mr-1 uppercase text-[10px] tracking-wider dark:text-gray-400">Placeholders:</span>
+             <div className="flex flex-wrap items-center gap-1.5 bg-muted dark:bg-gray-800/40 p-2.5 rounded-lg border border-border dark:border-border text-xs">
+               <span className="text-muted-foreground font-semibold mr-1 uppercase text-[10px] tracking-wider dark:text-muted-foreground">Placeholders:</span>
                {[
                  { token: '{firstName}', label: 'First Name' },
                  { token: '{lastName}', label: 'Last Name' },
@@ -518,7 +518,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                        setBody(b => b + t.token);
                      }
                    }}
-                   className="bg-white dark:bg-gray-800 hover:bg-ccsa-blue/5 hover:border-ccsa-blue dark:hover:border-blue-400 transition-colors border border-gray-300 dark:border-gray-600 rounded px-2 py-0.5 font-mono text-[10.5px] text-ccsa-blue dark:text-blue-300"
+                   className="bg-card dark:bg-card hover:bg-ccsa-blue/5 hover:border-ccsa-blue dark:hover:border-blue-400 transition-colors border border-border dark:border-border rounded px-2 py-0.5 font-mono text-[10.5px] text-primary dark:text-primary"
                  >
                    {t.label}
                  </button>
@@ -526,7 +526,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
              </div>
 
              <Tabs defaultValue="edit" className="w-full">
-               <TabsList className="grid w-full grid-cols-2 h-9 p-1 bg-gray-100 dark:bg-gray-800/80 rounded-lg">
+               <TabsList className="grid w-full grid-cols-2 h-9 p-1 bg-muted dark:bg-gray-800/80 rounded-lg">
                  <TabsTrigger value="edit" className="text-xs">Write</TabsTrigger>
                  <TabsTrigger value="preview" className="text-xs" disabled={!body.trim()}>Live Inbox Preview</TabsTrigger>
                </TabsList>
@@ -535,13 +535,13 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                  {/* Subject */}
                  {(channel === 'email' || channel === 'both') && (
                    <div className="space-y-1.5">
-                     <Label htmlFor="compose-subject" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Subject</Label>
+                     <Label htmlFor="compose-subject" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Subject</Label>
                      <Input
                        id="compose-subject"
                        placeholder="Enter email subject (e.g. Welcome to CCSA, {firstName}!)"
                        value={subject}
                        onChange={(e) => setSubject(e.target.value)}
-                       className="text-sm border-gray-200 dark:border-gray-700 focus-visible:ring-ccsa-blue"
+                       className="text-sm border-border dark:border-border focus-visible:ring-ccsa-blue"
                      />
                    </div>
                  )}
@@ -549,9 +549,9 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                  {/* Body */}
                  <div className="space-y-1.5">
                    <div className="flex items-center justify-between">
-                     <Label htmlFor="compose-body" className="text-xs font-semibold uppercase tracking-wider text-gray-500">Message Content (Markdown Supported)</Label>
+                     <Label htmlFor="compose-body" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Message Content (Markdown Supported)</Label>
                      {(channel === 'sms' || channel === 'both') && (
-                       <span className={`text-[10px] font-mono ${body.length > SMS_LIMIT ? 'text-red-500 font-semibold' : 'text-gray-400'}`}>
+                       <span className={`text-[10px] font-mono ${body.length > SMS_LIMIT ? 'text-red-500 font-semibold' : 'text-muted-foreground'}`}>
                          {body.length}/{SMS_LIMIT} chars {body.length > SMS_LIMIT && '— SMS will be split'}
                        </span>
                      )}
@@ -562,38 +562,38 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                      value={body}
                      onChange={(e) => setBody(e.target.value)}
                      rows={10}
-                     className="resize-none text-sm border-gray-200 dark:border-gray-700 focus-visible:ring-ccsa-blue font-sans leading-relaxed p-3"
+                     className="resize-none text-sm border-border dark:border-border focus-visible:ring-ccsa-blue font-sans leading-relaxed p-3"
                    />
                  </div>
                </TabsContent>
 
                <TabsContent value="preview" className="mt-3">
-                 <div className="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden bg-gray-50 dark:bg-gray-900/20">
+                 <div className="border border-border dark:border-border rounded-lg overflow-hidden bg-muted dark:bg-gray-900/20">
                    {/* Email Client Header bar */}
-                   <div className="bg-gray-100/60 dark:bg-gray-800/60 px-4 py-2 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between text-[10px] text-gray-500 select-none">
+                   <div className="bg-gray-100/60 dark:bg-gray-800/60 px-4 py-2 border-b border-border dark:border-border flex items-center justify-between text-[10px] text-muted-foreground select-none">
                      <div className="flex items-center gap-1.5 font-medium">
                        <span className="w-2.5 h-2.5 rounded-full bg-red-400/80"></span>
                        <span className="w-2.5 h-2.5 rounded-full bg-yellow-400/80"></span>
                        <span className="w-2.5 h-2.5 rounded-full bg-green-400/80"></span>
                        <span className="ml-2 font-mono text-[9px] tracking-wider uppercase opacity-85">CCSA Inbox Preview</span>
                      </div>
-                     <Badge variant="outline" className="text-[9px] font-bold bg-white dark:bg-gray-800 uppercase px-2 py-0.5 border-gray-300 dark:border-gray-700">Rich HTML</Badge>
+                     <Badge variant="outline" className="text-[9px] font-bold bg-card dark:bg-card uppercase px-2 py-0.5 border-border dark:border-border">Rich HTML</Badge>
                    </div>
 
                    {/* Email Headers */}
-                   <div className="px-4 py-2.5 bg-white dark:bg-gray-900/60 border-b border-gray-150 dark:border-gray-800/60 text-xs space-y-1.5 select-none">
-                     <div><span className="text-gray-400 dark:text-gray-500 inline-block w-14 font-medium">From:</span> <span className="font-semibold text-gray-700 dark:text-gray-300">CCSA Operations &lt;onboarding@resend.dev&gt;</span></div>
-                     <div><span className="text-gray-400 dark:text-gray-500 inline-block w-14 font-medium">To:</span> <span className="text-gray-600 dark:text-gray-400">John Doe (Personalized Preview)</span></div>
+                   <div className="px-4 py-2.5 bg-card dark:bg-gray-900/60 border-b border-gray-150 dark:border-gray-800/60 text-xs space-y-1.5 select-none">
+                     <div><span className="text-muted-foreground dark:text-muted-foreground inline-block w-14 font-medium">From:</span> <span className="font-semibold text-muted-foreground dark:text-muted-foreground">CCSA Operations &lt;onboarding@resend.dev&gt;</span></div>
+                     <div><span className="text-muted-foreground dark:text-muted-foreground inline-block w-14 font-medium">To:</span> <span className="text-muted-foreground dark:text-muted-foreground">John Doe (Personalized Preview)</span></div>
                      {subject.trim() && (
-                       <div><span className="text-gray-400 dark:text-gray-500 inline-block w-14 font-medium">Subject:</span> <span className="font-bold text-gray-900 dark:text-gray-100">{subject.replace(/{firstName}/g, 'John').replace(/{lastName}/g, 'Doe').replace(/{name}/g, 'John Doe')}</span></div>
+                       <div><span className="text-muted-foreground dark:text-muted-foreground inline-block w-14 font-medium">Subject:</span> <span className="font-bold text-foreground dark:text-gray-100">{subject.replace(/{firstName}/g, 'John').replace(/{lastName}/g, 'Doe').replace(/{name}/g, 'John Doe')}</span></div>
                      )}
                    </div>
 
                    {/* Email Canvas/Body Frame */}
-                   <div className="p-4 bg-gray-50 dark:bg-gray-950/40 flex justify-center overflow-x-auto min-h-[300px]">
-                     <div className="w-full max-w-[520px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm rounded-lg overflow-hidden flex flex-col">
+                   <div className="p-4 bg-muted dark:bg-gray-950/40 flex justify-center overflow-x-auto min-h-[300px]">
+                     <div className="w-full max-w-[520px] bg-card dark:bg-card border border-border dark:border-border shadow-none rounded-lg overflow-hidden flex flex-col">
                        {/* CCSA University Branding header */}
-                       <div className="bg-[#013358] px-5 py-4 text-white flex items-center justify-between">
+                       <div className="bg-primary px-5 py-4 text-primary-foreground flex items-center justify-between">
                          <div>
                            <div className="font-bold text-base tracking-wide">CCSA</div>
                            <div className="text-[10px] opacity-75">Farmers Information Management System</div>
@@ -605,10 +605,10 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                        <div className="bg-[#16A34A] h-[3px]"></div>
 
                        {/* Dynamic Render HTML content */}
-                       <div className="p-5 text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-sans flex-1">
-                         <p className="margin-0 mb-4 font-semibold text-gray-900 dark:text-gray-100">Dear John Doe,</p>
+                       <div className="p-5 text-sm text-foreground dark:text-gray-200 leading-relaxed font-sans flex-1">
+                         <p className="margin-0 mb-4 font-semibold text-foreground dark:text-gray-100">Dear John Doe,</p>
                          <div
-                           className="space-y-3 prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300"
+                           className="space-y-3 prose dark:prose-invert max-w-none text-muted-foreground dark:text-muted-foreground"
                            dangerouslySetInnerHTML={{
                              __html: (function() {
                                let clean = body
@@ -658,7 +658,7 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
                        </div>
 
                        {/* Footer inside canvas */}
-                       <div className="bg-gray-50 dark:bg-gray-900 border-t border-gray-150 dark:border-gray-800 p-4 text-[10px] text-gray-400 flex items-center justify-between leading-normal select-none">
+                       <div className="bg-muted dark:bg-card border-t border-gray-150 dark:border-border p-4 text-[10px] text-muted-foreground flex items-center justify-between leading-normal select-none">
                          <div>
                            Centre for Climate Smart Agriculture &mdash; Cosmopolitan University Abuja<br/>
                            &copy; {new Date().getFullYear()} CCSA. All rights reserved.
@@ -676,25 +676,25 @@ function ComposeTab({ onSent }: { onSent: () => void }) {
 
             {/* Error */}
             {sendState.status === 'error' && (
-              <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md text-sm text-red-700 dark:text-red-400">
+              <div className="flex items-start gap-2 p-3 bg-status-danger-soft dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md text-sm text-status-danger dark:text-red-400">
                 <AlertCircleIcon className="h-4 w-4 mt-0.5 shrink-0" />
                 {sendState.message}
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-700">
+            <div className="flex items-center justify-between pt-2 border-t border-border dark:border-border">
               {mode === 'bulk' && recipientCount !== null && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground">
                   Sending to ~{recipientCount} {recipientType}(s)
                 </p>
               )}
               {mode === 'individual' && selectedRecipient && (
-                <p className="text-xs text-gray-500">Sending to <strong>{selectedRecipient.name}</strong></p>
+                <p className="text-xs text-muted-foreground">Sending to <strong>{selectedRecipient.name}</strong></p>
               )}
               {!(mode === 'bulk' && recipientCount !== null) && !(mode === 'individual' && selectedRecipient) && (
                 <span />
               )}
-              <Button onClick={handleSend} disabled={!canSubmit} className="bg-ccsa-blue hover:bg-blue-800 disabled:opacity-50">
+              <Button onClick={handleSend} disabled={!canSubmit} className="bg-primary hover:bg-primary/90 disabled:opacity-50">
                 {sendState.status === 'sending' ? (
                   <><Loader2Icon className="mr-2 h-4 w-4 animate-spin" /> Sending…</>
                 ) : (
@@ -809,31 +809,31 @@ function HistoryTab({ onAction }: { onAction: () => void }) {
         </Select>
 
         {total > 0 && (
-          <p className="text-sm text-gray-500 self-center ml-auto">{total} message{total !== 1 ? 's' : ''} total</p>
+          <p className="text-sm text-muted-foreground self-center ml-auto">{total} message{total !== 1 ? 's' : ''} total</p>
         )}
       </div>
 
       {/* Action error */}
       {actionError && (
-        <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md text-sm text-red-700 dark:text-red-400">
+        <div className="flex items-start gap-2 p-3 bg-status-danger-soft dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md text-sm text-status-danger dark:text-red-400">
           <AlertCircleIcon className="h-4 w-4 mt-0.5 shrink-0" />
           <span className="flex-1">{actionError}</span>
-          <button onClick={() => setActionError(null)} className="text-red-400 hover:text-red-600 text-xs ml-2">✕</button>
+          <button onClick={() => setActionError(null)} className="text-red-400 hover:text-status-danger text-xs ml-2">✕</button>
         </div>
       )}
 
       {/* Table */}
       {loading ? (
         <div className="flex justify-center py-12">
-          <Loader2Icon className="h-6 w-6 animate-spin text-gray-400" />
+          <Loader2Icon className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : logs.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">
+        <div className="text-center py-12 text-muted-foreground">
           <MessageSquareIcon className="h-10 w-10 mx-auto mb-2 text-ccsa-blue/20" />
           <p className="text-sm">No messages found</p>
         </div>
       ) : (
-        <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+        <div className="border border-border dark:border-border rounded-lg overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow className="bg-ccsa-blue/5 dark:bg-gray-800/50">
@@ -849,15 +849,15 @@ function HistoryTab({ onAction }: { onAction: () => void }) {
             <TableBody>
               {logs.map((log) => (
                 <TableRow key={log.id} className="text-sm">
-                  <TableCell className="whitespace-nowrap text-gray-500 text-xs">
+                  <TableCell className="whitespace-nowrap text-muted-foreground text-xs">
                     {new Date(log.sentAt).toLocaleDateString()}<br />
-                    <span className="text-gray-400">{new Date(log.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="text-muted-foreground">{new Date(log.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </TableCell>
                   <TableCell>
-                    <p className="font-medium text-gray-800 dark:text-gray-200 truncate max-w-35">
+                    <p className="font-medium text-foreground dark:text-gray-200 truncate max-w-35">
                       {log.recipientName ?? log.recipientType.replace('_', ' ')}
                     </p>
-                    <p className="text-xs text-gray-400 capitalize">
+                    <p className="text-xs text-muted-foreground capitalize">
                       {log.recipientType.replace('_', ' ')}
                       {log.recipientCount > 1 && ` · ${log.recipientCount} recipients`}
                     </p>
@@ -865,12 +865,12 @@ function HistoryTab({ onAction }: { onAction: () => void }) {
                   <TableCell>{channelBadge(log.channel)}</TableCell>
                   <TableCell>
                     {log.subject ? (
-                      <p className="font-medium text-gray-800 dark:text-gray-200 truncate max-w-45">{log.subject}</p>
+                      <p className="font-medium text-foreground dark:text-gray-200 truncate max-w-45">{log.subject}</p>
                     ) : null}
-                    <p className="text-xs text-gray-400 truncate max-w-45">{log.body}</p>
+                    <p className="text-xs text-muted-foreground truncate max-w-45">{log.body}</p>
                   </TableCell>
                   <TableCell>{statusBadge(log.status)}</TableCell>
-                  <TableCell className="text-xs text-gray-500 truncate max-w-30">{senderName(log)}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground truncate max-w-30">{senderName(log)}</TableCell>
                   <TableCell className="text-right whitespace-nowrap">
                     {processingIds.has(log.id) ? (
                       <div className="flex justify-end pr-2">
@@ -882,7 +882,7 @@ function HistoryTab({ onAction }: { onAction: () => void }) {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-ccsa-blue"
+                            className="h-7 w-7 text-muted-foreground hover:text-primary"
                             onClick={() => handleRetry(log.id)}
                             title="Retry send"
                           >
@@ -892,7 +892,7 @@ function HistoryTab({ onAction }: { onAction: () => void }) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-red-600"
+                          className="h-7 w-7 text-muted-foreground hover:text-status-danger"
                           onClick={() => handleDelete(log.id)}
                           title="Delete log entry"
                         >
@@ -914,7 +914,7 @@ function HistoryTab({ onAction }: { onAction: () => void }) {
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             <ChevronLeftIcon className="h-4 w-4" />
           </Button>
-          <span className="text-xs text-gray-500">Page {page} of {totalPages}</span>
+          <span className="text-xs text-muted-foreground">Page {page} of {totalPages}</span>
           <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
             <ChevronRightIcon className="h-4 w-4" />
           </Button>
@@ -944,16 +944,16 @@ export default function CommunicationsPage() {
   if (permissionsLoading || status === 'loading') {
     return (
       <div className="flex items-center justify-center min-h-[40vh]">
-        <Loader2Icon className="h-6 w-6 animate-spin text-gray-400" />
+        <Loader2Icon className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
-          <MessageSquareIcon className="h-7 w-7 text-ccsa-blue dark:text-blue-400" /> Communications
+    <div className="space-y-5 pb-6">
+      <div className="workspace-page-header">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground dark:text-foreground flex items-center gap-2">
+          <MessageSquareIcon className="h-7 w-7 text-primary dark:text-primary" /> Communications
         </h1>
         <p className="text-muted-foreground mt-1">
           Send email and SMS messages to farmers and agents

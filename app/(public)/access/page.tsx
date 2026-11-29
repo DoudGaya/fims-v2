@@ -83,7 +83,7 @@ export default function AccessRequestPage() {
           <div className="flex flex-wrap gap-3 justify-center">
             <Link
               href="/docs"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#013358] text-white font-semibold rounded-lg hover:bg-[#01264a] transition-colors text-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition-colors text-sm"
             >
               Read the API Docs
             </Link>
@@ -103,7 +103,7 @@ export default function AccessRequestPage() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       {/* Page header */}
       <div className="mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#013358]/20 dark:border-blue-400/20 bg-[#013358]/5 dark:bg-blue-400/10 text-[#013358] dark:text-blue-300 text-sm font-medium mb-4">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/20 dark:border-primary/20 bg-primary/5 dark:bg-accent text-primary dark:text-primary text-sm font-medium mb-4">
           API Access Request
         </div>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
@@ -133,7 +133,7 @@ export default function AccessRequestPage() {
               placeholder="e.g. Federal Ministry of Agriculture"
               value={form.organizationName}
               onChange={(e) => setForm((p) => ({ ...p, organizationName: e.target.value }))}
-              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#013358] dark:focus:ring-blue-400 transition"
+              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring transition"
             />
           </div>
 
@@ -149,7 +149,7 @@ export default function AccessRequestPage() {
                 placeholder="Full name"
                 value={form.contactName}
                 onChange={(e) => setForm((p) => ({ ...p, contactName: e.target.value }))}
-                className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#013358] dark:focus:ring-blue-400 transition"
+                className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring transition"
               />
             </div>
             <div>
@@ -163,7 +163,7 @@ export default function AccessRequestPage() {
                 placeholder="you@organisation.gov.ng"
                 value={form.email}
                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#013358] dark:focus:ring-blue-400 transition"
+                className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring transition"
               />
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function AccessRequestPage() {
               placeholder="+234 800 000 0000"
               value={form.phone}
               onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#013358] dark:focus:ring-blue-400 transition"
+              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring transition"
             />
           </div>
         </fieldset>
@@ -203,7 +203,7 @@ export default function AccessRequestPage() {
               placeholder="We plan to use the FIMS farmer registry to..."
               value={form.intendedUse}
               onChange={(e) => setForm((p) => ({ ...p, intendedUse: e.target.value }))}
-              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#013358] dark:focus:ring-blue-400 transition resize-y"
+              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring transition resize-y"
             />
           </div>
 
@@ -225,17 +225,17 @@ export default function AccessRequestPage() {
                     onClick={() => toggleScope(id)}
                     className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-all ${
                       checked
-                        ? 'border-[#013358] dark:border-blue-400 bg-[#013358]/5 dark:bg-blue-900/20'
+                        ? 'border-primary dark:border-primary bg-primary/5 dark:bg-accent'
                         : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                     }`}
                   >
                     <div className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                       checked
-                        ? 'bg-[#013358] dark:bg-blue-500 border-[#013358] dark:border-blue-500'
+                        ? 'bg-primary dark:bg-primary border-primary dark:border-primary'
                         : 'border-gray-400 dark:border-gray-500'
                     }`}>
                       {checked && (
-                        <svg className="h-2.5 w-2.5 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
+                        <svg className="h-2.5 w-2.5 text-primary-foreground" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                         </svg>
                       )}
@@ -261,7 +261,7 @@ export default function AccessRequestPage() {
               id="expectedVolume"
               value={form.expectedVolume}
               onChange={(e) => setForm((p) => ({ ...p, expectedVolume: e.target.value }))}
-              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#013358] dark:focus:ring-blue-400 transition"
+              className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring transition"
             >
               <option value="">Select an estimated volume…</option>
               {VOLUME_OPTIONS.map((opt) => (
@@ -291,7 +291,7 @@ export default function AccessRequestPage() {
           <button
             type="submit"
             disabled={status === 'submitting'}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#013358] text-white font-semibold rounded-lg hover:bg-[#01264a] disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-sm"
           >
             {status === 'submitting' ? (
               <>
@@ -307,7 +307,7 @@ export default function AccessRequestPage() {
           </button>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             By submitting you agree to CCSA&apos;s{' '}
-            <Link href="/docs" className="underline hover:text-[#013358] dark:hover:text-blue-300">
+            <Link href="/docs" className="underline hover:text-primary dark:hover:text-blue-300">
               API usage policy
             </Link>.
           </p>

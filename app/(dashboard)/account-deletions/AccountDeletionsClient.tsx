@@ -70,17 +70,17 @@ export default function AccountDeletionsClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Account Deletions</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <h1 className="text-2xl font-semibold text-foreground dark:text-foreground">Account Deletions</h1>
+          <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
             Review and action account deletion requests from users.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-md text-sm border border-red-200">
+        <div className="bg-status-danger-soft text-status-danger p-4 rounded-md text-sm border border-red-200">
           {error}
         </div>
       )}
@@ -91,42 +91,42 @@ export default function AccountDeletionsClient() {
         </CardHeader>
         <CardContent>
           {requests.length === 0 ? (
-            <div className="text-center py-10 text-gray-500">
-              <TrashIcon className="mx-auto h-12 w-12 text-gray-300" />
+            <div className="text-center py-10 text-muted-foreground">
+              <TrashIcon className="mx-auto h-12 w-12 text-muted-foreground" />
               <p className="mt-4 text-sm font-medium">No deletion requests found.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead className="bg-gray-50 dark:bg-gray-800">
+              <table className="min-w-full divide-y divide-border dark:divide-border">
+                <thead className="bg-muted dark:bg-card">
                   <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Details</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reason</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Date</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">User Details</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Reason</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
+                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
+                <tbody className="bg-card dark:bg-card divide-y divide-border dark:divide-border">
                   {requests.map((req) => (
                     <tr key={req.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground dark:text-muted-foreground">
                         {format(new Date(req.createdAt), 'MMM d, yyyy')}
                       </td>
                       <td className="px-6 py-4">
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">{req.name}</div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">{req.phone} • NIN: {req.nin}</div>
+                        <div className="text-sm font-medium text-foreground dark:text-foreground">{req.name}</div>
+                        <div className="text-sm text-muted-foreground dark:text-muted-foreground">{req.phone} • NIN: {req.nin}</div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate">
+                      <td className="px-6 py-4 text-sm text-muted-foreground dark:text-muted-foreground max-w-xs truncate">
                         {req.reason || '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <Badge 
                           variant={req.status === 'PENDING' ? 'secondary' : req.status === 'APPROVED' ? 'default' : 'destructive'}
                           className={
-                            req.status === 'APPROVED' ? 'bg-green-100 text-green-800 hover:bg-green-100' : 
-                            req.status === 'REJECTED' ? 'bg-red-100 text-red-800 hover:bg-red-100' : 
-                            'bg-amber-100 text-amber-800 hover:bg-amber-100'
+                            req.status === 'APPROVED' ? 'bg-status-success-soft text-status-success hover:bg-status-success-soft' :
+                            req.status === 'REJECTED' ? 'bg-status-danger-soft text-status-danger hover:bg-status-danger-soft' :
+                            'bg-status-warning-soft text-status-warning hover:bg-status-warning-soft'
                           }
                         >
                           {req.status}
@@ -138,7 +138,7 @@ export default function AccountDeletionsClient() {
                             <Button 
                               size="sm" 
                               variant="outline" 
-                              className="text-green-600 border-green-200 hover:bg-green-50"
+                              className="text-status-success border-green-200 hover:bg-status-success-soft"
                               onClick={() => handleAction(req.id, 'APPROVED')}
                             >
                               <CheckCircleIcon className="w-4 h-4 mr-1" />
@@ -147,7 +147,7 @@ export default function AccountDeletionsClient() {
                             <Button 
                               size="sm" 
                               variant="outline" 
-                              className="text-red-600 border-red-200 hover:bg-red-50"
+                              className="text-status-danger border-red-200 hover:bg-status-danger-soft"
                               onClick={() => handleAction(req.id, 'REJECTED')}
                             >
                               <XCircleIcon className="w-4 h-4 mr-1" />
@@ -156,7 +156,7 @@ export default function AccountDeletionsClient() {
                           </div>
                         )}
                         {req.status !== 'PENDING' && req.reviewedBy && (
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-muted-foreground">
                             by {req.reviewedBy.displayName || req.reviewedBy.email}
                           </span>
                         )}

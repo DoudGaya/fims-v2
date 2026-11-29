@@ -179,8 +179,8 @@ export default function AccountDeletionPage() {
             </div>
           </section>
 
-          <section className="bg-blue-50 dark:bg-blue-900/20 p-6 rounded-xl border border-blue-100 dark:border-blue-800 flex items-start gap-4 mt-8">
-            <Info className="w-6 h-6 text-ccsa-blue dark:text-blue-400 flex-shrink-0 mt-1" />
+          <section className="bg-blue-50 dark:bg-accent p-6 rounded-xl border border-blue-100 dark:border-blue-800 flex items-start gap-4 mt-8">
+            <Info className="w-6 h-6 text-ccsa-blue dark:text-primary flex-shrink-0 mt-1" />
             <p className="text-sm leading-relaxed text-blue-900 dark:text-blue-100">
               <strong>Please Note:</strong> Deleting your account will immediately revoke your access to the FIMS mobile application and immediately remove you from active grant or subsidy programs. This action cannot be undone.
             </p>

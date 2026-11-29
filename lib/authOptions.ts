@@ -6,19 +6,7 @@ import prisma from './prisma';
 import ProductionLogger from './productionLogger';
 import { getUserPermissions } from './permissions';
 import { logSSOAttempt } from './sso/ssoAuditLog';
-
-// Helper for retry logic (simple version)
-const withRetry = async <T>(fn: () => Promise<T>, retries = 3): Promise<T> => {
-  try {
-    return await fn();
-  } catch (error) {
-    if (retries > 0) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      return withRetry(fn, retries - 1);
-    }
-    throw error;
-  }
-};
+import { authorizeCredentials } from './credential-auth';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -37,78 +25,18 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' }
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          return null;
-        }
-
-        try {
-          // Find user in database with roles and permissions
-          const user = await withRetry(async () => {
-            return await prisma.user.findUnique({
-              where: {
-                email: credentials.email
-              },
-              include: {
-                userRoles: {
-                  include: {
-                    role: {
-                      select: {
-                        id: true,
-                        name: true,
-                        permissions: true,
-                        isSystem: true
-                      }
-                    }
-                  }
-                }
-              }
-            });
-          });
-
-          if (!user || !user.password) {
-            ProductionLogger.warn(`Login attempt for non-existent user: ${credentials.email}`);
-            return null;
-          }
-
-          // Check if user account is active
-          if (user.isActive === false) {
-            ProductionLogger.warn(`Login attempt for inactive user: ${credentials.email}`);
-            throw new Error('Your account has been deactivated. Please contact the administrator.');
-          }
-
-          // Block agents from web access - they can only use mobile app
-          if (user.role === 'agent') {
-            ProductionLogger.warn(`Agent attempted web login: ${credentials.email}`);
-            throw new Error('Agents can only access the mobile application. Please download the CCSA mobile app.');
-          }
-
-          // Verify password
-          const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
-
-          if (!isPasswordValid) {
-            return null;
-          }
-
-          // Get user permissions from roles
-          const permissions = await getUserPermissions(user.id);
-
-          // Return user object (this will be stored in JWT)
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.displayName || user.email,
-            role: user.role, // Keep simple role for backwards compatibility
-            roles: user.userRoles.map(ur => ({
-              id: ur.role.id,
-              name: ur.role.name,
-              permissions: ur.role.permissions
-            })),
-            permissions: permissions,
-          };
-        } catch (error: any) {
-          ProductionLogger.error('Auth error:', error.message);
-          return null;
-        }
+        return authorizeCredentials(credentials, {
+          findAccount: (email) => prisma.user.findFirst({
+            where: { email: { equals: email, mode: 'insensitive' } },
+            select: {
+              id: true, email: true, password: true, displayName: true, role: true, isActive: true,
+              userRoles: { include: { role: { select: { id: true, name: true, permissions: true } } } },
+            },
+          }),
+          verifyPassword: (password, hash) => bcrypt.compare(password, hash),
+          getPermissions: (id) => getUserPermissions(id, { throwOnError: true }),
+          logFailure: (error) => ProductionLogger.error('Credentials service unavailable', error),
+        });
       }
     })
   ],

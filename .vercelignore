@@ -1,0 +1,19 @@
+# Upload application source, not local credentials or generated review artifacts.
+.git/
+.vercel/
+.next/
+node_modules/
+.env*
+*.pem
+private-key.json
+*.tsbuildinfo
+*.log
+coverage/
+docs/
+tests/
+scripts/
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods

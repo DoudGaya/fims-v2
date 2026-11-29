@@ -1,5 +1,6 @@
 'use client';
 
+import { FormSectionNav } from '@/components/workspace/patterns';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -203,13 +204,15 @@ export default function CreateFarmerPage() {
         <Button variant="ghost" size="sm" asChild>
           <Link href="/farmers"><ArrowLeftIcon className="h-4 w-4 mr-2" />Back to Farmers</Link>
         </Button>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Register New Farmer</h1>
+        <h1 className="text-2xl font-bold text-foreground dark:text-gray-100">Register New Farmer</h1>
       </div>
 
       <form onSubmit={handleSubmit}>
+<FormSectionNav sections={[{"id":"section-personal-information","label":"Personal Information"},{"id":"section-identity-compliance","label":"Identity & Compliance"},{"id":"section-farming-profile","label":"Farming Profile"},{"id":"section-referees-next-of-kin","label":"Referees / Next of Kin"},{"id":"section-location","label":"Location"}]}/>
+
         <div className="space-y-8">
           {errorMsg && (
-            <div className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 p-4 rounded-md text-sm border border-red-200 dark:border-red-500/30">
+            <div className="bg-status-danger-soft dark:bg-red-900/20 text-status-danger dark:text-red-400 p-4 rounded-md text-sm border border-red-200 dark:border-red-500/30">
               {errorMsg}
             </div>
           )}
@@ -218,7 +221,7 @@ export default function CreateFarmerPage() {
 
             {/* ── Column 1: Personal Info ── */}
             <div className="space-y-6">
-              <Card>
+              <Card id="section-personal-information">
                 <CardHeader>
                   <CardTitle>Personal Information</CardTitle>
                   <CardDescription>Core biographical data and contact details.</CardDescription>
@@ -230,20 +233,20 @@ export default function CreateFarmerPage() {
                     <input ref={fileInputRef} type="file" accept="image/jpeg,image/jpg,image/png,image/webp" className="sr-only"
                       onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoSelect(f); }} />
                     {photoPreview ? (
-                      <div className="flex items-center gap-4 p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-700/40">
+                      <div className="flex items-center gap-4 p-3 border border-border dark:border-border rounded-lg bg-muted dark:bg-gray-700/40">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={photoPreview} alt="Preview" className="h-20 w-20 rounded-md object-cover border border-gray-200 dark:border-gray-600 shrink-0" />
+                        <img src={photoPreview} alt="Preview" className="h-20 w-20 rounded-md object-cover border border-border dark:border-border shrink-0" />
                         <div className="flex-1 min-w-0">
                           {photoUploading ? (
-                            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
                               <span className="inline-block h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />Uploading…
                             </div>
                           ) : formData.photoUrl ? (
-                            <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400 font-medium"><CheckCircleIcon className="h-5 w-5" />Photo ready</div>
+                            <div className="flex items-center gap-2 text-sm text-status-success dark:text-green-400 font-medium"><CheckCircleIcon className="h-5 w-5" />Photo ready</div>
                           ) : (
-                            <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400"><XCircleIcon className="h-5 w-5" />{photoError || 'Upload failed'}</div>
+                            <div className="flex items-center gap-2 text-sm text-status-danger dark:text-red-400"><XCircleIcon className="h-5 w-5" />{photoError || 'Upload failed'}</div>
                           )}
-                          <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 text-xs text-gray-500 dark:text-gray-400"
+                          <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 text-xs text-muted-foreground dark:text-muted-foreground"
                             onClick={() => { setPhotoPreview(''); setPhotoError(''); set('photoUrl', ''); if (fileInputRef.current) fileInputRef.current.value = ''; }}>
                             Remove &amp; replace
                           </Button>
@@ -256,12 +259,12 @@ export default function CreateFarmerPage() {
                         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={onPhotoDrop}
-                        className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed py-6 cursor-pointer transition-colors ${isDragging ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-gray-300 dark:border-gray-600 hover:border-indigo-400 hover:bg-gray-50 dark:hover:bg-gray-700/40'}`}>
-                        <span className="text-sm text-gray-500 dark:text-gray-400">Drop photo or <span className="text-indigo-600 dark:text-indigo-400 underline">click to browse</span></span>
-                        <span className="text-xs text-gray-400 dark:text-gray-500">JPEG, PNG, WebP · max 5 MB</span>
+                        className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed py-6 cursor-pointer transition-colors ${isDragging ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-border dark:border-border hover:border-indigo-400 hover:bg-muted dark:hover:bg-gray-700/40'}`}>
+                        <span className="text-sm text-muted-foreground dark:text-muted-foreground">Drop photo or <span className="text-indigo-600 dark:text-indigo-400 underline">click to browse</span></span>
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground">JPEG, PNG, WebP · max 5 MB</span>
                       </div>
                     )}
-                    {photoError && !photoPreview && <p className="text-xs text-red-600 dark:text-red-400">{photoError}</p>}
+                    {photoError && !photoPreview && <p className="text-xs text-status-danger dark:text-red-400">{photoError}</p>}
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
@@ -342,7 +345,7 @@ export default function CreateFarmerPage() {
 
             {/* ── Column 2: Compliance & Farming ── */}
             <div className="space-y-6">
-              <Card>
+              <Card id="section-identity-compliance">
                 <CardHeader>
                   <CardTitle>Identity &amp; Compliance</CardTitle>
                   <CardDescription>NIN, BVN and banking information.</CardDescription>
@@ -360,7 +363,7 @@ export default function CreateFarmerPage() {
                         {validatingNIN ? 'Verifying...' : 'Verify'}
                       </Button>
                     </div>
-                    {ninVerified && <p className="text-xs text-green-600 dark:text-green-400">✓ Validated against national database</p>}
+                    {ninVerified && <p className="text-xs text-status-success dark:text-green-400">✓ Validated against national database</p>}
                   </div>
                   <div className="space-y-2">
                     <Label>BVN</Label>
@@ -368,7 +371,7 @@ export default function CreateFarmerPage() {
                   </div>
 
                   <div className="pt-4 border-t">
-                    <h4 className="text-sm font-medium mb-3 text-gray-900 dark:text-gray-100">Bank Account Details</h4>
+                    <h4 className="text-sm font-medium mb-3 text-foreground dark:text-gray-100">Bank Account Details</h4>
                     <div className="space-y-3">
                       <div className="space-y-2">
                         <Label>Bank Name</Label>
@@ -387,7 +390,7 @@ export default function CreateFarmerPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card id="section-farming-profile">
                 <CardHeader>
                   <CardTitle>Farming Profile</CardTitle>
                   <CardDescription>Agricultural activity and initial farm data.</CardDescription>
@@ -434,18 +437,18 @@ export default function CreateFarmerPage() {
               </Card>
 
               {/* Referees */}
-              <Card>
+              <Card id="section-referees-next-of-kin">
                 <CardHeader>
                   <CardTitle>Referees / Next of Kin</CardTitle>
                   <CardDescription>At least one referee is recommended.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {referees.map((ref, idx) => (
-                    <div key={idx} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3 bg-gray-50 dark:bg-gray-700/30">
+                    <div key={idx} className="p-3 border border-border dark:border-border rounded-lg space-y-3 bg-muted dark:bg-gray-700/30">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Referee {idx + 1}</span>
+                        <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">Referee {idx + 1}</span>
                         {referees.length > 1 && (
-                          <Button type="button" variant="ghost" size="sm" className="h-6 text-xs text-red-500 hover:text-red-700" onClick={() => removeReferee(idx)}>Remove</Button>
+                          <Button type="button" variant="ghost" size="sm" className="h-6 text-xs text-red-500 hover:text-status-danger" onClick={() => removeReferee(idx)}>Remove</Button>
                         )}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
@@ -479,14 +482,14 @@ export default function CreateFarmerPage() {
 
             {/* ── Column 3: Location ── */}
             <div className="space-y-6">
-              <Card>
+              <Card id="section-location">
                 <CardHeader>
                   <CardTitle>Location</CardTitle>
                   <CardDescription>Residential geographic details.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="bg-gray-50 dark:bg-gray-700/40 p-3 rounded-md space-y-3">
-                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Residential Location</h4>
+                  <div className="bg-muted dark:bg-gray-700/40 p-3 rounded-md space-y-3">
+                    <h4 className="text-sm font-semibold text-muted-foreground dark:text-muted-foreground">Residential Location</h4>
                     <div className="space-y-2">
                       <Label>State</Label>
                       <Select onValueChange={handleStateChange} value={formData.state}>
@@ -534,9 +537,9 @@ export default function CreateFarmerPage() {
 
           </div>
 
-          <div className="flex justify-end gap-4 bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm sticky bottom-4 z-10">
+          <div className="flex justify-end gap-4 bg-card dark:bg-card p-4 border border-border dark:border-border rounded-lg shadow-none sticky bottom-4 z-10">
             <Button variant="outline" type="button" onClick={() => router.push('/farmers')}>Cancel</Button>
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 min-w-36" disabled={saving}>
+            <Button type="submit" className="bg-primary hover:bg-primary/90 min-w-36" disabled={saving}>
               {saving ? 'Registering...' : 'Register Farmer'}
             </Button>
           </div>

@@ -3,12 +3,14 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { canReadGIS } from '@/lib/gis/query';
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!canReadGIS(session.user.permissions || [], 'farms')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
 
   try {
     const { searchParams } = new URL(request.url);

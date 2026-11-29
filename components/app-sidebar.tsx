@@ -1,24 +1,13 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Image from "next/image"
+import * as React from "react";
+import Image from "next/image";
 import {
-  AudioWaveform,
-  BookOpen,
-  Bot,
-  Command,
-  Frame,
-  GalleryVerticalEnd,
-  Map as MapIcon,
-  PieChart,
-  Settings2,
-  SquareTerminal,
   Home,
   ChartBar,
   Users,
   Building,
   FileText,
-  ShieldCheck,
   Globe,
   Settings,
   Leaf,
@@ -28,91 +17,96 @@ import {
   ClipboardCheck,
   MessageSquare,
   Handshake,
-} from "lucide-react"
+  FileBarChart2,
+} from "lucide-react";
 
-import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
-import { NavUser } from "@/components/nav-user"
-import logo from '@/public/ccsa-logo.png'
-import { TeamSwitcher } from "@/components/team-switcher"
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
+import logo from "@/public/ccsa-logo.png";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarRail,
-} from "@/components/ui/sidebar"
-import { usePermissions } from "./PermissionProvider"
-import { PERMISSIONS } from "@/lib/permissions"
-import { useSession } from "next-auth/react"
+} from "@/components/ui/sidebar";
+import { usePermissions } from "./PermissionProvider";
+import { PERMISSIONS } from "@/lib/permissions";
+import { useSession } from "next-auth/react";
 
 // Navigation items with permissions
 const navigationConfig = [
   {
-    title: 'Dashboard',
-    url: '/dashboard',
-    icon: Home,
-    requiredPermission: PERMISSIONS.DASHBOARD_ACCESS
+    title: "Reports",
+    url: "/reports",
+    icon: FileBarChart2,
+    requiredPermission: PERMISSIONS.ANALYTICS_READ,
   },
   {
-    title: 'Analytics',
-    url: '/analytics',
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: Home,
+    requiredPermission: PERMISSIONS.DASHBOARD_ACCESS,
+  },
+  {
+    title: "Analytics",
+    url: "/analytics",
     icon: ChartBar,
-    requiredPermission: PERMISSIONS.DASHBOARD_ACCESS
+    requiredPermission: PERMISSIONS.DASHBOARD_ACCESS,
   },
   {
-    title: 'Farmers',
-    url: '/farmers',
+    title: "Farmers",
+    url: "/farmers",
     icon: Users,
-    requiredPermission: PERMISSIONS.FARMERS_READ
+    requiredPermission: PERMISSIONS.FARMERS_READ,
   },
   {
-    title: 'Households',
-    url: '/households',
+    title: "Households",
+    url: "/households",
     icon: Home,
-    requiredPermission: PERMISSIONS.HOUSEHOLDS_READ
+    requiredPermission: PERMISSIONS.HOUSEHOLDS_READ,
   },
   {
-    title: 'Agents',
-    url: '/agents',
+    title: "Agents",
+    url: "/agents",
     icon: BriefcaseBusiness, // UserGroup equivalent
-    requiredPermission: PERMISSIONS.AGENTS_READ
+    requiredPermission: PERMISSIONS.AGENTS_READ,
   },
   {
-    title: 'Clusters',
-    url: '/clusters',
+    title: "Clusters",
+    url: "/clusters",
     icon: Building,
-    requiredPermission: PERMISSIONS.CLUSTERS_READ
+    requiredPermission: PERMISSIONS.CLUSTERS_READ,
   },
   {
-    title: 'Farms',
-    url: '/farms',
+    title: "Farms",
+    url: "/farms",
     icon: Leaf, // Farms equivalent
-    requiredPermission: PERMISSIONS.FARMS_READ
+    requiredPermission: PERMISSIONS.FARMS_READ,
   },
   {
-    title: 'Certificates',
-    url: '/certificates',
+    title: "Certificates",
+    url: "/certificates",
     icon: FileText,
-    requiredPermission: PERMISSIONS.CERTIFICATES_READ
+    requiredPermission: PERMISSIONS.CERTIFICATES_READ,
   },
   {
-    title: 'Communications',
-    url: '/communications',
+    title: "Communications",
+    url: "/communications",
     icon: MessageSquare,
-    requiredPermission: PERMISSIONS.COMMUNICATIONS_READ
+    requiredPermission: PERMISSIONS.COMMUNICATIONS_READ,
   },
   {
-    title: 'Agri-Business',
-    url: '/agribusiness/pipeline',
+    title: "Agri-Business",
+    url: "/agribusiness/pipeline",
     icon: Handshake,
-    requiredPermission: PERMISSIONS.AGRIBUSINESS_READ
+    requiredPermission: PERMISSIONS.AGRIBUSINESS_READ,
   },
   {
-    title: 'Users',
-    url: '/users',
+    title: "Users",
+    url: "/users",
     icon: Users,
-    requiredPermission: PERMISSIONS.USERS_READ
+    requiredPermission: PERMISSIONS.USERS_READ,
   },
   // {
   //   title: 'Roles',
@@ -121,49 +115,49 @@ const navigationConfig = [
   //   requiredPermission: PERMISSIONS.ROLES_READ
   // },
   {
-    title: 'GIS',
-    url: '/gis-map-google',
+    title: "GIS",
+    url: "/gis-map-google",
     icon: Globe,
     requiredPermission: PERMISSIONS.GIS_VIEW,
     items: [
-      { title: 'Farm GIS', url: '/gis-map-google' },
-      { title: 'Farmers GIS', url: '/farmers-gis' },
+      { title: "Farm GIS", url: "/gis-map-google" },
+      { title: "Farmers GIS", url: "/farmers-gis" },
     ],
   },
   {
-    title: 'Settings',
-    url: '/settings',
+    title: "Settings",
+    url: "/settings",
     icon: Settings,
-    requiredPermission: PERMISSIONS.SETTINGS_READ
+    requiredPermission: PERMISSIONS.SETTINGS_READ,
   },
   {
-    title: 'Surveys',
-    url: '/surveys',
+    title: "Surveys",
+    url: "/surveys",
     icon: ClipboardList,
     requiredPermission: PERMISSIONS.SURVEYS_READ,
   },
   {
-    title: 'Corrections',
-    url: '/corrections',
+    title: "Corrections",
+    url: "/corrections",
     icon: ClipboardCheck,
     requiredPermission: PERMISSIONS.CORRECTIONS_READ,
   },
   {
-    title: 'API Keys',
-    url: '/api-keys',
+    title: "API Keys",
+    url: "/api-keys",
     icon: Key,
-    requiredPermission: PERMISSIONS.SYSTEM_MANAGE_INTEGRATIONS
+    requiredPermission: PERMISSIONS.SYSTEM_MANAGE_INTEGRATIONS,
   },
   {
-    title: 'Requests',
-    url: '/requests',
+    title: "Requests",
+    url: "/requests",
     icon: ClipboardList,
     requiredPermission: PERMISSIONS.REQUESTS_READ,
     items: [
-      { title: 'API Access Requests', url: '/requests/api-access-requests' },
-      { title: 'Zora Requests', url: '/requests/zora-requests' },
-      { title: 'Delete Requests', url: '/requests/delete-requests' },
-      { title: 'Account Deletions', url: '/account-deletions' },
+      { title: "API Access Requests", url: "/requests/api-access-requests" },
+      { title: "Zora Requests", url: "/requests/zora-requests" },
+      { title: "Delete Requests", url: "/requests/delete-requests" },
+      { title: "Account Deletions", url: "/account-deletions" },
     ],
   },
 ];
@@ -181,24 +175,53 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const userData = {
     name: session?.user?.name || "User",
     email: session?.user?.email || "",
-    avatar: (session?.user as any)?.image || "",
+    avatar: session?.user?.image || "",
   };
-
-  const teams = [
-    {
-      name: "CCSA FIMS",
-      logo: logo,
-      plan: "Enterprise",
-    }
-  ];
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <Image src={logo} className=" h-12 object-contain items-start object-left" alt="CCSA FIMS" />
+      <SidebarHeader className="fims-brand">
+        <Image src={logo} alt="CCSA FIMS" priority />
+        <p>Field information management</p>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={filteredNav} />
+        <NavMain
+          label="Workspace"
+          items={["Dashboard", "Analytics", "Reports"].flatMap((title) =>
+            filteredNav.filter((i) => i.title === title),
+          )}
+        />
+        <NavMain
+          label="Field operations"
+          items={filteredNav.filter((i) =>
+            [
+              "Farmers",
+              "Households",
+              "Agents",
+              "Clusters",
+              "Farms",
+              "GIS",
+            ].includes(i.title),
+          )}
+        />
+        <NavMain
+          label="Programmes"
+          items={filteredNav.filter((i) =>
+            [
+              "Certificates",
+              "Communications",
+              "Agri-Business",
+              "Surveys",
+              "Corrections",
+            ].includes(i.title),
+          )}
+        />
+        <NavMain
+          label="Administration"
+          items={filteredNav.filter((i) =>
+            ["Users", "API Keys", "Requests", "Settings"].includes(i.title),
+          )}
+        />
         {/* <NavProjects projects={data.projects} /> */}
       </SidebarContent>
       <SidebarFooter>
@@ -206,5 +229,5 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }

@@ -297,13 +297,13 @@ export default function ApiKeysPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <KeyIcon className="h-7 w-7 text-[#013358] dark:text-blue-400" />
+          <h1 className="text-2xl font-bold text-foreground dark:text-foreground flex items-center gap-2">
+            <KeyIcon className="h-7 w-7 text-primary dark:text-primary" />
             API Key Management
           </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
             Manage API keys for external access to the FIMS data platform.
           </p>
         </div>
@@ -317,7 +317,7 @@ export default function ApiKeysPage() {
           <Button
             size="sm"
             variant="outline"
-            className="gap-2 border-[#013358] text-[#013358] hover:bg-[#013358]/5 dark:border-blue-400 dark:text-blue-400"
+            className="gap-2 border-[#013358] text-primary hover:bg-[#013358]/5 dark:border-blue-400 dark:text-primary"
             onClick={() => {
               setAccountError(null);
               setShowDirectAccount(true);
@@ -328,7 +328,7 @@ export default function ApiKeysPage() {
           </Button>
           <Button
             size="sm"
-            className="gap-2 bg-[#013358] hover:bg-[#01254a] text-white"
+            className="gap-2 bg-primary hover:bg-[#01254a] text-primary-foreground"
             onClick={() => setShowCreate(true)}
           >
             <PlusIcon className="h-4 w-4" />
@@ -339,37 +339,37 @@ export default function ApiKeysPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:bg-card dark:border-border">
           <CardContent className="pt-5">
-            <div className="text-2xl font-bold text-gray-900 dark:text-white">{total}</div>
-            <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Total Keys</div>
+            <div className="text-2xl font-bold text-foreground dark:text-foreground">{total}</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground mt-0.5">Total Keys</div>
           </CardContent>
         </Card>
-        <Card className="dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:bg-card dark:border-border">
           <CardContent className="pt-5">
-            <div className="text-2xl font-bold text-green-600 dark:text-green-400">{activeCount}</div>
-            <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Active Keys</div>
+            <div className="text-2xl font-bold text-status-success dark:text-green-400">{activeCount}</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground mt-0.5">Active Keys</div>
           </CardContent>
         </Card>
-        <Card className="dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:bg-card dark:border-border">
           <CardContent className="pt-5">
-            <div className="text-2xl font-bold text-[#013358] dark:text-blue-300">{totalRequests.toLocaleString()}</div>
-            <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Total API Requests</div>
+            <div className="text-2xl font-bold text-primary dark:text-primary">{totalRequests.toLocaleString()}</div>
+            <div className="text-sm text-muted-foreground dark:text-muted-foreground mt-0.5">Total API Requests</div>
           </CardContent>
         </Card>
       </div>
 
       {/* Keys Table */}
-      <Card className="dark:bg-gray-800 dark:border-gray-700">
+      <Card className="dark:bg-card dark:border-border">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base dark:text-white">API Keys</CardTitle>
-          <CardDescription className="dark:text-gray-400">
+          <CardTitle className="text-base dark:text-foreground">API Keys</CardTitle>
+          <CardDescription className="dark:text-muted-foreground">
             Click on a key to view usage statistics and manage settings.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
-            <div className="flex items-center justify-center py-16 text-gray-400">
+            <div className="flex items-center justify-center py-16 text-muted-foreground">
               <ArrowPathIcon className="h-5 w-5 animate-spin mr-2" /> Loading…
             </div>
           ) : error ? (
@@ -377,67 +377,67 @@ export default function ApiKeysPage() {
               <ExclamationTriangleIcon className="h-5 w-5" /> {error}
             </div>
           ) : keys.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <KeyIcon className="h-10 w-10 mb-3 opacity-40" />
               <p className="text-sm">No API keys yet. Create one to get started.</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="dark:border-gray-700">
-                  <TableHead className="dark:text-gray-400">Name</TableHead>
-                  <TableHead className="dark:text-gray-400">Prefix</TableHead>
-                  <TableHead className="dark:text-gray-400">Scopes</TableHead>
-                  <TableHead className="dark:text-gray-400 text-right">Rate Limit</TableHead>
-                  <TableHead className="dark:text-gray-400 text-right">Requests</TableHead>
-                  <TableHead className="dark:text-gray-400">Last Used</TableHead>
-                  <TableHead className="dark:text-gray-400">Status</TableHead>
-                  <TableHead className="dark:text-gray-400 text-right">Actions</TableHead>
+                <TableRow className="dark:border-border">
+                  <TableHead className="dark:text-muted-foreground">Name</TableHead>
+                  <TableHead className="dark:text-muted-foreground">Prefix</TableHead>
+                  <TableHead className="dark:text-muted-foreground">Scopes</TableHead>
+                  <TableHead className="dark:text-muted-foreground text-right">Rate Limit</TableHead>
+                  <TableHead className="dark:text-muted-foreground text-right">Requests</TableHead>
+                  <TableHead className="dark:text-muted-foreground">Last Used</TableHead>
+                  <TableHead className="dark:text-muted-foreground">Status</TableHead>
+                  <TableHead className="dark:text-muted-foreground text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {keys.map(key => (
-                  <TableRow key={key.id} className="dark:border-gray-700 dark:hover:bg-gray-700">
-                    <TableCell className="font-medium dark:text-white">
-                      <Link href={`/api-keys/${key.id}`} className="hover:underline hover:text-[#013358] dark:hover:text-blue-300">
+                  <TableRow key={key.id} className="dark:border-border dark:hover:bg-card">
+                    <TableCell className="font-medium dark:text-foreground">
+                      <Link href={`/api-keys/${key.id}`} className="hover:underline hover:text-primary dark:hover:text-blue-300">
                         {key.name}
                       </Link>
                       {key.allowSensitiveFields && (
-                        <span className="ml-2 text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded">
+                        <span className="ml-2 text-xs bg-status-warning-soft text-status-warning dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded">
                           Sensitive
                         </span>
                       )}
                     </TableCell>
                     <TableCell>
-                      <code className="text-xs bg-gray-100 dark:bg-gray-700 dark:text-gray-300 px-1.5 py-0.5 rounded">
+                      <code className="text-xs bg-muted dark:bg-card dark:text-muted-foreground px-1.5 py-0.5 rounded">
                         {key.keyPrefix}…
                       </code>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                         {key.scopes.map(s => (
-                          <Badge key={s} variant="secondary" className="text-xs dark:bg-gray-700 dark:text-gray-300">
+                          <Badge key={s} variant="secondary" className="text-xs dark:bg-card dark:text-muted-foreground">
                             {s}
                           </Badge>
                         ))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right dark:text-gray-300 text-sm">
+                    <TableCell className="text-right dark:text-muted-foreground text-sm">
                       {key.rateLimit}/min
                     </TableCell>
-                    <TableCell className="text-right dark:text-gray-300 text-sm">
+                    <TableCell className="text-right dark:text-muted-foreground text-sm">
                       {key.requestCount.toLocaleString()}
                     </TableCell>
-                    <TableCell className="text-sm dark:text-gray-400">
+                    <TableCell className="text-sm dark:text-muted-foreground">
                       {formatDate(key.lastUsedAt)}
                     </TableCell>
                     <TableCell>
                       {key.isActive ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-xs text-status-success dark:text-green-400 bg-status-success-soft dark:bg-green-900/20 px-2 py-0.5 rounded-full">
                           <CheckCircleIcon className="h-3.5 w-3.5" /> Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground dark:text-muted-foreground bg-muted dark:bg-card px-2 py-0.5 rounded-full">
                           <XCircleIcon className="h-3.5 w-3.5" /> Revoked
                         </span>
                       )}
@@ -445,7 +445,7 @@ export default function ApiKeysPage() {
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Link href={`/api-keys/${key.id}`}>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 dark:text-gray-400 dark:hover:text-white">
+                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 dark:text-muted-foreground dark:hover:text-white">
                             <EyeIcon className="h-4 w-4" />
                           </Button>
                         </Link>
@@ -454,7 +454,7 @@ export default function ApiKeysPage() {
                             variant="ghost"
                             size="sm"
                             title="Revoke Key"
-                            className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                            className="h-8 w-8 p-0 text-red-500 hover:text-status-danger hover:bg-status-danger-soft dark:hover:bg-red-900/20"
                             onClick={() => handleRevoke(key.id, key.name)}
                           >
                             <XCircleIcon className="h-4 w-4" />
@@ -464,7 +464,7 @@ export default function ApiKeysPage() {
                             variant="ghost"
                             size="sm"
                             title="Activate Key"
-                            className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20"
+                            className="h-8 w-8 p-0 text-status-success hover:text-status-success hover:bg-status-success-soft dark:hover:bg-green-900/20"
                             onClick={() => handleActivate(key.id)}
                           >
                             <CheckCircleIcon className="h-4 w-4" />
@@ -474,7 +474,7 @@ export default function ApiKeysPage() {
                           variant="ghost"
                           size="sm"
                           title="Permanently Delete API Key"
-                          className="h-8 w-8 p-0 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                          className="h-8 w-8 p-0 text-muted-foreground hover:text-status-danger hover:bg-status-danger-soft dark:hover:bg-red-900/20"
                           onClick={() => handlePermanentDelete(key.id, key.name)}
                         >
                           <TrashIcon className="h-4 w-4" />
@@ -491,39 +491,39 @@ export default function ApiKeysPage() {
 
       {/* Create Key Dialog */}
       <Dialog open={showCreate} onOpenChange={open => { if (!open) closeCreateDialog(); }}>
-        <DialogContent className="max-w-lg dark:bg-gray-900 dark:border-gray-700">
+        <DialogContent className="max-w-lg dark:bg-card dark:border-border">
           {createdKey ? (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <DialogTitle className="flex items-center gap-2 text-status-success dark:text-green-400">
                   <CheckCircleIcon className="h-5 w-5" />
                   API Key Created
                 </DialogTitle>
-                <DialogDescription className="dark:text-gray-400">
+                <DialogDescription className="dark:text-muted-foreground">
                   Copy your API key now — it will not be shown again.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 py-2">
-                <div className="rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 flex gap-2">
-                  <ExclamationTriangleIcon className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-amber-800 dark:text-amber-300">
+                <div className="rounded-lg border border-amber-200 dark:border-amber-700 bg-status-warning-soft dark:bg-amber-900/20 p-3 flex gap-2">
+                  <ExclamationTriangleIcon className="h-5 w-5 text-status-warning dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-status-warning dark:text-amber-300">
                     Store this key securely. It cannot be retrieved after you close this dialog.
                   </p>
                 </div>
 
                 <div>
-                  <Label className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 block">
-                    API Key for <span className="font-semibold text-gray-700 dark:text-gray-200">{createdKey.name}</span>
+                  <Label className="text-xs text-muted-foreground dark:text-muted-foreground mb-1.5 block">
+                    API Key for <span className="font-semibold text-muted-foreground dark:text-gray-200">{createdKey.name}</span>
                   </Label>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 text-sm bg-gray-100 dark:bg-gray-800 dark:text-gray-200 px-3 py-2 rounded border dark:border-gray-700 font-mono break-all select-all">
+                    <code className="flex-1 text-sm bg-muted dark:bg-card dark:text-gray-200 px-3 py-2 rounded border dark:border-border font-mono break-all select-all">
                       {createdKey.token}
                     </code>
                     <Button
                       size="sm"
                       variant="outline"
-                      className="gap-1.5 shrink-0 dark:border-gray-600 dark:text-gray-300"
+                      className="gap-1.5 shrink-0 dark:border-border dark:text-muted-foreground"
                       onClick={() => copyToken(createdKey.token)}
                     >
                       {copied ? <CheckIcon className="h-4 w-4 text-green-500" /> : <ClipboardDocumentIcon className="h-4 w-4" />}
@@ -534,7 +534,7 @@ export default function ApiKeysPage() {
               </div>
 
               <DialogFooter>
-                <Button onClick={closeCreateDialog} className="bg-[#013358] hover:bg-[#01254a] text-white">
+                <Button onClick={closeCreateDialog} className="bg-primary hover:bg-[#01254a] text-primary-foreground">
                   Done
                 </Button>
               </DialogFooter>
@@ -542,15 +542,15 @@ export default function ApiKeysPage() {
           ) : (
             <form onSubmit={handleCreate}>
               <DialogHeader>
-                <DialogTitle className="dark:text-white">Create New API Key</DialogTitle>
-                <DialogDescription className="dark:text-gray-400">
+                <DialogTitle className="dark:text-foreground">Create New API Key</DialogTitle>
+                <DialogDescription className="dark:text-muted-foreground">
                   API keys allow external applications to access FIMS data.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 py-4">
                 {createError && (
-                  <div className="rounded-md border border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-3 text-sm text-red-700 dark:text-red-300">
+                  <div className="rounded-md border border-red-200 dark:border-red-700 bg-status-danger-soft dark:bg-red-900/20 p-3 text-sm text-status-danger dark:text-red-300">
                     {createError}
                   </div>
                 )}
@@ -563,7 +563,7 @@ export default function ApiKeysPage() {
                     onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                     placeholder="e.g. Partner Integration - Kaduna ADP"
                     required
-                    className="dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                    className="dark:bg-card dark:border-border dark:text-foreground"
                   />
                 </div>
 
@@ -575,7 +575,7 @@ export default function ApiKeysPage() {
                     onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                     placeholder="Optional — describe the purpose of this key"
                     rows={2}
-                    className="dark:bg-gray-800 dark:border-gray-600 dark:text-white resize-none"
+                    className="dark:bg-card dark:border-border dark:text-foreground resize-none"
                   />
                 </div>
 
@@ -589,12 +589,12 @@ export default function ApiKeysPage() {
                         onClick={() => toggleScope(scope.id)}
                         className={`text-left p-3 rounded-lg border text-sm transition-colors ${
                           form.scopes.includes(scope.id)
-                            ? 'border-[#013358] bg-[#013358]/5 dark:bg-[#013358]/20 text-[#013358] dark:text-blue-300'
-                            : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
+                            ? 'border-[#013358] bg-[#013358]/5 dark:bg-[#013358]/20 text-primary dark:text-primary'
+                            : 'border-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:border-border dark:hover:border-border'
                         }`}
                       >
                         <div className="font-medium">{scope.label}</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{scope.id}</div>
+                        <div className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">{scope.id}</div>
                       </button>
                     ))}
                   </div>
@@ -610,7 +610,7 @@ export default function ApiKeysPage() {
                       max={5000}
                       value={form.rateLimit}
                       onChange={e => setForm(f => ({ ...f, rateLimit: parseInt(e.target.value) || 100 }))}
-                      className="dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                      className="dark:bg-card dark:border-border dark:text-foreground"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -620,26 +620,26 @@ export default function ApiKeysPage() {
                       type="date"
                       value={form.expiresAt}
                       onChange={e => setForm(f => ({ ...f, expiresAt: e.target.value }))}
-                      className="dark:bg-gray-800 dark:border-gray-600 dark:text-white"
+                      className="dark:bg-card dark:border-border dark:text-foreground"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3">
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 dark:border-amber-700 bg-status-warning-soft dark:bg-amber-900/20 p-3">
                   <div className="flex items-center h-5 mt-0.5">
                     <input
                       id="sensitive"
                       type="checkbox"
                       checked={form.allowSensitiveFields}
                       onChange={e => setForm(f => ({ ...f, allowSensitiveFields: e.target.checked }))}
-                      className="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                      className="h-4 w-4 rounded border-border text-status-warning focus:ring-amber-500"
                     />
                   </div>
                   <div className="flex-1">
-                    <Label htmlFor="sensitive" className="font-medium text-amber-800 dark:text-amber-300 cursor-pointer">
+                    <Label htmlFor="sensitive" className="font-medium text-status-warning dark:text-amber-300 cursor-pointer">
                       Allow Sensitive Fields
                     </Label>
-                    <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                    <p className="text-xs text-status-warning dark:text-amber-400 mt-0.5">
                       Exposes NIN, BVN, bank details, and contact information. Only for internal CCSA systems.
                     </p>
                   </div>
@@ -647,13 +647,13 @@ export default function ApiKeysPage() {
               </div>
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={closeCreateDialog} className="dark:border-gray-600 dark:text-gray-300">
+                <Button type="button" variant="outline" onClick={closeCreateDialog} className="dark:border-border dark:text-muted-foreground">
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={creating || form.scopes.length === 0 || !form.name.trim()}
-                  className="bg-[#013358] hover:bg-[#01254a] text-white gap-2"
+                  className="bg-primary hover:bg-[#01254a] text-primary-foreground gap-2"
                 >
                   {creating ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : <PlusIcon className="h-4 w-4" />}
                   {creating ? 'Creating…' : 'Create Key'}
@@ -666,11 +666,11 @@ export default function ApiKeysPage() {
 
       {/* ── Direct Admin Account Creation Dialog ────────────────────────────── */}
       <Dialog open={showDirectAccount} onOpenChange={setShowDirectAccount}>
-        <DialogContent className="max-w-lg dark:bg-gray-800">
+        <DialogContent className="max-w-lg dark:bg-card">
           <form onSubmit={handleCreateDirectAccount} className="space-y-4">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <BuildingOffice2Icon className="h-6 w-6 text-[#013358] dark:text-blue-400" />
+                <BuildingOffice2Icon className="h-6 w-6 text-primary dark:text-primary" />
                 Directly Create Partner Access Account
               </DialogTitle>
               <DialogDescription>
@@ -679,7 +679,7 @@ export default function ApiKeysPage() {
             </DialogHeader>
 
             {accountError && (
-              <div className="p-3 rounded-lg bg-red-50 text-xs text-red-700">
+              <div className="p-3 rounded-lg bg-status-danger-soft text-xs text-status-danger">
                 {accountError}
               </div>
             )}
@@ -748,12 +748,12 @@ export default function ApiKeysPage() {
                         onClick={() => toggleAccountScope(sc.id)}
                         className={`p-2 rounded-lg border cursor-pointer flex items-center gap-2 select-none ${
                           checked
-                            ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700'
-                            : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600'
+                            ? 'bg-accent dark:bg-blue-950/40 border-blue-300 dark:border-blue-700'
+                            : 'bg-card dark:bg-card border-border dark:border-border'
                         }`}
                       >
                         <input type="checkbox" checked={checked} onChange={() => {}} />
-                        <span className="font-semibold text-gray-900 dark:text-white">{sc.label}</span>
+                        <span className="font-semibold text-foreground dark:text-foreground">{sc.label}</span>
                       </div>
                     );
                   })}
@@ -798,7 +798,7 @@ export default function ApiKeysPage() {
                   checked={accountForm.sendEmail}
                   onChange={(e) => setAccountForm({ ...accountForm, sendEmail: e.target.checked })}
                 />
-                <label htmlFor="sendMailMain" className="text-xs cursor-pointer font-medium text-[#013358] dark:text-blue-400">
+                <label htmlFor="sendMailMain" className="text-xs cursor-pointer font-medium text-primary dark:text-primary">
                   Send welcome email with credentials & API key automatically
                 </label>
               </div>
@@ -808,7 +808,7 @@ export default function ApiKeysPage() {
               <Button type="button" variant="outline" onClick={() => setShowDirectAccount(false)} disabled={creatingAccount}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-[#013358] hover:bg-[#01254a] text-white" disabled={creatingAccount}>
+              <Button type="submit" className="bg-primary hover:bg-[#01254a] text-primary-foreground" disabled={creatingAccount}>
                 {creatingAccount ? 'Provisioning...' : 'Provision Access Account'}
               </Button>
             </DialogFooter>
@@ -818,9 +818,9 @@ export default function ApiKeysPage() {
 
       {/* ── Generated Account Result Modal ──────────────────────────────────── */}
       <Dialog open={!!createdAccountResult} onOpenChange={() => setCreatedAccountResult(null)}>
-        <DialogContent className="max-w-md dark:bg-gray-800">
+        <DialogContent className="max-w-md dark:bg-card">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-emerald-600">
+            <DialogTitle className="flex items-center gap-2 text-status-success">
               <CheckCircleIcon className="h-6 w-6" />
               Account Created & Credentials Sent
             </DialogTitle>
@@ -830,11 +830,11 @@ export default function ApiKeysPage() {
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-xs">
-            <div className="p-3 bg-slate-50 dark:bg-gray-900 rounded-lg space-y-1.5">
-              <div><span className="text-gray-500">Email:</span> <strong className="font-mono text-gray-900 dark:text-white">{createdAccountResult?.email}</strong></div>
-              <div><span className="text-gray-500">Temporary Password:</span> <strong className="font-mono text-emerald-600">{createdAccountResult?.temporaryPassword}</strong></div>
-              <div><span className="text-gray-500">Live API Key:</span></div>
-              <div className="p-2 bg-gray-900 text-emerald-400 font-mono rounded text-[11px] break-all">
+            <div className="p-3 bg-muted dark:bg-card rounded-lg space-y-1.5">
+              <div><span className="text-muted-foreground">Email:</span> <strong className="font-mono text-foreground dark:text-foreground">{createdAccountResult?.email}</strong></div>
+              <div><span className="text-muted-foreground">Temporary Password:</span> <strong className="font-mono text-status-success">{createdAccountResult?.temporaryPassword}</strong></div>
+              <div><span className="text-muted-foreground">Live API Key:</span></div>
+              <div className="p-2 bg-card text-emerald-400 font-mono rounded text-[11px] break-all">
                 {createdAccountResult?.apiKey?.token}
               </div>
             </div>
@@ -842,7 +842,7 @@ export default function ApiKeysPage() {
 
           <DialogFooter>
             <Button
-              className="bg-[#013358] hover:bg-[#01254a] text-white"
+              className="bg-primary hover:bg-[#01254a] text-primary-foreground"
               onClick={() => setCreatedAccountResult(null)}
             >
               Done

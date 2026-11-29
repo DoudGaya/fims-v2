@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
+
 import {
   Dialog,
   DialogContent,
@@ -267,14 +267,14 @@ export default function ApiKeyDetailPage() {
   }
 
   function statusColor(code: number) {
-    if (code < 300) return 'text-green-600 dark:text-green-400';
-    if (code < 500) return 'text-amber-600 dark:text-amber-400';
-    return 'text-red-600 dark:text-red-400';
+    if (code < 300) return 'text-status-success dark:text-green-400';
+    if (code < 500) return 'text-status-warning dark:text-amber-400';
+    return 'text-status-danger dark:text-red-400';
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-32 text-gray-400">
+      <div className="flex items-center justify-center py-32 text-muted-foreground">
         <ArrowPathIcon className="h-6 w-6 animate-spin mr-2" /> Loading…
       </div>
     );
@@ -301,18 +301,18 @@ export default function ApiKeyDetailPage() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Link href="/api-keys">
-          <Button variant="ghost" size="sm" className="gap-1.5 dark:text-gray-400 dark:hover:text-white">
+          <Button variant="ghost" size="sm" className="gap-1.5 dark:text-muted-foreground dark:hover:text-white">
             <ArrowLeftIcon className="h-4 w-4" /> API Keys
           </Button>
         </Link>
-        <span className="text-gray-300 dark:text-gray-600">/</span>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white truncate">{apiKey.name}</h1>
+        <span className="text-muted-foreground dark:text-muted-foreground">/</span>
+        <h1 className="text-xl font-bold text-foreground dark:text-foreground truncate">{apiKey.name}</h1>
         {apiKey.isActive ? (
-          <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-xs text-status-success dark:text-green-400 bg-status-success-soft dark:bg-green-900/20 px-2 py-0.5 rounded-full">
             <CheckCircleIcon className="h-3.5 w-3.5" /> Active
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground dark:text-muted-foreground bg-muted dark:bg-card px-2 py-0.5 rounded-full">
             <XCircleIcon className="h-3.5 w-3.5" /> Revoked
           </span>
         )}
@@ -323,64 +323,64 @@ export default function ApiKeyDetailPage() {
         <div className="lg:col-span-2 space-y-6">
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4">
-            <Card className="dark:bg-gray-800 dark:border-gray-700">
+            <Card className="dark:bg-card dark:border-border">
               <CardContent className="pt-4">
-                <div className="text-2xl font-bold text-[#013358] dark:text-blue-300">
+                <div className="text-2xl font-bold text-primary dark:text-primary">
                   {(apiKey.requestCount ?? 0).toLocaleString()}
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Total Requests</div>
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">Total Requests</div>
               </CardContent>
             </Card>
-            <Card className="dark:bg-gray-800 dark:border-gray-700">
+            <Card className="dark:bg-card dark:border-border">
               <CardContent className="pt-4">
-                <div className="text-2xl font-bold text-gray-900 dark:text-white">{apiKey.rateLimit ?? 100}</div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Req/min limit</div>
+                <div className="text-2xl font-bold text-foreground dark:text-foreground">{apiKey.rateLimit ?? 100}</div>
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">Req/min limit</div>
               </CardContent>
             </Card>
-            <Card className="dark:bg-gray-800 dark:border-gray-700">
+            <Card className="dark:bg-card dark:border-border">
               <CardContent className="pt-4">
-                <div className="text-sm font-semibold text-gray-900 dark:text-white leading-tight">
+                <div className="text-sm font-semibold text-foreground dark:text-foreground leading-tight">
                   {apiKey.lastUsedAt ? formatDate(apiKey.lastUsedAt) : 'Never used'}
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Last Used</div>
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5">Last Used</div>
               </CardContent>
             </Card>
           </div>
 
           {/* Recent Logs */}
-          <Card className="dark:bg-gray-800 dark:border-gray-700">
+          <Card className="dark:bg-card dark:border-border">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base dark:text-white flex items-center gap-2">
-                <ChartBarIcon className="h-4 w-4 text-[#013358] dark:text-blue-400" />
+              <CardTitle className="text-base dark:text-foreground flex items-center gap-2">
+                <ChartBarIcon className="h-4 w-4 text-primary dark:text-primary" />
                 Recent Requests
               </CardTitle>
-              <CardDescription className="dark:text-gray-400">Last 50 API calls</CardDescription>
+              <CardDescription className="dark:text-muted-foreground">Last 50 API calls</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {!usage || !usage.logs || usage.logs.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 text-gray-400">
+                <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
                   <ClockIcon className="h-8 w-8 mb-2 opacity-40" />
                   <p className="text-sm">No requests logged yet.</p>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="dark:border-gray-700">
-                      <TableHead className="dark:text-gray-400">Endpoint</TableHead>
-                      <TableHead className="dark:text-gray-400">Method</TableHead>
-                      <TableHead className="dark:text-gray-400">Status</TableHead>
-                      <TableHead className="dark:text-gray-400">IP</TableHead>
-                      <TableHead className="dark:text-gray-400">Time</TableHead>
+                    <TableRow className="dark:border-border">
+                      <TableHead className="dark:text-muted-foreground">Endpoint</TableHead>
+                      <TableHead className="dark:text-muted-foreground">Method</TableHead>
+                      <TableHead className="dark:text-muted-foreground">Status</TableHead>
+                      <TableHead className="dark:text-muted-foreground">IP</TableHead>
+                      <TableHead className="dark:text-muted-foreground">Time</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {usage.logs.map(log => (
-                      <TableRow key={log.id} className="dark:border-gray-700 text-sm">
-                        <TableCell className="font-mono text-xs dark:text-gray-300">{log.endpoint}</TableCell>
-                        <TableCell className="dark:text-gray-400">{log.method}</TableCell>
+                      <TableRow key={log.id} className="dark:border-border text-sm">
+                        <TableCell className="font-mono text-xs dark:text-muted-foreground">{log.endpoint}</TableCell>
+                        <TableCell className="dark:text-muted-foreground">{log.method}</TableCell>
                         <TableCell className={`font-semibold ${statusColor(log.statusCode)}`}>{log.statusCode}</TableCell>
-                        <TableCell className="dark:text-gray-400 text-xs">{log.ipAddress ?? '—'}</TableCell>
-                        <TableCell className="dark:text-gray-400 text-xs whitespace-nowrap">
+                        <TableCell className="dark:text-muted-foreground text-xs">{log.ipAddress ?? '—'}</TableCell>
+                        <TableCell className="dark:text-muted-foreground text-xs whitespace-nowrap">
                           {new Date(log.createdAt).toLocaleString('en-GB', {
                             day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
                           })}
@@ -397,46 +397,46 @@ export default function ApiKeyDetailPage() {
         {/* Right: Edit + Actions */}
         <div className="space-y-4">
           {/* Key Info */}
-          <Card className="dark:bg-gray-800 dark:border-gray-700">
+          <Card className="dark:bg-card dark:border-border">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm dark:text-white flex items-center gap-2">
-                <KeyIcon className="h-4 w-4 text-[#013358] dark:text-blue-400" />
+              <CardTitle className="text-sm dark:text-foreground flex items-center gap-2">
+                <KeyIcon className="h-4 w-4 text-primary dark:text-primary" />
                 Key Details
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Prefix</div>
-                <code className="text-xs bg-gray-100 dark:bg-gray-700 dark:text-gray-300 px-1.5 py-0.5 rounded">
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground">Prefix</div>
+                <code className="text-xs bg-muted dark:bg-card dark:text-muted-foreground px-1.5 py-0.5 rounded">
                   {apiKey.keyPrefix}…
                 </code>
               </div>
               <div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Created</div>
-                <div className="dark:text-gray-300">{formatDate(apiKey.createdAt)}</div>
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground">Created</div>
+                <div className="dark:text-muted-foreground">{formatDate(apiKey.createdAt)}</div>
               </div>
               {apiKey.createdBy && (
                 <div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">Created By</div>
-                  <div className="dark:text-gray-300">{apiKey.createdBy.displayName}</div>
+                  <div className="text-xs text-muted-foreground dark:text-muted-foreground">Created By</div>
+                  <div className="dark:text-muted-foreground">{apiKey.createdBy.displayName}</div>
                 </div>
               )}
               {apiKey.expiresAt && (
                 <div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">Expires</div>
-                  <div className="dark:text-gray-300">{formatDate(apiKey.expiresAt)}</div>
+                  <div className="text-xs text-muted-foreground dark:text-muted-foreground">Expires</div>
+                  <div className="dark:text-muted-foreground">{formatDate(apiKey.expiresAt)}</div>
                 </div>
               )}
               <div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Scopes</div>
+                <div className="text-xs text-muted-foreground dark:text-muted-foreground mb-1">Scopes</div>
                 <div className="flex flex-wrap gap-1">
                   {apiKey.scopes.map(s => (
-                    <Badge key={s} variant="secondary" className="text-xs dark:bg-gray-700 dark:text-gray-300">{s}</Badge>
+                    <Badge key={s} variant="secondary" className="text-xs dark:bg-card dark:text-muted-foreground">{s}</Badge>
                   ))}
                 </div>
               </div>
               {apiKey.allowSensitiveFields && (
-                <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                <div className="flex items-center gap-1.5 text-status-warning dark:text-amber-400">
                   <ShieldCheckIcon className="h-4 w-4" />
                   <span className="text-xs font-medium">Sensitive fields enabled</span>
                 </div>
@@ -445,10 +445,10 @@ export default function ApiKeyDetailPage() {
           </Card>
 
           {/* Rotate Key */}
-          <Card className="dark:bg-gray-800 dark:border-gray-700">
+          <Card className="dark:bg-card dark:border-border">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm dark:text-white">Rotate Key</CardTitle>
-              <CardDescription className="text-xs dark:text-gray-400">
+              <CardTitle className="text-sm dark:text-foreground">Rotate Key</CardTitle>
+              <CardDescription className="text-xs dark:text-muted-foreground">
                 Generate a new secret. The old key stops working immediately.
               </CardDescription>
             </CardHeader>
@@ -456,7 +456,7 @@ export default function ApiKeyDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full gap-2 border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-900/20"
+                className="w-full gap-2 border-amber-300 text-status-warning hover:bg-status-warning-soft dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-900/20"
                 onClick={() => setShowRotate(true)}
                 disabled={!apiKey.isActive}
               >
@@ -467,36 +467,36 @@ export default function ApiKeyDetailPage() {
           </Card>
 
           {/* Edit Form */}
-          <Card className="dark:bg-gray-800 dark:border-gray-700">
+          <Card className="dark:bg-card dark:border-border">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm dark:text-white">Edit Settings</CardTitle>
+              <CardTitle className="text-sm dark:text-foreground">Edit Settings</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSave} className="space-y-3">
                 {saveError && (
-                  <div className="text-xs text-red-600 dark:text-red-400 rounded border border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-2">
+                  <div className="text-xs text-status-danger dark:text-red-400 rounded border border-red-200 dark:border-red-700 bg-status-danger-soft dark:bg-red-900/20 p-2">
                     {saveError}
                   </div>
                 )}
                 {saveSuccess && (
-                  <div className="text-xs text-green-600 dark:text-green-400 rounded border border-green-200 dark:border-green-700 bg-green-50 dark:bg-green-900/20 p-2">
+                  <div className="text-xs text-status-success dark:text-green-400 rounded border border-green-200 dark:border-green-700 bg-status-success-soft dark:bg-green-900/20 p-2">
                     Changes saved.
                   </div>
                 )}
 
                 <div className="space-y-1">
-                  <Label htmlFor="edit-name" className="text-xs dark:text-gray-300">Name</Label>
+                  <Label htmlFor="edit-name" className="text-xs dark:text-muted-foreground">Name</Label>
                   <Input
                     id="edit-name"
                     value={editForm.name}
                     onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
                     required
-                    className="h-8 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="h-8 text-sm dark:bg-card dark:border-border dark:text-foreground"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs dark:text-gray-300">Scopes</Label>
+                  <Label className="text-xs dark:text-muted-foreground">Scopes</Label>
                   <div className="grid grid-cols-2 gap-1">
                     {VALID_SCOPES.map(s => (
                       <button
@@ -505,8 +505,8 @@ export default function ApiKeyDetailPage() {
                         onClick={() => toggleScope(s.id)}
                         className={`text-xs py-1.5 px-2 rounded border transition-colors ${
                           editForm.scopes.includes(s.id)
-                            ? 'border-[#013358] bg-[#013358]/5 dark:bg-[#013358]/20 text-[#013358] dark:text-blue-300'
-                            : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400'
+                            ? 'border-[#013358] bg-[#013358]/5 dark:bg-[#013358]/20 text-primary dark:text-primary'
+                            : 'border-border dark:border-border text-muted-foreground dark:text-muted-foreground'
                         }`}
                       >
                         {s.label}
@@ -516,7 +516,7 @@ export default function ApiKeyDetailPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="edit-rate" className="text-xs dark:text-gray-300">Rate Limit (req/min)</Label>
+                  <Label htmlFor="edit-rate" className="text-xs dark:text-muted-foreground">Rate Limit (req/min)</Label>
                   <Input
                     id="edit-rate"
                     type="number"
@@ -524,7 +524,7 @@ export default function ApiKeyDetailPage() {
                     max={5000}
                     value={editForm.rateLimit}
                     onChange={e => setEditForm(f => ({ ...f, rateLimit: parseInt(e.target.value) || 100 }))}
-                    className="h-8 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="h-8 text-sm dark:bg-card dark:border-border dark:text-foreground"
                   />
                 </div>
 
@@ -534,16 +534,16 @@ export default function ApiKeyDetailPage() {
                     type="checkbox"
                     checked={editForm.isActive}
                     onChange={e => setEditForm(f => ({ ...f, isActive: e.target.checked }))}
-                    className="h-4 w-4 rounded border-gray-300 text-[#013358]"
+                    className="h-4 w-4 rounded border-border text-primary"
                   />
-                  <Label htmlFor="edit-active" className="text-xs cursor-pointer dark:text-gray-300">Active</Label>
+                  <Label htmlFor="edit-active" className="text-xs cursor-pointer dark:text-muted-foreground">Active</Label>
                 </div>
 
                 <Button
                   type="submit"
                   size="sm"
                   disabled={saving || editForm.scopes.length === 0}
-                  className="w-full bg-[#013358] hover:bg-[#01254a] text-white"
+                  className="w-full bg-primary hover:bg-[#01254a] text-primary-foreground"
                 >
                   {saving ? <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" /> : 'Save Changes'}
                 </Button>
@@ -554,7 +554,7 @@ export default function ApiKeyDetailPage() {
           {/* Danger Zone */}
           <Card className="border-red-200 dark:border-red-900/40 bg-red-50/20 dark:bg-red-950/10">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-red-600 dark:text-red-400 flex items-center gap-1.5">
+              <CardTitle className="text-sm text-status-danger dark:text-red-400 flex items-center gap-1.5">
                 <TrashIcon className="h-4 w-4" />
                 Danger Zone
               </CardTitle>
@@ -579,33 +579,33 @@ export default function ApiKeyDetailPage() {
 
       {/* Rotate confirmation dialog */}
       <Dialog open={showRotate} onOpenChange={open => { if (!open) { setShowRotate(false); setRotatedKey(null); setCopied(false); } }}>
-        <DialogContent className="max-w-md dark:bg-gray-900 dark:border-gray-700">
+        <DialogContent className="max-w-md dark:bg-card dark:border-border">
           {rotatedKey ? (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <DialogTitle className="flex items-center gap-2 text-status-success dark:text-green-400">
                   <CheckCircleIcon className="h-5 w-5" />
                   Key Rotated
                 </DialogTitle>
-                <DialogDescription className="dark:text-gray-400">Copy your new token — it will not be shown again.</DialogDescription>
+                <DialogDescription className="dark:text-muted-foreground">Copy your new token — it will not be shown again.</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 py-2">
-                <div className="rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 flex gap-2">
-                  <ExclamationTriangleIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-800 dark:text-amber-300">The previous token is now invalid. Update your integrations immediately.</p>
+                <div className="rounded-lg border border-amber-200 dark:border-amber-700 bg-status-warning-soft dark:bg-amber-900/20 p-3 flex gap-2">
+                  <ExclamationTriangleIcon className="h-4 w-4 text-status-warning dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-status-warning dark:text-amber-300">The previous token is now invalid. Update your integrations immediately.</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 text-xs bg-gray-100 dark:bg-gray-800 dark:text-gray-200 px-2 py-2 rounded border dark:border-gray-700 font-mono break-all select-all">
+                  <code className="flex-1 text-xs bg-muted dark:bg-card dark:text-gray-200 px-2 py-2 rounded border dark:border-border font-mono break-all select-all">
                     {rotatedKey.token}
                   </code>
-                  <Button size="sm" variant="outline" className="shrink-0 gap-1 dark:border-gray-600" onClick={() => copyToken(rotatedKey.token)}>
+                  <Button size="sm" variant="outline" className="shrink-0 gap-1 dark:border-border" onClick={() => copyToken(rotatedKey.token)}>
                     {copied ? <CheckIcon className="h-4 w-4 text-green-500" /> : <ClipboardDocumentIcon className="h-4 w-4" />}
                     {copied ? 'Copied' : 'Copy'}
                   </Button>
                 </div>
               </div>
               <DialogFooter>
-                <Button onClick={() => { setShowRotate(false); setRotatedKey(null); setCopied(false); }} className="bg-[#013358] hover:bg-[#01254a] text-white">
+                <Button onClick={() => { setShowRotate(false); setRotatedKey(null); setCopied(false); }} className="bg-primary hover:bg-[#01254a] text-primary-foreground">
                   Done
                 </Button>
               </DialogFooter>
@@ -613,17 +613,17 @@ export default function ApiKeyDetailPage() {
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle className="dark:text-white">Rotate API Key?</DialogTitle>
-                <DialogDescription className="dark:text-gray-400">
+                <DialogTitle className="dark:text-foreground">Rotate API Key?</DialogTitle>
+                <DialogDescription className="dark:text-muted-foreground">
                   This will invalidate the current token and generate a new one. Any integrations using the old token will break immediately.
                 </DialogDescription>
               </DialogHeader>
-              <div className="rounded-lg border border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-3 flex gap-2">
-                <ExclamationTriangleIcon className="h-4 w-4 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-red-700 dark:text-red-300">This action cannot be undone.</p>
+              <div className="rounded-lg border border-red-200 dark:border-red-700 bg-status-danger-soft dark:bg-red-900/20 p-3 flex gap-2">
+                <ExclamationTriangleIcon className="h-4 w-4 text-status-danger dark:text-red-400 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-status-danger dark:text-red-300">This action cannot be undone.</p>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setShowRotate(false)} className="dark:border-gray-600 dark:text-gray-300">
+                <Button variant="outline" onClick={() => setShowRotate(false)} className="dark:border-border dark:text-muted-foreground">
                   Cancel
                 </Button>
                 <Button
@@ -641,25 +641,25 @@ export default function ApiKeyDetailPage() {
       </Dialog>
       {/* Delete confirmation dialog */}
       <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
-        <DialogContent className="max-w-md dark:bg-gray-900 dark:border-gray-700">
+        <DialogContent className="max-w-md dark:bg-card dark:border-border">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <DialogTitle className="flex items-center gap-2 text-status-danger dark:text-red-400">
               <TrashIcon className="h-5 w-5" />
               Permanently Delete API Key?
             </DialogTitle>
-            <DialogDescription className="dark:text-gray-400">
-              Are you sure you want to delete <span className="font-semibold text-gray-900 dark:text-white">"{apiKey?.name}"</span>?
+            <DialogDescription className="dark:text-muted-foreground">
+              Are you sure you want to delete <span className="font-semibold text-foreground dark:text-foreground">"{apiKey?.name}"</span>?
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-lg border border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-3 flex gap-2">
-            <ExclamationTriangleIcon className="h-4 w-4 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-            <div className="text-xs text-red-700 dark:text-red-300 space-y-1">
+          <div className="rounded-lg border border-red-200 dark:border-red-700 bg-status-danger-soft dark:bg-red-900/20 p-3 flex gap-2">
+            <ExclamationTriangleIcon className="h-4 w-4 text-status-danger dark:text-red-400 flex-shrink-0 mt-0.5" />
+            <div className="text-xs text-status-danger dark:text-red-300 space-y-1">
               <p className="font-semibold">This operation cannot be reversed.</p>
               <p>All recorded usage logs, telemetry, and access credentials for this key will be permanently expunged.</p>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteModal(false)} disabled={deleting} className="dark:border-gray-600 dark:text-gray-300">
+            <Button variant="outline" onClick={() => setShowDeleteModal(false)} disabled={deleting} className="dark:border-border dark:text-muted-foreground">
               Cancel
             </Button>
             <Button

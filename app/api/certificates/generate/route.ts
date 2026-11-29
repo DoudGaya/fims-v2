@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { CertificateGenerator } from '@/lib/certificate-generator';
+import { documentBaseUrl } from '@/lib/registry-display';
 
 export async function POST(req: NextRequest) {
   console.log('API: Certificate generation request started');
@@ -38,23 +39,26 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate Certificate
+    const issuedDate = new Date();
+    const certificateId = `CCSA-${issuedDate.getFullYear()}-${farmerId.slice(-6).toUpperCase()}`;
     const generator = new CertificateGenerator();
-    const pdfArrayBuffer = await generator.generateFarmerCertificate(farmer, farmer.cluster);
+    const pdfArrayBuffer = await generator.generateFarmerCertificate(farmer, farmer.cluster, {
+      certificateId, issuedDate, baseUrl: documentBaseUrl(req),
+    });
 
     // Save certificate record
-    const certificateId = `CCSA-${new Date().getFullYear()}-${farmerId.slice(-6).toUpperCase()}`;
 
     await prisma.certificate.upsert({
       where: { certificateId },
       update: {
-        issuedDate: new Date(),
+        issuedDate,
         status: 'active',
         qrCode: certificateId
       },
       create: {
         certificateId,
         farmerId,
-        issuedDate: new Date(),
+        issuedDate,
         status: 'active',
         qrCode: certificateId
       }

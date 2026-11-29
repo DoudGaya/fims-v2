@@ -141,7 +141,7 @@ export default function EditUserPage() {
       <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600" />
     </div>
   );
-  if (error && !formData.email) return <div className="p-8 text-center text-red-600">{error}</div>;
+  if (error && !formData.email) return <div className="p-8 text-center text-status-danger">{error}</div>;
 
   return (
     <div className="max-w-2xl mx-auto py-8 px-4">
@@ -156,8 +156,8 @@ export default function EditUserPage() {
       </div>
 
       {error && (
-        <div className="mb-6 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 p-4 rounded-r-md">
-          <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+        <div className="mb-6 bg-status-danger-soft dark:bg-red-900/20 border-l-4 border-red-400 p-4 rounded-r-md">
+          <p className="text-sm text-status-danger dark:text-red-400">{error}</p>
         </div>
       )}
 

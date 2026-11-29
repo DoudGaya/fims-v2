@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordSummary } from '@/components/workspace/patterns';
 import { useState, useEffect, useCallback, Fragment } from 'react';
 import { useSession } from 'next-auth/react';
 import { usePermissions } from '@/components/PermissionProvider';
@@ -15,7 +16,7 @@ import {
   CheckCircleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/outline';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -97,9 +98,9 @@ interface Pagination {
 
 function CorrectionTypeBadge({ type }: { type: string }) {
   const cfg =
-    type === 'FARM'    ? { label: 'Farm',    cls: 'bg-emerald-100 text-emerald-700' } :
+    type === 'FARM'    ? { label: 'Farm',    cls: 'bg-status-success-soft text-status-success' } :
     type === 'REFEREE' ? { label: 'Referee', cls: 'bg-purple-100 text-purple-700' } :
-                         { label: 'Farmer',  cls: 'bg-blue-100 text-blue-700' };
+                         { label: 'Farmer',  cls: 'bg-accent text-primary' };
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${cfg.cls}`}>
       {cfg.label}
@@ -262,7 +263,7 @@ export default function CorrectionsClient() {
   return (
     <div className="space-y-6 pb-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="workspace-page-header">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Data Corrections</h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -275,37 +276,7 @@ export default function CorrectionsClient() {
         </Button>
       </div>
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Pending Review</CardTitle>
-            <ClipboardDocumentCheckIcon className="h-4 w-4 text-yellow-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{pendingPag.total}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Reviewed</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{pagination.total}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Showing</CardTitle>
-            <ClipboardDocumentCheckIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{logs.length + pending.length}</div>
-            <p className="text-xs text-muted-foreground">across both tabs</p>
-          </CardContent>
-        </Card>
-      </div>
+      <RecordSummary dataset="corrections" note="Counts reflect the current search" items={[{label: 'Pending review', value: pendingLoading ? '…' : pendingPag.total}, {label: 'Reviewed corrections', value: loading ? '…' : pagination.total}]}/>
 
       {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2 max-w-md">
@@ -398,7 +369,7 @@ export default function CorrectionsClient() {
                             </TableCell>
                             <TableCell className="text-sm">{agentName}</TableCell>
                             <TableCell>
-                              <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">
+                              <span className="inline-flex items-center rounded-full bg-status-warning-soft px-2 py-0.5 text-xs font-medium text-status-warning">
                                 {diffs.length} field{diffs.length !== 1 ? 's' : ''}
                               </span>
                             </TableCell>
@@ -415,7 +386,7 @@ export default function CorrectionsClient() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="text-green-600 border-green-400 hover:bg-green-50"
+                                  className="text-status-success border-green-400 hover:bg-status-success-soft"
                                   onClick={() => openReview(c, 'approve')}
                                 >
                                   <CheckCircleIcon className="h-4 w-4 mr-1" />
@@ -465,7 +436,7 @@ export default function CorrectionsClient() {
                                       <tr key={d.field} className="border-b last:border-0">
                                         <td className="py-1.5 pr-6 font-mono text-xs text-muted-foreground">{d.field}</td>
                                         <td className="py-1.5 pr-6 text-destructive line-through">{d.from}</td>
-                                        <td className="py-1.5 text-green-600 font-medium">{d.to}</td>
+                                        <td className="py-1.5 text-status-success font-medium">{d.to}</td>
                                       </tr>
                                     ))}
                                   </tbody>
@@ -574,7 +545,7 @@ export default function CorrectionsClient() {
                                         <tr key={d.field} className="border-b last:border-0">
                                           <td className="py-1.5 pr-6 font-mono text-xs text-muted-foreground">{d.field}</td>
                                           <td className="py-1.5 pr-6 text-destructive line-through">{d.from}</td>
-                                          <td className="py-1.5 text-green-600 font-medium">{d.to}</td>
+                                          <td className="py-1.5 text-status-success font-medium">{d.to}</td>
                                         </tr>
                                       ))}
                                     </tbody>
@@ -630,7 +601,7 @@ export default function CorrectionsClient() {
                   <div key={d.field} className="grid grid-cols-3 text-sm gap-2">
                     <span className="font-mono text-xs text-muted-foreground">{d.field}</span>
                     <span className="text-destructive line-through">{d.from}</span>
-                    <span className="text-green-600 font-medium">{d.to}</span>
+                    <span className="text-status-success font-medium">{d.to}</span>
                   </div>
                 ))}
               </div>

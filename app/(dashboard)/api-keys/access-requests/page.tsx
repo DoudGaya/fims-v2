@@ -4,33 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowLeftIcon,
-  InboxIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  ArrowPathIcon,
-  ExclamationTriangleIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  KeyIcon,
-  ClockIcon,
-  PlusIcon,
-  BuildingOffice2Icon,
-  EnvelopeIcon,
-  PhoneIcon,
-  GlobeAltIcon,
-  ShieldCheckIcon,
-  IdentificationIcon,
-  ClipboardDocumentCheckIcon,
-} from '@heroicons/react/24/outline';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { InboxIcon, CheckCircleIcon, XCircleIcon, ArrowPathIcon, ExclamationTriangleIcon, ChevronDownIcon, ChevronUpIcon, ClockIcon, PlusIcon, BuildingOffice2Icon, EnvelopeIcon, ShieldCheckIcon, IdentificationIcon, ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -304,18 +279,18 @@ export default function ApiAccessRequestsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="workspace-page-header">
         <div>
-          <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
             <Link href="/requests" className="hover:underline">Requests</Link>
             <span>/</span>
             <Link href="/api-keys" className="hover:underline">API Gateways</Link>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <ShieldCheckIcon className="h-7 w-7 text-[#013358] dark:text-blue-400" />
+          <h1 className="text-2xl font-bold text-foreground dark:text-foreground flex items-center gap-2">
+            <ShieldCheckIcon className="h-7 w-7 text-primary dark:text-primary" />
             Institutional API Access Requests & KYB
           </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
             Review Know Your Business (KYB) applications, approve permissions, and provision partner credentials.
           </p>
         </div>
@@ -323,7 +298,7 @@ export default function ApiAccessRequestsPage() {
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            className="gap-2 bg-[#013358] hover:bg-[#01254a] text-white"
+            className="gap-2 bg-primary hover:bg-[#01254a] text-primary-foreground"
             onClick={() => {
               setCreateError(null);
               setShowCreateModal(true);
@@ -342,13 +317,13 @@ export default function ApiAccessRequestsPage() {
 
       {/* Stats row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:bg-card dark:border-border">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-status-warning dark:text-amber-400 uppercase tracking-wider">
                 Pending Compliance Review
               </p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+              <p className="text-2xl font-bold text-foreground dark:text-foreground mt-1">
                 {requests.filter((r) => r.status === 'PENDING').length}
               </p>
             </div>
@@ -356,13 +331,13 @@ export default function ApiAccessRequestsPage() {
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:bg-card dark:border-border">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-status-success dark:text-emerald-400 uppercase tracking-wider">
                 Approved Institutional Accounts
               </p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+              <p className="text-2xl font-bold text-foreground dark:text-foreground mt-1">
                 {requests.filter((r) => r.status === 'APPROVED').length}
               </p>
             </div>
@@ -370,13 +345,13 @@ export default function ApiAccessRequestsPage() {
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-gray-800 dark:border-gray-700">
+        <Card className="dark:bg-card dark:border-border">
           <CardContent className="pt-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Total Submissions
               </p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+              <p className="text-2xl font-bold text-foreground dark:text-foreground mt-1">
                 {total || requests.length}
               </p>
             </div>
@@ -386,15 +361,15 @@ export default function ApiAccessRequestsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200 dark:border-gray-700 flex gap-2">
+      <div className="border-b border-border dark:border-border flex gap-2">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.value}
             onClick={() => setActiveTab(tab.value)}
             className={`pb-3 px-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab.value
-                ? 'border-[#013358] text-[#013358] dark:border-blue-400 dark:text-blue-400 font-bold'
-                : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                ? 'border-[#013358] text-primary dark:border-blue-400 dark:text-primary font-bold'
+                : 'border-transparent text-muted-foreground hover:text-muted-foreground dark:hover:text-muted-foreground'
             }`}
           >
             {tab.label}
@@ -403,18 +378,18 @@ export default function ApiAccessRequestsPage() {
       </div>
 
       {/* Table Card */}
-      <Card className="dark:bg-gray-800 dark:border-gray-700">
+      <Card className="dark:bg-card dark:border-border">
         <CardContent className="p-0">
           {loading ? (
-            <div className="py-16 text-center text-gray-500">
-              <ArrowPathIcon className="h-6 w-6 animate-spin mx-auto mb-2 text-[#013358]" />
+            <div className="py-16 text-center text-muted-foreground">
+              <ArrowPathIcon className="h-6 w-6 animate-spin mx-auto mb-2 text-primary" />
               <p className="text-sm">Loading access requests...</p>
             </div>
           ) : requests.length === 0 ? (
-            <div className="py-16 text-center text-gray-500 space-y-2">
-              <InboxIcon className="h-10 w-10 mx-auto text-gray-300" />
+            <div className="py-16 text-center text-muted-foreground space-y-2">
+              <InboxIcon className="h-10 w-10 mx-auto text-muted-foreground" />
               <p className="text-sm font-semibold">No requests found</p>
-              <p className="text-xs text-gray-400">There are currently no access requests in this category.</p>
+              <p className="text-xs text-muted-foreground">There are currently no access requests in this category.</p>
             </div>
           ) : (
             <Table>
@@ -435,11 +410,11 @@ export default function ApiAccessRequestsPage() {
                   const isExpanded = expandedId === req.id;
                   return (
                     <React.Fragment key={req.id}>
-                      <TableRow className="hover:bg-slate-50 dark:hover:bg-gray-700/50 transition-colors">
+                      <TableRow className="hover:bg-muted dark:hover:bg-gray-700/50 transition-colors">
                         <TableCell>
                           <button
                             onClick={() => setExpandedId(isExpanded ? null : req.id)}
-                            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-400"
+                            className="p-1 rounded hover:bg-accent dark:hover:bg-card text-muted-foreground"
                             title="Toggle full KYB details"
                           >
                             {isExpanded ? (
@@ -450,11 +425,11 @@ export default function ApiAccessRequestsPage() {
                           </button>
                         </TableCell>
                         <TableCell>
-                          <div className="font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
-                            <BuildingOffice2Icon className="h-4 w-4 text-gray-400 shrink-0" />
+                          <div className="font-semibold text-foreground dark:text-foreground flex items-center gap-1.5">
+                            <BuildingOffice2Icon className="h-4 w-4 text-muted-foreground shrink-0" />
                             <span>{req.organizationName}</span>
                           </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2 mt-0.5">
+                          <div className="text-xs text-muted-foreground dark:text-muted-foreground flex items-center gap-2 mt-0.5">
                             {req.rcNumber && <span>RC: {req.rcNumber}</span>}
                             {req.organizationType && (
                               <span className="truncate max-w-[150px]">• {req.organizationType}</span>
@@ -462,10 +437,10 @@ export default function ApiAccessRequestsPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          <div className="text-sm font-medium text-foreground dark:text-foreground">
                             {req.contactName}
                           </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+                          <div className="text-xs text-muted-foreground dark:text-muted-foreground font-mono">
                             {req.email}
                           </div>
                         </TableCell>
@@ -477,8 +452,8 @@ export default function ApiAccessRequestsPage() {
                                 variant="outline"
                                 className={`text-[10px] font-mono ${
                                   scope === 'nin:verify'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300'
+                                    ? 'bg-status-success-soft text-status-success border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                    : 'bg-accent text-primary border-blue-200 dark:bg-blue-950/40 dark:text-primary'
                                 }`}
                               >
                                 {scope}
@@ -486,17 +461,17 @@ export default function ApiAccessRequestsPage() {
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs text-gray-600 dark:text-gray-300">
+                        <TableCell className="text-xs text-muted-foreground dark:text-muted-foreground">
                           {req.expectedVolume || '—'}
                         </TableCell>
                         <TableCell>
                           {req.status === 'PENDING' && (
-                            <Badge className="bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300">
+                            <Badge className="bg-status-warning-soft text-status-warning border-amber-300 dark:bg-amber-950/40 dark:text-amber-300">
                               Pending Review
                             </Badge>
                           )}
                           {req.status === 'APPROVED' && (
-                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <Badge className="bg-status-success-soft text-status-success border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300">
                               Approved & Active
                             </Badge>
                           )}
@@ -506,7 +481,7 @@ export default function ApiAccessRequestsPage() {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-xs text-gray-500">
+                        <TableCell className="text-xs text-muted-foreground">
                           {formatDate(req.createdAt)}
                         </TableCell>
                         <TableCell className="text-right">
@@ -522,7 +497,7 @@ export default function ApiAccessRequestsPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-8 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 border-red-200"
+                                className="h-8 text-xs text-status-danger hover:bg-status-danger-soft dark:hover:bg-red-950/40 border-red-200"
                                 onClick={() => {
                                   setRejectingReq(req);
                                   setAdminNotes(req.adminNotes ?? '');
@@ -536,7 +511,7 @@ export default function ApiAccessRequestsPage() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-8 text-xs text-gray-500"
+                              className="h-8 text-xs text-muted-foreground"
                               onClick={() => setExpandedId(isExpanded ? null : req.id)}
                             >
                               {isExpanded ? 'Hide Details' : 'View Details'}
@@ -551,51 +526,51 @@ export default function ApiAccessRequestsPage() {
                           <TableCell colSpan={8} className="p-4 sm:p-6 space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                               {/* KYB Info */}
-                              <div className="bg-white dark:bg-[#071320] p-4 rounded-xl border border-slate-200 dark:border-gray-700 space-y-2">
-                                <p className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5 border-b pb-2 dark:border-gray-700">
-                                  <IdentificationIcon className="h-4 w-4 text-[#013358] dark:text-blue-400" />
+                              <div className="bg-card dark:bg-[#071320] p-4 rounded-xl border border-border dark:border-border space-y-2">
+                                <p className="font-bold text-foreground dark:text-foreground flex items-center gap-1.5 border-b pb-2 dark:border-border">
+                                  <IdentificationIcon className="h-4 w-4 text-primary dark:text-primary" />
                                   Institutional KYB Record
                                 </p>
-                                <div><span className="text-gray-500">Legal Name:</span> <strong className="text-gray-900 dark:text-white">{req.organizationName}</strong></div>
-                                <div><span className="text-gray-500">CAC / RC Number:</span> <span className="font-mono font-semibold">{req.rcNumber || 'Not provided'}</span></div>
-                                <div><span className="text-gray-500">Tax ID (TIN):</span> <span className="font-mono">{req.taxId || 'Not provided'}</span></div>
-                                <div><span className="text-gray-500">Entity Type:</span> <span>{req.organizationType || 'Corporate'}</span></div>
-                                <div><span className="text-gray-500">Website:</span> {req.website ? <a href={req.website} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">{req.website}</a> : '—'}</div>
-                                <div><span className="text-gray-500">Address:</span> <span>{req.address || '—'}</span></div>
+                                <div><span className="text-muted-foreground">Legal Name:</span> <strong className="text-foreground dark:text-foreground">{req.organizationName}</strong></div>
+                                <div><span className="text-muted-foreground">CAC / RC Number:</span> <span className="font-mono font-semibold">{req.rcNumber || 'Not provided'}</span></div>
+                                <div><span className="text-muted-foreground">Tax ID (TIN):</span> <span className="font-mono">{req.taxId || 'Not provided'}</span></div>
+                                <div><span className="text-muted-foreground">Entity Type:</span> <span>{req.organizationType || 'Corporate'}</span></div>
+                                <div><span className="text-muted-foreground">Website:</span> {req.website ? <a href={req.website} target="_blank" rel="noreferrer" className="text-primary hover:underline">{req.website}</a> : '—'}</div>
+                                <div><span className="text-muted-foreground">Address:</span> <span>{req.address || '—'}</span></div>
                               </div>
 
                               {/* Contact & Technical */}
-                              <div className="bg-white dark:bg-[#071320] p-4 rounded-xl border border-slate-200 dark:border-gray-700 space-y-2">
-                                <p className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5 border-b pb-2 dark:border-gray-700">
-                                  <EnvelopeIcon className="h-4 w-4 text-[#013358] dark:text-blue-400" />
+                              <div className="bg-card dark:bg-[#071320] p-4 rounded-xl border border-border dark:border-border space-y-2">
+                                <p className="font-bold text-foreground dark:text-foreground flex items-center gap-1.5 border-b pb-2 dark:border-border">
+                                  <EnvelopeIcon className="h-4 w-4 text-primary dark:text-primary" />
                                   Contact & Delivery Details
                                 </p>
-                                <div><span className="text-gray-500">Representative:</span> <strong className="text-gray-900 dark:text-white">{req.contactName}</strong></div>
-                                <div><span className="text-gray-500">Designation:</span> <span>{req.designation || 'Technical Lead'}</span></div>
-                                <div><span className="text-gray-500">Email:</span> <span className="font-mono">{req.email}</span></div>
-                                <div><span className="text-gray-500">Phone:</span> <span>{req.phone || '—'}</span></div>
-                                <div><span className="text-gray-500">Timeline:</span> <span>{req.integrationTimeline || 'Standard'}</span></div>
+                                <div><span className="text-muted-foreground">Representative:</span> <strong className="text-foreground dark:text-foreground">{req.contactName}</strong></div>
+                                <div><span className="text-muted-foreground">Designation:</span> <span>{req.designation || 'Technical Lead'}</span></div>
+                                <div><span className="text-muted-foreground">Email:</span> <span className="font-mono">{req.email}</span></div>
+                                <div><span className="text-muted-foreground">Phone:</span> <span>{req.phone || '—'}</span></div>
+                                <div><span className="text-muted-foreground">Timeline:</span> <span>{req.integrationTimeline || 'Standard'}</span></div>
                                 <div>
-                                  <span className="text-gray-500">Credentials Sent:</span>{' '}
+                                  <span className="text-muted-foreground">Credentials Sent:</span>{' '}
                                   {req.credentialsSentAt ? (
-                                    <span className="text-emerald-600 font-semibold">Sent on {formatDate(req.credentialsSentAt)}</span>
+                                    <span className="text-status-success font-semibold">Sent on {formatDate(req.credentialsSentAt)}</span>
                                   ) : (
-                                    <span className="text-gray-400">Not yet provisioned</span>
+                                    <span className="text-muted-foreground">Not yet provisioned</span>
                                   )}
                                 </div>
                               </div>
 
                               {/* Justification */}
-                              <div className="bg-white dark:bg-[#071320] p-4 rounded-xl border border-slate-200 dark:border-gray-700 space-y-2">
-                                <p className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5 border-b pb-2 dark:border-gray-700">
-                                  <ClipboardDocumentCheckIcon className="h-4 w-4 text-[#013358] dark:text-blue-400" />
+                              <div className="bg-card dark:bg-[#071320] p-4 rounded-xl border border-border dark:border-border space-y-2">
+                                <p className="font-bold text-foreground dark:text-foreground flex items-center gap-1.5 border-b pb-2 dark:border-border">
+                                  <ClipboardDocumentCheckIcon className="h-4 w-4 text-primary dark:text-primary" />
                                   Intended Use Case & Reason
                                 </p>
-                                <p className="text-gray-700 dark:text-gray-300 leading-relaxed bg-slate-50 dark:bg-gray-800 p-2.5 rounded-lg border dark:border-gray-700 max-h-36 overflow-y-auto">
+                                <p className="text-muted-foreground dark:text-muted-foreground leading-relaxed bg-muted dark:bg-card p-2.5 rounded-lg border dark:border-border max-h-36 overflow-y-auto">
                                   {req.intendedUse}
                                 </p>
                                 {req.adminNotes && (
-                                  <div className="pt-2 text-xs text-amber-800 dark:text-amber-300">
+                                  <div className="pt-2 text-xs text-status-warning dark:text-amber-300">
                                     <strong>Admin Notes:</strong> {req.adminNotes}
                                   </div>
                                 )}
@@ -615,10 +590,10 @@ export default function ApiAccessRequestsPage() {
 
       {/* ── Approval Dialog ─────────────────────────────────────────────────── */}
       <Dialog open={!!approvingReq} onOpenChange={() => setApprovingReq(null)}>
-        <DialogContent className="max-w-xl dark:bg-gray-800">
+        <DialogContent className="max-w-xl dark:bg-card">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheckIcon className="h-6 w-6 text-emerald-600" />
+              <ShieldCheckIcon className="h-6 w-6 text-status-success" />
               Approve Access Request & Provision Account
             </DialogTitle>
             <DialogDescription>
@@ -627,7 +602,7 @@ export default function ApiAccessRequestsPage() {
           </DialogHeader>
 
           {submitError && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-status-danger-soft dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-status-danger dark:text-red-300 flex items-center gap-2">
               <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-red-500" />
               <span>{submitError}</span>
             </div>
@@ -646,17 +621,17 @@ export default function ApiAccessRequestsPage() {
                       onClick={() => toggleApprovedScope(sc.id)}
                       className={`p-2.5 rounded-lg border cursor-pointer flex items-start gap-2.5 transition-all select-none ${
                         checked
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
-                          : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600'
+                          ? 'bg-status-success-soft dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
+                          : 'bg-card dark:bg-card border-border dark:border-border'
                       }`}
                     >
                       <input type="checkbox" checked={checked} onChange={() => {}} className="mt-0.5" />
                       <div>
-                        <div className="font-bold text-gray-900 dark:text-white flex items-center gap-1">
+                        <div className="font-bold text-foreground dark:text-foreground flex items-center gap-1">
                           <span>{sc.label}</span>
-                          <span className="text-[10px] font-mono text-gray-500">({sc.id})</span>
+                          <span className="text-[10px] font-mono text-muted-foreground">({sc.id})</span>
                         </div>
-                        <p className="text-[10px] text-gray-500 dark:text-gray-400">{sc.desc}</p>
+                        <p className="text-[10px] text-muted-foreground dark:text-muted-foreground">{sc.desc}</p>
                       </div>
                     </div>
                   );
@@ -697,7 +672,7 @@ export default function ApiAccessRequestsPage() {
                 onChange={(e) => setAllowSensitive(e.target.checked)}
                 className="rounded"
               />
-              <label htmlFor="allowSens" className="text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
+              <label htmlFor="allowSens" className="text-xs text-muted-foreground dark:text-muted-foreground cursor-pointer">
                 Allow unmasked sensitive fields (PII / phone numbers / BVN where authorized)
               </label>
             </div>
@@ -740,9 +715,9 @@ export default function ApiAccessRequestsPage() {
 
       {/* ── Rejection Dialog ────────────────────────────────────────────────── */}
       <Dialog open={!!rejectingReq} onOpenChange={() => setRejectingReq(null)}>
-        <DialogContent className="max-w-md dark:bg-gray-800">
+        <DialogContent className="max-w-md dark:bg-card">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600">
+            <DialogTitle className="flex items-center gap-2 text-status-danger">
               <XCircleIcon className="h-6 w-6" />
               Reject Access Request
             </DialogTitle>
@@ -752,7 +727,7 @@ export default function ApiAccessRequestsPage() {
           </DialogHeader>
 
           {submitError && (
-            <div className="p-3 rounded-lg bg-red-50 text-xs text-red-700">
+            <div className="p-3 rounded-lg bg-status-danger-soft text-xs text-status-danger">
               {submitError}
             </div>
           )}
@@ -784,9 +759,9 @@ export default function ApiAccessRequestsPage() {
 
       {/* ── Success / Generated Credentials Modal ────────────────────────────── */}
       <Dialog open={!!provisionedResult} onOpenChange={() => setProvisionedResult(null)}>
-        <DialogContent className="max-w-lg dark:bg-gray-800">
+        <DialogContent className="max-w-lg dark:bg-card">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-emerald-600">
+            <DialogTitle className="flex items-center gap-2 text-status-success">
               <CheckCircleIcon className="h-6 w-6" />
               Access Provisioned & Credentials Dispatched
             </DialogTitle>
@@ -796,38 +771,38 @@ export default function ApiAccessRequestsPage() {
           </DialogHeader>
 
           <div className="space-y-4 py-2 text-xs">
-            <div className="p-3.5 bg-slate-50 dark:bg-gray-900 rounded-xl border dark:border-gray-700 space-y-2">
-              <div className="font-bold text-gray-900 dark:text-white border-b pb-1.5 dark:border-gray-700">
+            <div className="p-3.5 bg-muted dark:bg-card rounded-xl border dark:border-border space-y-2">
+              <div className="font-bold text-foreground dark:text-foreground border-b pb-1.5 dark:border-border">
                 Portal Sign-In Credentials
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Login URL:</span>
-                <span className="font-mono text-blue-600 dark:text-blue-400">/portal/login</span>
+                <span className="text-muted-foreground">Login URL:</span>
+                <span className="font-mono text-primary dark:text-primary">/portal/login</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Corporate Email:</span>
-                <span className="font-mono font-bold text-gray-900 dark:text-white">{provisionedResult?.email}</span>
+                <span className="text-muted-foreground">Corporate Email:</span>
+                <span className="font-mono font-bold text-foreground dark:text-foreground">{provisionedResult?.email}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Temporary Password:</span>
-                <span className="font-mono font-bold bg-white dark:bg-gray-800 px-2 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-emerald-700 dark:text-emerald-400">
+                <span className="text-muted-foreground">Temporary Password:</span>
+                <span className="font-mono font-bold bg-card dark:bg-card px-2 py-0.5 rounded border border-border dark:border-border text-status-success dark:text-emerald-400">
                   {provisionedResult?.temporaryPassword}
                 </span>
               </div>
             </div>
 
             {provisionedResult?.apiKey && (
-              <div className="p-3.5 bg-slate-50 dark:bg-gray-900 rounded-xl border dark:border-gray-700 space-y-2">
-                <div className="flex justify-between items-center border-b pb-1.5 dark:border-gray-700">
-                  <span className="font-bold text-gray-900 dark:text-white">Live API Key</span>
-                  <span className="font-mono text-[10px] text-gray-500">Prefix: {provisionedResult.apiKey.keyPrefix}</span>
+              <div className="p-3.5 bg-muted dark:bg-card rounded-xl border dark:border-border space-y-2">
+                <div className="flex justify-between items-center border-b pb-1.5 dark:border-border">
+                  <span className="font-bold text-foreground dark:text-foreground">Live API Key</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">Prefix: {provisionedResult.apiKey.keyPrefix}</span>
                 </div>
                 <div className="relative">
                   <input
                     type="text"
                     readOnly
                     value={provisionedResult.apiKey.token}
-                    className="w-full font-mono text-xs bg-gray-900 text-emerald-400 p-2.5 rounded-lg border border-gray-700 pr-20"
+                    className="w-full font-mono text-xs bg-card text-emerald-400 p-2.5 rounded-lg border border-border pr-20"
                   />
                   <Button
                     size="sm"
@@ -837,7 +812,7 @@ export default function ApiAccessRequestsPage() {
                     {copiedKey ? 'Copied!' : 'Copy Key'}
                   </Button>
                 </div>
-                <div className="text-[11px] text-gray-500 flex flex-wrap gap-1 pt-1">
+                <div className="text-[11px] text-muted-foreground flex flex-wrap gap-1 pt-1">
                   <span>Scopes:</span>
                   {(provisionedResult.apiKey.scopes || []).map((s: string) => (
                     <Badge key={s} variant="outline" className="text-[10px] font-mono py-0">{s}</Badge>
@@ -849,7 +824,7 @@ export default function ApiAccessRequestsPage() {
 
           <DialogFooter>
             <Button
-              className="bg-[#013358] hover:bg-[#01254a] text-white"
+              className="bg-primary hover:bg-[#01254a] text-primary-foreground"
               onClick={() => setProvisionedResult(null)}
             >
               Done
@@ -860,11 +835,11 @@ export default function ApiAccessRequestsPage() {
 
       {/* ── Direct Admin Account Creation Modal ───────────────────────────────── */}
       <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
-        <DialogContent className="max-w-lg dark:bg-gray-800">
+        <DialogContent className="max-w-lg dark:bg-card">
           <form onSubmit={handleCreateDirectAccount} className="space-y-4">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <BuildingOffice2Icon className="h-6 w-6 text-[#013358] dark:text-blue-400" />
+                <BuildingOffice2Icon className="h-6 w-6 text-primary dark:text-primary" />
                 Directly Create Partner Access Account
               </DialogTitle>
               <DialogDescription>
@@ -873,7 +848,7 @@ export default function ApiAccessRequestsPage() {
             </DialogHeader>
 
             {createError && (
-              <div className="p-3 rounded-lg bg-red-50 text-xs text-red-700">
+              <div className="p-3 rounded-lg bg-status-danger-soft text-xs text-status-danger">
                 {createError}
               </div>
             )}
@@ -951,12 +926,12 @@ export default function ApiAccessRequestsPage() {
                         onClick={() => toggleCreateScope(sc.id)}
                         className={`p-2 rounded-lg border cursor-pointer flex items-center gap-2 select-none ${
                           checked
-                            ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700'
-                            : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600'
+                            ? 'bg-accent dark:bg-blue-950/40 border-blue-300 dark:border-blue-700'
+                            : 'bg-card dark:bg-card border-border dark:border-border'
                         }`}
                       >
                         <input type="checkbox" checked={checked} onChange={() => {}} />
-                        <span className="font-semibold text-gray-900 dark:text-white">{sc.label}</span>
+                        <span className="font-semibold text-foreground dark:text-foreground">{sc.label}</span>
                       </div>
                     );
                   })}
@@ -1001,7 +976,7 @@ export default function ApiAccessRequestsPage() {
                   checked={createForm.sendEmail}
                   onChange={(e) => setCreateForm({ ...createForm, sendEmail: e.target.checked })}
                 />
-                <label htmlFor="sendMail" className="text-xs cursor-pointer font-medium text-[#013358] dark:text-blue-400">
+                <label htmlFor="sendMail" className="text-xs cursor-pointer font-medium text-primary dark:text-primary">
                   Send welcome email with credentials & API key automatically
                 </label>
               </div>
@@ -1011,7 +986,7 @@ export default function ApiAccessRequestsPage() {
               <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)} disabled={creatingAccount}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-[#013358] hover:bg-[#01254a] text-white" disabled={creatingAccount}>
+              <Button type="submit" className="bg-primary hover:bg-[#01254a] text-primary-foreground" disabled={creatingAccount}>
                 {creatingAccount ? 'Creating Account...' : 'Provision Access Account'}
               </Button>
             </DialogFooter>

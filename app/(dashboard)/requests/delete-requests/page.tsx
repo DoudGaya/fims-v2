@@ -11,7 +11,7 @@ import { formatPollingUnit } from '@/lib/textUtils';
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -137,10 +137,10 @@ interface HouseholdDeleteRequest {
 
 function statusBadge(status: string) {
   if (status === 'PENDING')
-    return <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50">Pending</Badge>;
+    return <Badge variant="outline" className="text-status-warning border-amber-300 bg-status-warning-soft">Pending</Badge>;
   if (status === 'APPROVED')
-    return <Badge variant="outline" className="text-green-600 border-green-300 bg-green-50">Approved</Badge>;
-  return <Badge variant="outline" className="text-red-600 border-red-300 bg-red-50">Rejected</Badge>;
+    return <Badge variant="outline" className="text-status-success border-green-300 bg-status-success-soft">Approved</Badge>;
+  return <Badge variant="outline" className="text-status-danger border-red-300 bg-status-danger-soft">Rejected</Badge>;
 }
 
 export default function DeleteRequestsPage() {
@@ -301,9 +301,9 @@ export default function DeleteRequestsPage() {
   return (
     <div className="w-full mx-auto px-1 space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Deletion Requests</h1>
+          <h1 className="text-2xl font-bold text-foreground">Deletion Requests</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Review and approve or reject deletion requests across the system.
           </p>
@@ -320,7 +320,7 @@ export default function DeleteRequestsPage() {
           <Button
             variant={entityType === 'farms' ? 'default' : 'outline'}
             size="sm"
-            className={entityType === 'farms' ? 'bg-[#013358] hover:bg-[#02426F] text-white' : 'text-gray-700'}
+            className={entityType === 'farms' ? 'bg-primary hover:bg-primary text-primary-foreground' : 'text-muted-foreground'}
             onClick={() => setEntityType('farms')}
           >
             <Sprout className="mr-1.5 size-4" /> Farm Deletion Requests
@@ -328,7 +328,7 @@ export default function DeleteRequestsPage() {
           <Button
             variant={entityType === 'households' ? 'default' : 'outline'}
             size="sm"
-            className={entityType === 'households' ? 'bg-[#013358] hover:bg-[#02426F] text-white' : 'text-gray-700'}
+            className={entityType === 'households' ? 'bg-primary hover:bg-primary text-primary-foreground' : 'text-muted-foreground'}
             onClick={() => setEntityType('households')}
           >
             <Home className="mr-1.5 size-4" /> Household Deletion Requests
@@ -348,8 +348,8 @@ export default function DeleteRequestsPage() {
 
       {/* Batch action toolbar — visible when items selected */}
       {selectedIds.size > 0 && canManage && (
-        <div className="flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-          <span className="text-sm font-medium text-blue-800">
+        <div className="flex items-center gap-3 p-3 bg-accent border border-blue-200 rounded-lg">
+          <span className="text-sm font-medium text-primary">
             {selectedIds.size} selected
           </span>
           <Button
@@ -386,8 +386,8 @@ export default function DeleteRequestsPage() {
               </div>
             ) : farmRequests.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
-                <Trash2 className="h-10 w-10 mb-3 text-gray-300" />
-                <p className="font-medium text-gray-700">No requests found</p>
+                <Trash2 className="h-10 w-10 mb-3 text-muted-foreground" />
+                <p className="font-medium text-muted-foreground">No requests found</p>
                 <p className="text-sm mt-1">No farm delete requests match this filter.</p>
               </div>
             ) : (
@@ -428,13 +428,13 @@ export default function DeleteRequestsPage() {
                         </TableCell>
                       )}
                       <TableCell>
-                        <p className="font-medium text-gray-900">{req.farmerName}</p>
+                        <p className="font-medium text-foreground">{req.farmerName}</p>
                         <p className="text-xs text-muted-foreground font-mono">
                           ID: {req.farmId ? req.farmId.slice(0, 8) + '…' : 'Deleted'}
                         </p>
                       </TableCell>
                       <TableCell>
-                        <p className="text-sm text-gray-800">
+                        <p className="text-sm text-foreground">
                           {[req.farmSnapshot.farmWard, req.farmSnapshot.farmLocalGovernment].filter(Boolean).join(', ')}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -451,7 +451,7 @@ export default function DeleteRequestsPage() {
                         )}
                       </TableCell>
                       <TableCell className="max-w-xs">
-                        <p className="text-sm text-gray-700 truncate" title={req.reason}>
+                        <p className="text-sm text-muted-foreground truncate" title={req.reason}>
                           {req.reason}
                         </p>
                         {req.adminNotes && (
@@ -461,7 +461,7 @@ export default function DeleteRequestsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <p className="text-sm text-gray-800">
+                        <p className="text-sm text-foreground">
                           {req.requestedBy ? `${req.requestedBy.firstName} ${req.requestedBy.lastName}` : '—'}
                         </p>
                         <p className="text-xs text-muted-foreground">{req.requestedBy?.email}</p>
@@ -476,7 +476,7 @@ export default function DeleteRequestsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                              className="h-8 px-2 text-primary hover:text-primary hover:bg-accent"
                               onClick={() => setPolygonView(req)}
                               title="View Farm Boundary"
                             >
@@ -488,7 +488,7 @@ export default function DeleteRequestsPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                className="h-8 px-2 text-status-success hover:text-status-success hover:bg-status-success-soft"
                                 onClick={() => {
                                   setActionTarget({ id: req.id, title: `Farm of ${req.farmerName}`, action: 'approve' });
                                   setActionNotes('');
@@ -500,7 +500,7 @@ export default function DeleteRequestsPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                className="h-8 px-2 text-status-danger hover:text-status-danger hover:bg-status-danger-soft"
                                 onClick={() => {
                                   setActionTarget({ id: req.id, title: `Farm of ${req.farmerName}`, action: 'reject' });
                                   setActionNotes('');
@@ -532,8 +532,8 @@ export default function DeleteRequestsPage() {
               </div>
             ) : householdRequests.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
-                <Trash2 className="h-10 w-10 mb-3 text-gray-300" />
-                <p className="font-medium text-gray-700">No requests found</p>
+                <Trash2 className="h-10 w-10 mb-3 text-muted-foreground" />
+                <p className="font-medium text-muted-foreground">No requests found</p>
                 <p className="text-sm mt-1">No household delete requests match this filter.</p>
               </div>
             ) : (
@@ -574,13 +574,13 @@ export default function DeleteRequestsPage() {
                         </TableCell>
                       )}
                       <TableCell>
-                        <p className="font-medium text-gray-900">{req.headFullName}</p>
+                        <p className="font-medium text-foreground">{req.headFullName}</p>
                         <p className="text-xs text-muted-foreground font-mono">
                           {req.houseNumber} • {req.headPhone}
                         </p>
                       </TableCell>
                       <TableCell>
-                        <p className="text-sm text-gray-800">
+                        <p className="text-sm text-foreground">
                           {[req.householdSnapshot.ward, req.householdSnapshot.lga].filter(Boolean).join(', ')}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -592,13 +592,13 @@ export default function DeleteRequestsPage() {
                           {req.householdSnapshot.totalHouseholdMembers || 1} Members
                         </Badge>
                         {req.householdSnapshot.hasPUE && (
-                          <Badge variant="secondary" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200 ml-1.5">
+                          <Badge variant="secondary" className="text-[10px] bg-accent text-primary border-blue-200 ml-1.5">
                             PUE: {req.householdSnapshot.pueType || 'Active'}
                           </Badge>
                         )}
                       </TableCell>
                       <TableCell className="max-w-xs">
-                        <p className="text-sm text-gray-700 truncate" title={req.reason}>
+                        <p className="text-sm text-muted-foreground truncate" title={req.reason}>
                           {req.reason}
                         </p>
                         {req.adminNotes && (
@@ -608,7 +608,7 @@ export default function DeleteRequestsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <p className="text-sm text-gray-800">
+                        <p className="text-sm text-foreground">
                           {req.requestedBy ? `${req.requestedBy.firstName} ${req.requestedBy.lastName}` : '—'}
                         </p>
                         <p className="text-xs text-muted-foreground">{req.requestedBy?.email}</p>
@@ -622,7 +622,7 @@ export default function DeleteRequestsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 px-2 text-[#013358] hover:text-[#02426F] hover:bg-[#F3F8FC]"
+                            className="h-8 px-2 text-primary hover:text-primary hover:bg-muted"
                             onClick={() => setHouseholdView(req)}
                             title="View Household Details"
                           >
@@ -633,7 +633,7 @@ export default function DeleteRequestsPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                className="h-8 px-2 text-status-success hover:text-status-success hover:bg-status-success-soft"
                                 onClick={() => {
                                   setActionTarget({ id: req.id, title: `Household ${req.houseNumber} (${req.headFullName})`, action: 'approve' });
                                   setActionNotes('');
@@ -645,7 +645,7 @@ export default function DeleteRequestsPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                className="h-8 px-2 text-status-danger hover:text-status-danger hover:bg-status-danger-soft"
                                 onClick={() => {
                                   setActionTarget({ id: req.id, title: `Household ${req.houseNumber} (${req.headFullName})`, action: 'reject' });
                                   setActionNotes('');
@@ -802,11 +802,11 @@ export default function DeleteRequestsPage() {
             <div className="grid grid-cols-2 gap-3 text-sm mt-2">
               <div>
                 <span className="text-muted-foreground text-xs uppercase tracking-wide">Reason for deletion</span>
-                <p className="mt-1 text-gray-800">{polygonView.reason}</p>
+                <p className="mt-1 text-foreground">{polygonView.reason}</p>
               </div>
               <div>
                 <span className="text-muted-foreground text-xs uppercase tracking-wide">Requested by</span>
-                <p className="mt-1 text-gray-800">
+                <p className="mt-1 text-foreground">
                   {polygonView.requestedBy
                     ? `${polygonView.requestedBy.firstName} ${polygonView.requestedBy.lastName}`
                     : '—'}
@@ -859,26 +859,26 @@ export default function DeleteRequestsPage() {
           {householdView && (
             <div className="space-y-4 text-sm">
               {/* Snapshot Identity */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-900 border rounded-lg space-y-1.5">
+              <div className="p-3 bg-muted dark:bg-card border rounded-lg space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-900 dark:text-gray-100 text-base">
+                  <span className="font-semibold text-foreground dark:text-gray-100 text-base">
                     {householdView.headFullName}
                   </span>
                   <Badge variant="outline">{householdView.status}</Badge>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground pt-1">
                   <div>
-                    <span className="font-medium text-gray-700">Phone:</span> {householdView.headPhone}
+                    <span className="font-medium text-muted-foreground">Phone:</span> {householdView.headPhone}
                     {householdView.householdSnapshot.headPhoneVerified ? ' (Validated)' : ' (Not Validated)'}
                   </div>
                   <div>
-                    <span className="font-medium text-gray-700">NIN:</span> {householdView.householdSnapshot.headNin || 'N/A'}
+                    <span className="font-medium text-muted-foreground">NIN:</span> {householdView.householdSnapshot.headNin || 'N/A'}
                   </div>
                   <div>
-                    <span className="font-medium text-gray-700">Gender:</span> {householdView.householdSnapshot.headGender || 'N/A'}
+                    <span className="font-medium text-muted-foreground">Gender:</span> {householdView.householdSnapshot.headGender || 'N/A'}
                   </div>
                   <div>
-                    <span className="font-medium text-gray-700">Intervention:</span> {householdView.householdSnapshot.interventionStatus || 'Captured'}
+                    <span className="font-medium text-muted-foreground">Intervention:</span> {householdView.householdSnapshot.interventionStatus || 'Captured'}
                   </div>
                 </div>
               </div>
@@ -886,11 +886,11 @@ export default function DeleteRequestsPage() {
               {/* Location & Polling Unit */}
               <div className="p-3 border rounded-lg space-y-1">
                 <span className="text-xs uppercase font-semibold text-muted-foreground">Location & Boundary</span>
-                <p className="text-gray-800">
+                <p className="text-foreground">
                   {householdView.householdSnapshot.ward}, {householdView.householdSnapshot.lga}, {householdView.householdSnapshot.state}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Polling Unit: <strong className="text-gray-700">{formatPollingUnit(householdView.householdSnapshot.pollingUnit)}</strong>
+                  Polling Unit: <strong className="text-muted-foreground">{formatPollingUnit(householdView.householdSnapshot.pollingUnit)}</strong>
                 </p>
                 {householdView.householdSnapshot.address && (
                   <p className="text-xs text-muted-foreground">
@@ -903,7 +903,7 @@ export default function DeleteRequestsPage() {
                   </p>
                 )}
                 {householdView.householdSnapshot.latitude && householdView.householdSnapshot.longitude && (
-                  <p className="text-xs font-mono text-blue-600">
+                  <p className="text-xs font-mono text-primary">
                     GPS: {householdView.householdSnapshot.latitude.toFixed(6)}, {householdView.householdSnapshot.longitude.toFixed(6)}
                   </p>
                 )}
@@ -913,7 +913,7 @@ export default function DeleteRequestsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 border rounded-lg space-y-1">
                   <span className="text-xs uppercase font-semibold text-muted-foreground">Family Breakdown</span>
-                  <p className="text-lg font-bold text-gray-900">
+                  <p className="text-lg font-bold text-foreground">
                     {householdView.householdSnapshot.totalHouseholdMembers || 1} Residents
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -922,7 +922,7 @@ export default function DeleteRequestsPage() {
                 </div>
                 <div className="p-3 border rounded-lg space-y-1">
                   <span className="text-xs uppercase font-semibold text-muted-foreground">Energy & Connectivity</span>
-                  <p className="text-sm font-semibold text-gray-900">
+                  <p className="text-sm font-semibold text-foreground">
                     {householdView.householdSnapshot.hasPUE ? `PUE Active (${householdView.householdSnapshot.pueType})` : 'Standard Household'}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -958,21 +958,21 @@ export default function DeleteRequestsPage() {
               )}
 
               {/* Deletion Reason & Audit */}
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg space-y-1">
-                <span className="text-xs uppercase font-semibold text-amber-800 dark:text-amber-300">Reason for Request</span>
-                <p className="text-sm text-amber-900 dark:text-amber-200 font-medium">
+              <div className="p-3 bg-status-warning-soft dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg space-y-1">
+                <span className="text-xs uppercase font-semibold text-status-warning dark:text-amber-300">Reason for Request</span>
+                <p className="text-sm text-status-warning dark:text-amber-200 font-medium">
                   {householdView.reason}
                 </p>
-                <div className="flex justify-between items-center text-xs text-amber-700 dark:text-amber-400 pt-1 border-t border-amber-200/60">
+                <div className="flex justify-between items-center text-xs text-status-warning dark:text-amber-400 pt-1 border-t border-amber-200/60">
                   <span>Requested by: {householdView.requestedBy ? `${householdView.requestedBy.firstName} ${householdView.requestedBy.lastName} (${householdView.requestedBy.email})` : '—'}</span>
                   <span>{format(new Date(householdView.createdAt), 'dd MMM yyyy, HH:mm')}</span>
                 </div>
               </div>
 
               {householdView.adminNotes && (
-                <div className="p-3 bg-gray-50 border rounded-lg text-xs space-y-1">
-                  <span className="font-semibold text-gray-700">Administrator Review Notes:</span>
-                  <p className="text-gray-800">{householdView.adminNotes}</p>
+                <div className="p-3 bg-muted border rounded-lg text-xs space-y-1">
+                  <span className="font-semibold text-muted-foreground">Administrator Review Notes:</span>
+                  <p className="text-foreground">{householdView.adminNotes}</p>
                   {householdView.reviewedBy && (
                     <p className="text-muted-foreground mt-0.5">
                       Reviewed by: {householdView.reviewedBy.firstName} {householdView.reviewedBy.lastName}

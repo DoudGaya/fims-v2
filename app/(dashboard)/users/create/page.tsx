@@ -1,5 +1,6 @@
 'use client';
 
+import { FormSectionNav } from '@/components/workspace/patterns';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -24,9 +25,9 @@ type AccountType = 'admin' | 'enrollment_agent' | 'correction_agent' | 'survey_a
 
 const ACCOUNT_TYPE_CONFIG: { type: AccountType; label: string; desc: string; color: string }[] = [
   { type: 'admin',            label: 'Admin / Web User',   desc: 'Dashboard access, manage users & settings',       color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' },
-  { type: 'enrollment_agent', label: 'Enrollment Agent',   desc: 'Enroll farmers in the field via mobile app',       color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' },
-  { type: 'correction_agent', label: 'Correction Agent',   desc: 'Update and verify farmer records',                 color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' },
-  { type: 'survey_agent',     label: 'Survey Agent',       desc: 'Conduct field surveys and data collection',        color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
+  { type: 'enrollment_agent', label: 'Enrollment Agent',   desc: 'Enroll farmers in the field via mobile app',       color: 'bg-accent text-primary dark:bg-blue-900/30 dark:text-primary' },
+  { type: 'correction_agent', label: 'Correction Agent',   desc: 'Update and verify farmer records',                 color: 'bg-status-warning-soft text-status-warning dark:bg-amber-900/30 dark:text-amber-300' },
+  { type: 'survey_agent',     label: 'Survey Agent',       desc: 'Conduct field surveys and data collection',        color: 'bg-status-success-soft text-status-success dark:bg-green-900/30 dark:text-green-300' },
 ];
 
 export default function CreateUserPage() {
@@ -125,14 +126,16 @@ export default function CreateUserPage() {
       </div>
 
       {error && (
-        <div className="mb-6 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 p-4 rounded-r-md">
-          <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+        <div className="mb-6 bg-status-danger-soft dark:bg-red-900/20 border-l-4 border-red-400 p-4 rounded-r-md">
+          <p className="text-sm text-status-danger dark:text-red-400">{error}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+<FormSectionNav sections={[{"id":"section-account-type","label":"Account Type"},{"id":"section-personal-details","label":"Personal Details"},{"id":"section-role-settings","label":"Role & Settings"}]}/>
+
         {/* Card 1 — Account Type */}
-        <Card>
+        <Card id="section-account-type">
           <CardHeader>
             <CardTitle>Account Type</CardTitle>
             <CardDescription>Choose the type of account to create.</CardDescription>
@@ -145,8 +148,8 @@ export default function CreateUserPage() {
                   onClick={() => setFormData(prev => ({ ...prev, accountType: type }))}
                   className={`cursor-pointer rounded-lg border p-4 transition-all ${
                     formData.accountType === type
-                      ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950 border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                      ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950 border-blue-300 dark:border-blue-700 bg-accent dark:bg-accent'
+                      : 'border-border dark:border-border hover:bg-muted dark:hover:bg-gray-800/50'
                   }`}
                 >
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}`}>
@@ -160,7 +163,7 @@ export default function CreateUserPage() {
         </Card>
 
         {/* Card 2 — Personal Details */}
-        <Card>
+        <Card id="section-personal-details">
           <CardHeader>
             <CardTitle>Personal Details</CardTitle>
             <CardDescription>Basic account information.</CardDescription>
@@ -246,7 +249,7 @@ export default function CreateUserPage() {
         </Card>
 
         {/* Card 3 — Role & Settings */}
-        <Card>
+        <Card id="section-role-settings">
           <CardHeader>
             <CardTitle>Role &amp; Settings</CardTitle>
           </CardHeader>

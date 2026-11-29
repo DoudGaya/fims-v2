@@ -1,9 +1,10 @@
 'use client';
 
+import { FormSectionNav, PageHeader } from '@/components/workspace/patterns';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -148,27 +149,19 @@ function CreateFarmForm() {
 
   return (
     <div className="max-w-3xl mx-auto py-6 space-y-6">
-      <div>
-        <Link href="/farms" className="flex items-center text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeftIcon className="h-4 w-4 mr-1" />
-          Back to Farms
-        </Link>
-      </div>
-
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Register New Farm</h1>
-        <p className="text-sm text-muted-foreground mt-1">Add farm details for a registered farmer.</p>
-      </div>
+      <PageHeader title="Register farm" description="Link a farm to a registered farmer. Required fields are marked *." back={{href: '/farms', label: 'Farms'}}/>
 
       {error && (
-        <div className="p-4 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 text-sm">
+        <div className="p-4 rounded-md bg-status-danger-soft dark:bg-red-900/20 border border-red-200 dark:border-red-500/30 text-status-danger dark:text-red-400 text-sm">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+<FormSectionNav sections={[{"id":"section-farmer","label":"Farmer"},{"id":"section-crop-farm-details","label":"Crop & Farm Details"},{"id":"section-farm-location","label":"Farm Location"},{"id":"section-soil-information","label":"Soil Information"},{"id":"section-harvest-yield","label":"Harvest & Yield"},{"id":"section-gps-boundary","label":"GPS Boundary"}]}/>
+
         {/* Farmer */}
-        <Card>
+        <Card id="section-farmer">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Farmer</CardTitle>
           </CardHeader>
@@ -192,7 +185,7 @@ function CreateFarmForm() {
         </Card>
 
         {/* Crop & Farm Details */}
-        <Card>
+        <Card id="section-crop-farm-details">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Crop & Farm Details</CardTitle>
           </CardHeader>
@@ -261,7 +254,7 @@ function CreateFarmForm() {
         </Card>
 
         {/* Location */}
-        <Card>
+        <Card id="section-farm-location">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Farm Location</CardTitle>
           </CardHeader>
@@ -298,7 +291,7 @@ function CreateFarmForm() {
         </Card>
 
         {/* Soil */}
-        <Card>
+        <Card id="section-soil-information">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Soil Information <span className="text-xs font-normal text-muted-foreground">(optional)</span></CardTitle>
           </CardHeader>
@@ -349,7 +342,7 @@ function CreateFarmForm() {
         </Card>
 
         {/* Harvest & Yield */}
-        <Card>
+        <Card id="section-harvest-yield">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Harvest &amp; Yield <span className="text-xs font-normal text-muted-foreground">(optional)</span></CardTitle>
           </CardHeader>
@@ -379,7 +372,7 @@ function CreateFarmForm() {
         </Card>
 
         {/* GPS Boundary */}
-        <Card>
+        <Card id="section-gps-boundary">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">GPS Boundary <span className="text-xs font-normal text-muted-foreground">(optional)</span></CardTitle>
           </CardHeader>

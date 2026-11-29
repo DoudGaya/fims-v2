@@ -1,3 +1,5 @@
+import { publicMetadata } from '@/lib/seo';
+export const metadata = publicMetadata('/privacy');
 import React from 'react';
 import { ShieldCheck, Lock, MapPin, User, FileText, Mail } from 'lucide-react';
 
@@ -42,7 +44,7 @@ export default function PrivacyPolicyPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-blue-50 dark:bg-gray-700/50 p-5 rounded-xl">
                 <div className="flex items-center gap-3 mb-3">
-                  <User className="w-6 h-6 text-ccsa-blue dark:text-blue-400" />
+                  <User className="w-6 h-6 text-ccsa-blue dark:text-primary" />
                   <h3 className="font-semibold text-lg">Personal Identity Data</h3>
                 </div>
                 <ul className="list-disc list-inside text-sm space-y-2 text-gray-700 dark:text-gray-300">
@@ -55,7 +57,7 @@ export default function PrivacyPolicyPage() {
 
               <div className="bg-blue-50 dark:bg-gray-700/50 p-5 rounded-xl">
                 <div className="flex items-center gap-3 mb-3">
-                  <FileText className="w-6 h-6 text-ccsa-blue dark:text-blue-400" />
+                  <FileText className="w-6 h-6 text-ccsa-blue dark:text-primary" />
                   <h3 className="font-semibold text-lg">Financial Information</h3>
                 </div>
                 <ul className="list-disc list-inside text-sm space-y-2 text-gray-700 dark:text-gray-300">
@@ -66,7 +68,7 @@ export default function PrivacyPolicyPage() {
 
               <div className="bg-blue-50 dark:bg-gray-700/50 p-5 rounded-xl">
                 <div className="flex items-center gap-3 mb-3">
-                  <MapPin className="w-6 h-6 text-ccsa-blue dark:text-blue-400" />
+                  <MapPin className="w-6 h-6 text-ccsa-blue dark:text-primary" />
                   <h3 className="font-semibold text-lg">Location Data</h3>
                 </div>
                 <ul className="list-disc list-inside text-sm space-y-2 text-gray-700 dark:text-gray-300">
@@ -79,7 +81,7 @@ export default function PrivacyPolicyPage() {
 
               <div className="bg-blue-50 dark:bg-gray-700/50 p-5 rounded-xl">
                 <div className="flex items-center gap-3 mb-3">
-                  <ShieldCheck className="w-6 h-6 text-ccsa-blue dark:text-blue-400" />
+                  <ShieldCheck className="w-6 h-6 text-ccsa-blue dark:text-primary" />
                   <h3 className="font-semibold text-lg">Media & Documents</h3>
                 </div>
                 <ul className="list-disc list-inside text-sm space-y-2 text-gray-700 dark:text-gray-300">
@@ -136,7 +138,7 @@ export default function PrivacyPolicyPage() {
             <p className="leading-relaxed mb-4">
               If you have any questions or concerns regarding this Privacy Policy, please contact our administrative team:
             </p>
-            <div className="flex items-center gap-3 text-ccsa-blue dark:text-blue-400 font-medium">
+            <div className="flex items-center gap-3 text-ccsa-blue dark:text-primary font-medium">
               <Mail className="w-5 h-5" />
               <a href="mailto:abdulrahman.dauda@cosmopolitan.edu.ng" className="hover:underline">
                 abdulrahman.dauda@cosmopolitan.edu.ng

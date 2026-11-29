@@ -1,14 +1,15 @@
-"use client"
+"use client";
 
-import { ChevronRight, type LucideIcon } from "lucide-react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSidebar } from "@/components/ui/sidebar";
 
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+} from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -18,34 +19,42 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 export function NavMain({
   items,
+  label = "Platform",
 }: {
+  label?: string;
   items: {
-    title: string
-    url: string
-    icon?: LucideIcon
-    isActive?: boolean
+    title: string;
+    url: string;
+    icon?: LucideIcon;
+    isActive?: boolean;
     items?: {
-      title: string
-      url: string
-    }[]
-  }[]
+      title: string;
+      url: string;
+    }[];
+  }[];
 }) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           // Check if the item is active or if any of its sub-items are active
           // For single links, simple exact match or startsWith if needed (usually exact for dashboard tabs)
           const isLinkActive =
-            pathname === item.url || (item.url !== '/dashboard' && pathname.startsWith(`${item.url}/`));
-          const hasActiveChild = item.items?.some((subItem) => pathname === subItem.url || pathname.startsWith(`${subItem.url}/`));
+            pathname === item.url ||
+            (item.url !== "/dashboard" && pathname.startsWith(`${item.url}/`));
+          const hasActiveChild = item.items?.some(
+            (subItem) =>
+              pathname === subItem.url ||
+              pathname.startsWith(`${subItem.url}/`),
+          );
 
           if (!item.items || item.items.length === 0) {
             return (
@@ -54,22 +63,26 @@ export function NavMain({
                   asChild
                   tooltip={item.title}
                   isActive={isLinkActive}
-                  className={isLinkActive ? "bg-[#013358] text-white py-1 hover:bg-[#02426F] hover:text-white" : ""}
+                  className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 >
-                  <Link href={item.url}>
+                  <Link
+                    href={item.url}
+                    onClick={() => setOpenMobile(false)}
+                    aria-current={isLinkActive ? "page" : undefined}
+                  >
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-            )
+            );
           }
 
           return (
             <Collapsible
-              key={item.title}
+              key={`${item.title}-${Boolean(hasActiveChild)}`}
               asChild
-              defaultOpen={item.isActive}
+              defaultOpen={item.isActive || hasActiveChild}
               className="group/collapsible"
             >
               <SidebarMenuItem>
@@ -77,7 +90,7 @@ export function NavMain({
                   <SidebarMenuButton
                     tooltip={item.title}
                     isActive={hasActiveChild}
-                    className={hasActiveChild ? "bg-[#013358] text-white shadow-sm hover:bg-[#02426F] hover:text-white" : ""}
+                    className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   >
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
@@ -90,9 +103,15 @@ export function NavMain({
                       <SidebarMenuSubItem key={subItem.title}>
                         <SidebarMenuSubButton
                           asChild
-                          isActive={pathname === subItem.url || pathname.startsWith(`${subItem.url}/`)}
+                          isActive={
+                            pathname === subItem.url ||
+                            pathname.startsWith(`${subItem.url}/`)
+                          }
                         >
-                          <Link href={subItem.url}>
+                          <Link
+                            href={subItem.url}
+                            onClick={() => setOpenMobile(false)}
+                          >
                             <span>{subItem.title}</span>
                           </Link>
                         </SidebarMenuSubButton>
@@ -102,9 +121,9 @@ export function NavMain({
                 </CollapsibleContent>
               </SidebarMenuItem>
             </Collapsible>
-          )
+          );
         })}
       </SidebarMenu>
     </SidebarGroup>
-  )
+  );
 }

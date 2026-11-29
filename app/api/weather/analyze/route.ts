@@ -1,46 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
+import { canReadGIS } from '@/lib/gis/query';
+import { analysisInput, InvalidAnalysisInput } from '@/lib/gis/analysis-input';
 
 const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
 const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';
+interface ForecastReading { dt_txt: string; main: {temp: number}; weather: {description: string}[]; pop: number; rain?: {'3h'?: number}; }
 
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (!canReadGIS(session.user.permissions || [], 'farms')) return NextResponse.json({ error: 'Insufficient GIS permissions' }, { status: 403 });
+
+    const { lat: centerLat, lon: centerLon, type } = analysisInput(await req.json());
 
     if (!OPENWEATHER_API_KEY) {
       return NextResponse.json({ 
         error: 'OpenWeather API key not configured',
         message: 'Please set OPENWEATHER_API_KEY in environment variables'
-      }, { status: 500 });
+      }, { status: 503 });
     }
 
-    const { polygon, type, dateRange } = await req.json();
-
-    if (!polygon || !type) {
-      return NextResponse.json({ 
-        error: 'Missing required parameters: polygon and type are required.' 
-      }, { status: 400 });
-    }
-
-    // Calculate center point of polygon for weather query
-    const coords = polygon[0] || polygon;
-    let centerLat = 0;
-    let centerLon = 0;
-    
-    coords.forEach(([lon, lat]: [number, number]) => {
-      centerLon += lon;
-      centerLat += lat;
-    });
-    
-    centerLat /= coords.length;
-    centerLon /= coords.length;
-
-    let result: any = {};
+    let result: Record<string, unknown> = {};
 
     switch (type) {
       case 'WEATHER':
@@ -78,7 +63,7 @@ export async function POST(req: NextRequest) {
               rain_3h: currentData.rain?.['3h'] || 0,
               visibility: currentData.visibility
             },
-            forecast: forecastData?.list?.slice(0, 8).map((item: any) => ({
+            forecast: forecastData?.list?.slice(0, 40).map((item: ForecastReading) => ({
               time: item.dt_txt,
               temp: item.main.temp,
               description: item.weather[0].description,
@@ -140,13 +125,13 @@ export async function POST(req: NextRequest) {
         }, { status: 400 });
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
+    if (error instanceof InvalidAnalysisInput || error instanceof SyntaxError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.error('Error in OpenWeather analysis:', error);
     return NextResponse.json({ 
       error: 'An error occurred during weather analysis',
-      details: error.message 
     }, { status: 500 });
   }
 }

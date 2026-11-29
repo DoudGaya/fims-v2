@@ -22,6 +22,7 @@ export async function GET(request: Request) {
 
             // 2. Total Area (sum of farmSize)
             prisma.farm.aggregate({
+                where: { farmSize: { gt: 0 } },
                 _sum: {
                     farmSize: true
                 },

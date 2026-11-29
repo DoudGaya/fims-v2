@@ -1,7 +1,7 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { useState, useEffect, createContext, useContext, ReactNode, useCallback, useMemo } from 'react';
+import { createContext, useContext, ReactNode, useCallback, useMemo } from 'react';
 import { ROLE_PERMISSIONS } from '@/lib/rolePermissions';
 
 export { ROLE_PERMISSIONS };
@@ -28,45 +28,37 @@ interface PermissionProviderProps {
   children: ReactNode;
 }
 
+type SessionRole = string | {name?: string | null};
+
 export function PermissionProvider({ children }: PermissionProviderProps) {
   const { data: session, status } = useSession();
-  const [permissions, setPermissions] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const getRoleDefaults = (name?: string | null): string[] => {
-    if (!name) return [];
-    if (ROLE_PERMISSIONS[name]) return ROLE_PERMISSIONS[name];
-    const normalized = name.toLowerCase().trim().replace(/[-\s]+/g, '_');
-    return ROLE_PERMISSIONS[normalized] || [];
-  };
-
-  useEffect(() => {
-    if (status === 'loading') {
-      setLoading(true);
-      return;
-    }
-
+  // Resolve from the same session render. An effect leaves one authenticated
+  // render with empty permissions, causing page guards to redirect valid users.
+  const permissions = useMemo<string[]>(() => {
+    const getRoleDefaults = (name?: string | null): string[] => {
+      if (!name) return [];
+      if (ROLE_PERMISSIONS[name]) return ROLE_PERMISSIONS[name];
+      const normalized = name.toLowerCase().trim().replace(/[-\s]+/g, '_');
+      return ROLE_PERMISSIONS[normalized] || [];
+    };
     if (session?.user) {
       // Use permissions directly from session (fetched from database)
-      const sessionPermissions = (session.user as any).permissions || [];
+      const sessionPermissions = session.user.permissions || [];
 
       // Merge session permissions with role-based defaults so new permissions
       // added to ROLE_PERMISSIONS are available even before the token refreshes
-      const userRole = (session.user as any).role;
-      const userRoles = (session.user as any).roles || [];
+      const userRole = session.user.role;
+      const userRoles = (session.user as typeof session.user & {roles?: SessionRole[]}).roles || [];
       const roleDefaults = getRoleDefaults(userRole);
       const rolesDefaults = Array.isArray(userRoles)
-        ? userRoles.flatMap((r: any) => getRoleDefaults(typeof r === 'string' ? r : r?.name))
+        ? userRoles.flatMap((r: SessionRole) => getRoleDefaults(typeof r === 'string' ? r : r?.name))
         : [];
 
       const merged = Array.from(new Set([...sessionPermissions, ...roleDefaults, ...rolesDefaults]));
-      setPermissions(merged);
-    } else {
-      setPermissions([]);
+      return merged;
     }
-
-    setLoading(false);
-  }, [session, status]);
+    return [];
+  }, [session]);
 
   const hasPermission = useCallback((permission: string) => {
     return permissions.includes(permission);
@@ -85,9 +77,9 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     hasPermission,
     hasAnyPermission,
     hasAllPermissions,
-    role: (session?.user as any)?.role || null,
-    loading: loading || status === 'loading',
-  }), [permissions, hasPermission, hasAnyPermission, hasAllPermissions, session, loading, status]);
+    role: session?.user?.role || null,
+    loading: status === 'loading',
+  }), [permissions, hasPermission, hasAnyPermission, hasAllPermissions, session, status]);
 
   return (
     <PermissionContext.Provider value={value}>

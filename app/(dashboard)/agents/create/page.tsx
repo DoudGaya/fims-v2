@@ -1,10 +1,11 @@
 'use client';
 
+import { FormSectionNav, PageHeader } from '@/components/workspace/patterns';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeftIcon, CheckCircleIcon, XCircleIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+
+import { CheckCircleIcon, XCircleIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -240,20 +241,14 @@ export default function CreateAgentPage() {
 
   return (
     <div className="w-full px-6 py-8">
-      <div className="mb-6 flex items-center gap-4">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/agents">
-            <ArrowLeftIcon className="h-4 w-4 mr-2" />
-            Back to Agents
-          </Link>
-        </Button>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Register New Agent</h1>
-      </div>
+      <PageHeader title="Add agent" description="Create an agent account and record their profile and operational assignment." back={{href: "/agents", label: "Agents"}}/>
 
       <form onSubmit={handleSubmit}>
+<FormSectionNav sections={[{"id":"section-identity-personal-info","label":"Identity & Personal Info"},{"id":"section-compliance-financials","label":"Compliance & Financials"},{"id":"section-education-background","label":"Education & Background"},{"id":"section-location-assignment","label":"Location & Assignment"}]}/>
+
         <div className="space-y-8">
           {errorMsg && (
-            <div className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 p-4 rounded-md text-sm border border-red-200 dark:border-red-500/30">
+            <div className="bg-status-danger-soft dark:bg-red-900/20 text-status-danger dark:text-red-400 p-4 rounded-md text-sm border border-red-200 dark:border-red-500/30">
               {errorMsg}
             </div>
           )}
@@ -261,7 +256,7 @@ export default function CreateAgentPage() {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
             {/* Column 1: Personal & Identity */}
             <div className="space-y-6">
-              <Card>
+              <Card id="section-identity-personal-info">
                 <CardHeader>
                   <CardTitle>Identity &amp; Personal Info</CardTitle>
                   <CardDescription>Core biographical data and credentials.</CardDescription>
@@ -277,29 +272,29 @@ export default function CreateAgentPage() {
                       onChange={(e) => { const f = e.target.files?.[0]; if (f) handlePhotoSelect(f); }}
                     />
                     {photoPreview ? (
-                      <div className="flex items-center gap-4 p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-700/40">
+                      <div className="flex items-center gap-4 p-3 border border-border dark:border-border rounded-lg bg-muted dark:bg-gray-700/40">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={photoPreview} alt="Profile preview"
-                          className="h-20 w-20 rounded-md object-cover border border-gray-200 dark:border-gray-600 shrink-0" />
+                          className="h-20 w-20 rounded-md object-cover border border-border dark:border-border shrink-0" />
                         <div className="flex-1 min-w-0">
                           {photoUploading ? (
-                            <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
                               <span className="inline-block h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
                               Uploading…
                             </div>
                           ) : formData.photoUrl ? (
-                            <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400 font-medium">
+                            <div className="flex items-center gap-2 text-sm text-status-success dark:text-green-400 font-medium">
                               <CheckCircleIcon className="h-5 w-5" />
                               Photo ready
                             </div>
                           ) : (
-                            <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
+                            <div className="flex items-center gap-2 text-sm text-status-danger dark:text-red-400">
                               <XCircleIcon className="h-5 w-5" />
                               {photoError || 'Upload failed'}
                             </div>
                           )}
                           <Button type="button" variant="ghost" size="sm"
-                            className="mt-1 h-7 text-xs text-gray-500 dark:text-gray-400"
+                            className="mt-1 h-7 text-xs text-muted-foreground dark:text-muted-foreground"
                             onClick={() => {
                               setPhotoPreview('');
                               setPhotoError('');
@@ -320,17 +315,17 @@ export default function CreateAgentPage() {
                         className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed py-6 cursor-pointer transition-colors ${
                           isDragging
                             ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20'
-                            : 'border-gray-300 dark:border-gray-600 hover:border-indigo-400 hover:bg-gray-50 dark:hover:bg-gray-700/40'
+                            : 'border-border dark:border-border hover:border-indigo-400 hover:bg-muted dark:hover:bg-gray-700/40'
                         }`}
                       >
-                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                        <span className="text-sm text-muted-foreground dark:text-muted-foreground">
                           Drop photo or <span className="text-indigo-600 dark:text-indigo-400 underline">click to browse</span>
                         </span>
-                        <span className="text-xs text-gray-400 dark:text-gray-500">JPEG, PNG, WebP · max 5 MB</span>
+                        <span className="text-xs text-muted-foreground dark:text-muted-foreground">JPEG, PNG, WebP · max 5 MB</span>
                       </div>
                     )}
                     {photoError && !photoPreview && (
-                      <p className="text-xs text-red-600 dark:text-red-400">{photoError}</p>
+                      <p className="text-xs text-status-danger dark:text-red-400">{photoError}</p>
                     )}
                   </div>
 
@@ -433,7 +428,7 @@ export default function CreateAgentPage() {
 
             {/* Column 2: Compliance & Financial */}
             <div className="space-y-6">
-              <Card>
+              <Card id="section-compliance-financials">
                 <CardHeader>
                   <CardTitle>Compliance &amp; Financials</CardTitle>
                   <CardDescription>Banking and identification.</CardDescription>
@@ -486,7 +481,7 @@ export default function CreateAgentPage() {
                         {validatingNIN ? 'Verifying...' : 'Verify'}
                       </Button>
                     </div>
-                    {ninVerified && <p className="text-xs text-green-600">✓ Validated against national database</p>}
+                    {ninVerified && <p className="text-xs text-status-success">✓ Validated against national database</p>}
                   </div>
 
                   <div className="space-y-2">
@@ -495,7 +490,7 @@ export default function CreateAgentPage() {
                   </div>
 
                   <div className="pt-4 border-t">
-                    <h4 className="text-sm font-medium mb-3 text-gray-900 dark:text-gray-100">Bank Account Details</h4>
+                    <h4 className="text-sm font-medium mb-3 text-foreground dark:text-gray-100">Bank Account Details</h4>
                     <div className="space-y-3">
                       <div className="space-y-2">
                         <Label>Bank Name</Label>
@@ -514,7 +509,7 @@ export default function CreateAgentPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card id="section-education-background">
                 <CardHeader>
                   <CardTitle>Education &amp; Background</CardTitle>
                   <CardDescription>Academic background, work history and application details.</CardDescription>
@@ -581,14 +576,14 @@ export default function CreateAgentPage() {
 
             {/* Column 3: Location & Assignment */}
             <div className="space-y-6">
-              <Card>
+              <Card id="section-location-assignment">
                 <CardHeader>
                   <CardTitle>Location &amp; Assignment</CardTitle>
                   <CardDescription>Geographic deployment.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="bg-gray-50 dark:bg-gray-700/40 p-3 rounded-md space-y-3">
-                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Residential Location</h4>
+                  <div className="bg-muted dark:bg-gray-700/40 p-3 rounded-md space-y-3">
+                    <h4 className="text-sm font-semibold text-muted-foreground dark:text-muted-foreground">Residential Location</h4>
                     <div className="space-y-2">
                       <Label>State</Label>
                       <Select onValueChange={handleStateChange} value={formData.state}>
@@ -639,8 +634,8 @@ export default function CreateAgentPage() {
                     </div>
                   </div>
 
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-md space-y-3 border border-blue-100 dark:border-blue-500/30">
-                    <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-300">Operational Assignment</h4>
+                  <div className="bg-accent dark:bg-accent p-3 rounded-md space-y-3 border border-blue-100 dark:border-blue-500/30">
+                    <h4 className="text-sm font-semibold text-primary dark:text-primary">Operational Assignment</h4>
                     <div className="space-y-2">
                       <Label>Assigned State</Label>
                       <Select onValueChange={(val) => handleChange('assignedState', val)} value={formData.assignedState}>
@@ -660,9 +655,9 @@ export default function CreateAgentPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-4 bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm sticky bottom-4 z-10">
+          <div className="flex justify-end gap-4 bg-card dark:bg-card p-4 border border-border dark:border-border rounded-lg shadow-none sticky bottom-4 z-10">
             <Button variant="outline" type="button" onClick={() => router.push('/agents')}>Cancel</Button>
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 min-w-36" disabled={saving}>
+            <Button type="submit" className="min-w-36" disabled={saving}>
               {saving ? 'Creating...' : 'Create Agent'}
             </Button>
           </div>

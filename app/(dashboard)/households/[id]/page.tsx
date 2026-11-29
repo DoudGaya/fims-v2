@@ -13,14 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   Dialog,
   DialogContent,
@@ -34,27 +28,7 @@ import { Label } from '@/components/ui/label';
 import { formatPollingUnit } from '@/lib/textUtils';
 
 // Icons
-import {
-  ArrowLeftIcon,
-  HomeIcon,
-  UserGroupIcon,
-  MapPinIcon,
-  PhoneIcon,
-  IdentificationIcon,
-  SignalIcon,
-  BoltIcon,
-  BuildingOfficeIcon,
-  CalendarIcon,
-  ChevronDownIcon,
-  CheckCircleIcon,
-  GlobeAltIcon,
-  PhotoIcon,
-  TrashIcon,
-  DocumentTextIcon,
-  PrinterIcon,
-  UserIcon,
-  ArrowTopRightOnSquareIcon,
-} from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, UserGroupIcon, MapPinIcon, PhoneIcon, IdentificationIcon, BoltIcon, ChevronDownIcon, CheckCircleIcon, GlobeAltIcon, PhotoIcon, TrashIcon, DocumentTextIcon, UserIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 
 export default function HouseholdDetailPage() {
   const { data: session, status } = useSession();
@@ -176,7 +150,7 @@ export default function HouseholdDetailPage() {
   if (error || !household) {
     return (
       <div className="p-8 text-center space-y-4">
-        <p className="text-red-600 font-semibold">{error || 'Household not found'}</p>
+        <p className="text-status-danger font-semibold">{error || 'Household not found'}</p>
         <Button variant="outline" asChild>
           <Link href="/households">Back to Households</Link>
         </Button>
@@ -194,12 +168,12 @@ export default function HouseholdDetailPage() {
         <div className="flex items-start sm:items-center gap-3 min-w-0">
           <Button variant="ghost" size="sm" asChild className="p-2 shrink-0">
             <Link href="/households">
-              <ArrowLeftIcon className="size-5 text-gray-600" />
+              <ArrowLeftIcon className="size-5 text-muted-foreground" />
             </Link>
           </Button>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-xl sm:text-2xl font-bold font-mono text-gray-900 tracking-tight whitespace-nowrap">
+              <h1 className="text-xl sm:text-2xl font-bold font-mono text-foreground tracking-tight whitespace-nowrap">
                 {household.houseNumber}
               </h1>
               <Badge
@@ -238,7 +212,7 @@ export default function HouseholdDetailPage() {
                   <DropdownMenuItem
                     key={s}
                     onClick={() => handleStatusUpdate(s)}
-                    className={household.interventionStatus === s ? 'font-semibold text-blue-700 bg-blue-50' : ''}
+                    className={household.interventionStatus === s ? 'font-semibold text-primary bg-accent' : ''}
                   >
                     {household.interventionStatus === s && '✓ '}{s}
                   </DropdownMenuItem>
@@ -250,7 +224,7 @@ export default function HouseholdDetailPage() {
           <Button
             variant="default"
             size="sm"
-            className="bg-[#013358] hover:bg-[#024474] text-white shadow-sm"
+            className="bg-primary hover:bg-[#024474] text-primary-foreground shadow-none"
             onClick={() => window.open(`/api/households/${id}/document`, '_blank')}
           >
             <DocumentTextIcon className="mr-1.5 size-4" /> Official Dwelling Document
@@ -260,21 +234,21 @@ export default function HouseholdDetailPage() {
             variant="outline"
             size="sm"
             asChild
-            className="border-emerald-200 text-emerald-800 hover:bg-emerald-50"
+            className="border-emerald-200 text-status-success hover:bg-status-success-soft"
           >
             <a
               href={`/verify-dwelling/${household.houseNumber}`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <CheckCircleIcon className="mr-1.5 size-4 text-emerald-600" /> Verify Public URL
+              <CheckCircleIcon className="mr-1.5 size-4 text-status-success" /> Verify Public URL
             </a>
           </Button>
 
           <Button
             variant="outline"
             size="sm"
-            className="border-amber-300 text-amber-700 hover:bg-amber-50"
+            className="border-amber-300 text-status-warning hover:bg-status-warning-soft"
             disabled={deleteRequestSuccess}
             onClick={() => {
               setDeleteReason('');
@@ -297,17 +271,17 @@ export default function HouseholdDetailPage() {
       {/* 2. Visual Evidence & Biometrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* House Front Picture */}
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
+        <Card className="border-border dark:border-border bg-card dark:bg-card shadow-none overflow-hidden">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[#1E293B] dark:text-gray-100">
-              <PhotoIcon className="size-5 text-[#013358] dark:text-blue-300" /> House Front Capture
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground dark:text-gray-100">
+              <PhotoIcon className="size-5 text-primary dark:text-primary" /> House Front Capture
             </CardTitle>
             <CardDescription>Verified photo of the house exterior & front entrance</CardDescription>
           </CardHeader>
           <CardContent>
             {household.houseFrontPhotoUrl ? (
               <div
-                className="relative h-64 w-full rounded-lg overflow-hidden border bg-slate-100 cursor-pointer group"
+                className="relative h-64 w-full rounded-lg overflow-hidden border bg-muted cursor-pointer group"
                 onClick={() => setSelectedPhoto(household.houseFrontPhotoUrl)}
               >
                 <img
@@ -320,7 +294,7 @@ export default function HouseholdDetailPage() {
                 </div>
               </div>
             ) : (
-              <div className="h-64 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-gray-400 bg-gray-50/50">
+              <div className="h-64 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-muted-foreground bg-gray-50/50">
                 <PhotoIcon className="size-12 mb-2 stroke-1" />
                 <p className="text-sm font-medium">No House Photo Captured</p>
               </div>
@@ -329,17 +303,17 @@ export default function HouseholdDetailPage() {
         </Card>
 
         {/* Head Biometric Face Photo */}
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
+        <Card className="border-border dark:border-border bg-card dark:bg-card shadow-none overflow-hidden">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[#1E293B] dark:text-gray-100">
-              <IdentificationIcon className="size-5 text-[#013358] dark:text-blue-300" /> House Leader Biometric Capture
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground dark:text-gray-100">
+              <IdentificationIcon className="size-5 text-primary dark:text-primary" /> House Leader Biometric Capture
             </CardTitle>
             <CardDescription>Facial biometric image of head of household</CardDescription>
           </CardHeader>
           <CardContent>
             {household.headPhotoUrl ? (
               <div
-                className="relative h-64 w-full rounded-lg overflow-hidden border bg-slate-100 cursor-pointer group flex items-center justify-center"
+                className="relative h-64 w-full rounded-lg overflow-hidden border bg-muted cursor-pointer group flex items-center justify-center"
                 onClick={() => setSelectedPhoto(household.headPhotoUrl)}
               >
                 <img
@@ -352,7 +326,7 @@ export default function HouseholdDetailPage() {
                 </div>
               </div>
             ) : (
-              <div className="h-64 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-gray-400 bg-gray-50/50">
+              <div className="h-64 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-muted-foreground bg-gray-50/50">
                 <IdentificationIcon className="size-12 mb-2 stroke-1" />
                 <p className="text-sm font-medium">No Biometric Photo Captured</p>
               </div>
@@ -364,24 +338,24 @@ export default function HouseholdDetailPage() {
       {/* 3. Detailed Information Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Head of Household Details */}
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+        <Card className="border-border dark:border-border bg-card dark:bg-card shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[#1E293B] dark:text-gray-100">
-              <IdentificationIcon className="size-5 text-[#013358] dark:text-blue-300" /> House Leader Information
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground dark:text-gray-100">
+              <IdentificationIcon className="size-5 text-primary dark:text-primary" /> House Leader Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Full Name</dt>
-                <dd className="text-sm font-semibold text-gray-900 mt-0.5">
+                <dd className="text-sm font-semibold text-foreground mt-0.5">
                   {household.headFirstName} {household.headMiddleName ? `${household.headMiddleName} ` : ''}{household.headLastName}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">NIN (Identity)</dt>
-                <dd className="text-sm font-mono font-semibold text-gray-900 mt-0.5">
-                  {household.headNin || <span className="text-gray-400 italic">Not set</span>}
+                <dd className="text-sm font-mono font-semibold text-foreground mt-0.5">
+                  {household.headNin || <span className="text-muted-foreground italic">Not set</span>}
                 </dd>
               </div>
             </div>
@@ -389,14 +363,14 @@ export default function HouseholdDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Phone Number</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5 flex items-center gap-1.5">
+                <dd className="text-sm font-medium text-foreground mt-0.5 flex items-center gap-1.5">
                   <PhoneIcon className="size-3.5 text-muted-foreground" /> {household.headPhone}
                   {household.headPhoneVerified ? (
-                    <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 py-0 px-1.5 ml-1">
+                    <Badge variant="outline" className="text-[10px] bg-status-success-soft text-status-success border-emerald-200 py-0 px-1.5 ml-1">
                       Validated
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 py-0 px-1.5 ml-1">
+                    <Badge variant="outline" className="text-[10px] bg-status-warning-soft text-status-warning border-amber-200 py-0 px-1.5 ml-1">
                       Not Validated
                     </Badge>
                   )}
@@ -404,18 +378,18 @@ export default function HouseholdDetailPage() {
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Gender</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5">{household.headGender}</dd>
+                <dd className="text-sm font-medium text-foreground mt-0.5">{household.headGender}</dd>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Marital Status</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5">{household.headMaritalStatus || 'Married'}</dd>
+                <dd className="text-sm font-medium text-foreground mt-0.5">{household.headMaritalStatus || 'Married'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Date of Birth</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5">
+                <dd className="text-sm font-medium text-foreground mt-0.5">
                   {household.headDateOfBirth ? new Date(household.headDateOfBirth).toLocaleDateString() : 'Not set'}
                 </dd>
               </div>
@@ -424,60 +398,60 @@ export default function HouseholdDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Employment Status</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5">{household.headEmploymentStatus || 'Self-employed'}</dd>
+                <dd className="text-sm font-medium text-foreground mt-0.5">{household.headEmploymentStatus || 'Self-employed'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Major Occupation</dt>
-                <dd className="text-sm font-semibold text-[#013358] dark:text-blue-300 mt-0.5">{household.headOccupation || 'Not specified'}</dd>
+                <dd className="text-sm font-semibold text-primary dark:text-primary mt-0.5">{household.headOccupation || 'Not specified'}</dd>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Location & Traceability */}
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+        <Card className="border-border dark:border-border bg-card dark:bg-card shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[#1E293B] dark:text-gray-100">
-              <MapPinIcon className="size-5 text-[#013358] dark:text-blue-300" /> Location & Traceability
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground dark:text-gray-100">
+              <MapPinIcon className="size-5 text-primary dark:text-primary" /> Location & Traceability
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Synthetic Code Breakdown */}
-            <div className="p-3 bg-[#F8FAFC] dark:bg-gray-800/80 border border-[#DCEAF3] dark:border-gray-700 rounded-lg space-y-1.5">
-              <p className="text-xs font-semibold text-[#475569] dark:text-gray-400 uppercase tracking-wider">
+            <div className="p-3 bg-muted dark:bg-gray-800/80 border border-border dark:border-border rounded-lg space-y-1.5">
+              <p className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                 Synthesized Traceability Identifier
               </p>
-              <p className="font-mono text-sm font-bold text-[#013358] dark:text-blue-300">{household.houseNumber}</p>
+              <p className="font-mono text-sm font-bold text-primary dark:text-primary">{household.houseNumber}</p>
               <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground pt-1">
-                <span className="bg-white dark:bg-gray-800 px-2 py-0.5 rounded border border-[#DCEAF3] dark:border-gray-700">State: {household.state}</span>
-                <span className="bg-white dark:bg-gray-800 px-2 py-0.5 rounded border border-[#DCEAF3] dark:border-gray-700">LGA: {household.lga}</span>
-                <span className="bg-white dark:bg-gray-800 px-2 py-0.5 rounded border border-[#DCEAF3] dark:border-gray-700">Ward: {household.ward}</span>
-                <span className="bg-white dark:bg-gray-800 px-2 py-0.5 rounded border border-[#DCEAF3] dark:border-gray-700">PU: {formatPollingUnit(household.pollingUnit)}</span>
+                <span className="bg-card dark:bg-card px-2 py-0.5 rounded border border-border dark:border-border">State: {household.state}</span>
+                <span className="bg-card dark:bg-card px-2 py-0.5 rounded border border-border dark:border-border">LGA: {household.lga}</span>
+                <span className="bg-card dark:bg-card px-2 py-0.5 rounded border border-border dark:border-border">Ward: {household.ward}</span>
+                <span className="bg-card dark:bg-card px-2 py-0.5 rounded border border-border dark:border-border">PU: {formatPollingUnit(household.pollingUnit)}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Coordinates</dt>
-                <dd className="text-sm font-mono text-gray-900 mt-0.5">
+                <dd className="text-sm font-mono text-foreground mt-0.5">
                   {household.latitude && household.longitude ? (
                     <a
                       href={`https://www.google.com/maps?q=${household.latitude},${household.longitude}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#013358] hover:underline flex items-center gap-1 font-semibold"
+                      className="text-primary hover:underline flex items-center gap-1 font-semibold"
                     >
                       <GlobeAltIcon className="size-4" />
                       {household.latitude.toFixed(5)}, {household.longitude.toFixed(5)}
                     </a>
                   ) : (
-                    <span className="text-gray-400 italic">Not captured</span>
+                    <span className="text-muted-foreground italic">Not captured</span>
                   )}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">GPS Accuracy</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5">
+                <dd className="text-sm font-medium text-foreground mt-0.5">
                   {household.accuracy ? `± ${household.accuracy.toFixed(1)} meters` : 'Standard'}
                 </dd>
               </div>
@@ -486,52 +460,52 @@ export default function HouseholdDetailPage() {
             <div className="grid grid-cols-2 gap-4 pt-1">
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Dwelling / House Type</dt>
-                <dd className="text-sm font-semibold text-[#013358] dark:text-blue-300 mt-0.5">
+                <dd className="text-sm font-semibold text-primary dark:text-primary mt-0.5">
                   {household.houseType || 'Standard Residential'}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Street / Landmark</dt>
-                <dd className="text-sm font-medium text-gray-900 mt-0.5">{household.address || 'Not specified'}</dd>
+                <dd className="text-sm font-medium text-foreground mt-0.5">{household.address || 'Not specified'}</dd>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Dependents & Family Composition & Livestock */}
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+        <Card className="border-border dark:border-border bg-card dark:bg-card shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[#1E293B] dark:text-gray-100">
-              <UserGroupIcon className="size-5 text-[#013358] dark:text-blue-300" /> Dependents & Livestock
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground dark:text-gray-100">
+              <UserGroupIcon className="size-5 text-primary dark:text-primary" /> Dependents & Livestock
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 bg-[#F8FAFC] dark:bg-gray-800/80 rounded-lg text-center border border-[#DCEAF3] dark:border-gray-700">
-                <p className="text-xs text-[#475569] dark:text-gray-400 font-semibold uppercase">Wives</p>
-                <p className="text-xl font-bold text-[#1E293B] dark:text-gray-100 mt-1">{household.wivesCount || 0}</p>
+              <div className="p-3 bg-muted dark:bg-gray-800/80 rounded-lg text-center border border-border dark:border-border">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground font-semibold uppercase">Wives</p>
+                <p className="text-xl font-bold text-foreground dark:text-gray-100 mt-1">{household.wivesCount || 0}</p>
               </div>
-              <div className="p-3 bg-[#F8FAFC] dark:bg-gray-800/80 rounded-lg text-center border border-[#DCEAF3] dark:border-gray-700">
-                <p className="text-xs text-[#475569] dark:text-gray-400 font-semibold uppercase">Children</p>
-                <p className="text-xl font-bold text-[#1E293B] dark:text-gray-100 mt-1">{household.childrenCount || 0}</p>
+              <div className="p-3 bg-muted dark:bg-gray-800/80 rounded-lg text-center border border-border dark:border-border">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground font-semibold uppercase">Children</p>
+                <p className="text-xl font-bold text-foreground dark:text-gray-100 mt-1">{household.childrenCount || 0}</p>
               </div>
-              <div className="p-3 bg-[#F8FAFC] dark:bg-gray-800/80 rounded-lg text-center border border-[#DCEAF3] dark:border-gray-700">
-                <p className="text-xs text-[#475569] dark:text-gray-400 font-semibold uppercase">Other Dep.</p>
-                <p className="text-xl font-bold text-[#1E293B] dark:text-gray-100 mt-1">{household.otherDependentsCount || 0}</p>
+              <div className="p-3 bg-muted dark:bg-gray-800/80 rounded-lg text-center border border-border dark:border-border">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground font-semibold uppercase">Other Dep.</p>
+                <p className="text-xl font-bold text-foreground dark:text-gray-100 mt-1">{household.otherDependentsCount || 0}</p>
               </div>
             </div>
 
-            <div className="p-3 bg-[#F8FAFC] dark:bg-gray-800/80 border border-[#DCEAF3] dark:border-gray-700 rounded-lg flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Household Size</span>
-              <Badge variant="secondary" className="text-sm font-bold bg-[#F3F8FC] text-[#013358] border-[#DCEAF3]">
+            <div className="p-3 bg-muted dark:bg-gray-800/80 border border-border dark:border-border rounded-lg flex items-center justify-between">
+              <span className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">Total Household Size</span>
+              <Badge variant="secondary" className="text-sm font-bold bg-muted text-primary border-border">
                 {household.totalHouseholdMembers || (1 + (household.wivesCount || 0) + (household.childrenCount || 0) + (household.otherDependentsCount || 0))} Persons
               </Badge>
             </div>
 
             {/* Livestock Breakdown */}
-            <div className="pt-2 border-t border-[#DCEAF3] dark:border-gray-700 space-y-2">
+            <div className="pt-2 border-t border-border dark:border-border space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#475569] dark:text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-muted-foreground dark:text-muted-foreground uppercase tracking-wider">
                   Domestic Animals & Livestock
                 </span>
                 <Badge variant={household.hasLivestock ? 'default' : 'secondary'} className={household.hasLivestock ? 'bg-emerald-600 text-white' : ''}>
@@ -542,45 +516,45 @@ export default function HouseholdDetailPage() {
               {household.hasLivestock ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
                   {household.cattleCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Cattle</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.cattleCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.cattleCount}</span>
                     </div>
                   )}
                   {household.horsesCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Horses</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.horsesCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.horsesCount}</span>
                     </div>
                   )}
                   {household.sheepCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Sheep</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.sheepCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.sheepCount}</span>
                     </div>
                   )}
                   {household.goatsCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Goats</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.goatsCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.goatsCount}</span>
                     </div>
                   )}
                   {household.poultryCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Poultry</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.poultryCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.poultryCount}</span>
                     </div>
                   )}
                   {household.donkeysCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Donkeys/Camels</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.donkeysCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.donkeysCount}</span>
                     </div>
                   )}
                   {household.otherAnimalsCount > 0 && (
-                    <div className="p-2 bg-[#F8FAFC] dark:bg-gray-800 rounded border border-[#DCEAF3] dark:border-gray-700">
+                    <div className="p-2 bg-muted dark:bg-card rounded border border-border dark:border-border">
                       <span className="text-muted-foreground block">Other</span>
-                      <span className="font-bold text-gray-900 dark:text-gray-100">{household.otherAnimalsCount}</span>
+                      <span className="font-bold text-foreground dark:text-gray-100">{household.otherAnimalsCount}</span>
                     </div>
                   )}
                 </div>
@@ -593,10 +567,10 @@ export default function HouseholdDetailPage() {
         </Card>
 
         {/* Telco & Productive Use of Power (PUE) */}
-        <Card className="border-[#DCEAF3] dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm">
+        <Card className="border-border dark:border-border bg-card dark:bg-card shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2 text-[#1E293B] dark:text-gray-100">
-              <BoltIcon className="size-5 text-[#013358] dark:text-blue-300" /> Utilities & Connectivity
+            <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground dark:text-gray-100">
+              <BoltIcon className="size-5 text-primary dark:text-primary" /> Utilities & Connectivity
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -610,11 +584,11 @@ export default function HouseholdDetailPage() {
                       key={t}
                       className={`text-xs px-2.5 py-1 rounded-md font-bold ${
                         t === 'MTN'
-                          ? 'bg-amber-100 text-amber-900'
+                          ? 'bg-status-warning-soft text-status-warning'
                           : t === 'AIRTEL'
-                          ? 'bg-red-100 text-red-900'
+                          ? 'bg-status-danger-soft text-status-danger'
                           : t === 'GLO'
-                          ? 'bg-emerald-100 text-emerald-900'
+                          ? 'bg-status-success-soft text-status-success'
                           : 'bg-indigo-100 text-indigo-900'
                       }`}
                     >
@@ -622,7 +596,7 @@ export default function HouseholdDetailPage() {
                     </span>
                   ))
                 ) : (
-                  <span className="text-sm text-gray-400 italic">No network providers reported</span>
+                  <span className="text-sm text-muted-foreground italic">No network providers reported</span>
                 )}
                 {household.networkType && (
                   <Badge variant="outline" className="text-xs font-semibold">
@@ -642,13 +616,13 @@ export default function HouseholdDetailPage() {
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Primary Electricity</dt>
-                <dd className="text-sm font-semibold text-gray-900 mt-0.5">
+                <dd className="text-sm font-semibold text-foreground mt-0.5">
                   {household.primaryEnergySource || 'None / Off-grid'}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground uppercase font-medium">Primary Water Source</dt>
-                <dd className="text-sm font-semibold text-[#013358] dark:text-blue-300 mt-0.5">
+                <dd className="text-sm font-semibold text-primary dark:text-primary mt-0.5">
                   {household.waterSource || 'Borehole / Well'}
                 </dd>
               </div>
@@ -657,8 +631,8 @@ export default function HouseholdDetailPage() {
             {/* PUE Details */}
             <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-lg space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-900 uppercase">Productive Use of Power</span>
-                <Badge className={household.hasPUE ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-700'}>
+                <span className="text-xs font-bold text-status-warning uppercase">Productive Use of Power</span>
+                <Badge className={household.hasPUE ? 'bg-amber-600 text-white' : 'bg-accent text-muted-foreground'}>
                   {household.hasPUE ? 'PUE Active' : 'Residential Only'}
                 </Badge>
               </div>
@@ -668,12 +642,12 @@ export default function HouseholdDetailPage() {
                     Activity: {household.pueType || 'Unspecified machinery'}
                   </p>
                   {(household.pueEquipment || []).length > 0 && (
-                    <p className="text-xs text-amber-900">
+                    <p className="text-xs text-status-warning">
                       Equipment: {household.pueEquipment.join(', ')}
                     </p>
                   )}
                   {household.pueDailyHours && (
-                    <p className="text-xs text-amber-800">
+                    <p className="text-xs text-status-warning">
                       Average Daily Operating Hours: {household.pueDailyHours} hrs/day
                     </p>
                   )}
@@ -685,17 +659,17 @@ export default function HouseholdDetailPage() {
       </div>
 
       {/* 4. Agent & Attribution Card */}
-      <Card className="border-[#DCEAF3] dark:border-gray-700 bg-[#F8FAFC] dark:bg-gray-800/50 shadow-sm">
+      <Card className="border-border dark:border-border bg-muted dark:bg-gray-800/50 shadow-none">
         <CardContent className="pt-4 pb-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
-              <CheckCircleIcon className="size-4 text-emerald-600" />
+              <CheckCircleIcon className="size-4 text-status-success" />
               <span>
                 Captured by Agent:{' '}
                 {household.agent ? (
                   <Link
                     href={`/agents/${household.agent.id}`}
-                    className="font-semibold text-[#013358] dark:text-blue-400 hover:underline inline-flex items-center gap-1 group"
+                    className="font-semibold text-primary dark:text-primary hover:underline inline-flex items-center gap-1 group"
                   >
                     <UserIcon className="size-3 opacity-60 group-hover:opacity-100" />
                     {household.agent.firstName} {household.agent.lastName}
@@ -707,14 +681,14 @@ export default function HouseholdDetailPage() {
                     <ArrowTopRightOnSquareIcon className="size-3 opacity-0 group-hover:opacity-60 transition-opacity" />
                   </Link>
                 ) : (
-                  <strong className="text-gray-900">{household.agentId || 'Field Agent'}</strong>
+                  <strong className="text-foreground">{household.agentId || 'Field Agent'}</strong>
                 )}
               </span>
             </div>
             <div>
               <span>Captured on: {new Date(household.createdAt).toLocaleString()}</span>
               {household.syncedAt && (
-                <span className="ml-3 text-slate-500">
+                <span className="ml-3 text-muted-foreground">
                   Synced: {new Date(household.syncedAt).toLocaleTimeString()}
                 </span>
               )}
@@ -729,7 +703,7 @@ export default function HouseholdDetailPage() {
           className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setSelectedPhoto(null)}
         >
-          <div className="relative max-w-3xl max-h-[90vh] bg-white rounded-lg overflow-hidden shadow-2xl">
+          <div className="relative max-w-3xl max-h-[90vh] bg-card rounded-lg overflow-hidden shadow-2xl">
             <img src={selectedPhoto} alt="Full view" className="max-w-full max-h-[85vh] object-contain" />
             <button
               className="absolute top-3 right-3 bg-black/60 text-white rounded-full p-1.5 hover:bg-black/90"
@@ -751,8 +725,8 @@ export default function HouseholdDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 text-sm">
-            <div className="bg-slate-50 dark:bg-slate-900 p-3 rounded-lg border space-y-1">
-              <p className="font-semibold text-gray-900 dark:text-gray-100">
+            <div className="bg-muted dark:bg-card p-3 rounded-lg border space-y-1">
+              <p className="font-semibold text-foreground dark:text-gray-100">
                 {household.headFirstName} {household.headLastName}
               </p>
               <p className="text-xs font-mono text-muted-foreground">

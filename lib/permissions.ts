@@ -4,7 +4,7 @@ import { PERMISSIONS } from './permissionConstants';
 export { PERMISSIONS };
 
 // Get user permissions from database
-export async function getUserPermissions(userId: string): Promise<string[]> {
+export async function getUserPermissions(userId: string, options: { throwOnError?: boolean } = {}): Promise<string[]> {
   try {
     const userWithRoles = await prisma.user.findUnique({
       where: { id: userId },
@@ -78,6 +78,7 @@ export async function getUserPermissions(userId: string): Promise<string[]> {
     return Array.from(permissions);
   } catch (error) {
     console.error('Error getting user permissions:', error);
+    if (options.throwOnError) throw error;
     return [];
   }
 }

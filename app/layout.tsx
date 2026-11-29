@@ -1,10 +1,19 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './workspace.css';
+import './public.css';
+import './gis.css';
 import { Providers } from '@/components/Providers';
+import { noIndex, siteUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'CCSA | FIMS',
-  description: 'CCSA FIMS & Dashboard',
+  metadataBase: new URL(siteUrl),
+  title: { default: 'CCSA FIMS | Farmer Information Management System', template: '%s | CCSA FIMS' },
+  description: 'The Centre for Climate-Smart Agriculture field information platform at Cosmopolitan University Abuja, Nigeria.',
+  applicationName: 'CCSA FIMS',
+  robots: noIndex,
+  referrer: 'strict-origin-when-cross-origin',
+  icons: { icon: '/certificate-logo.png', apple: '/certificate-logo.png' },
 };
 
 export default function RootLayout({

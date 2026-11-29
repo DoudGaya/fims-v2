@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
-import { PERMISSIONS } from '@/lib/permissions';
+import { canReadGIS } from '@/lib/gis/query';
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -10,8 +10,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const userPermissions = (session.user as any).permissions as string[] | undefined;
-  if (!userPermissions?.includes(PERMISSIONS.FARMERS_READ)) {
+  if (!canReadGIS(session.user.permissions || [], 'farmers')) {
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
   }
 

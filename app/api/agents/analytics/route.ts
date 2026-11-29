@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
         // Parallel fetch for stats
         const result = await getCached(
-          'fims:v1:agents:analytics',
+          'fims:v1:agents:analytics:v2',
           300, // 5 minutes
           async () => {
         const AGENT_ROLES = ['agent', 'household_agent', 'data_correction_agent', 'survey_agent', 'agri_business_agent'] as const;
@@ -47,10 +47,10 @@ export async function GET(req: NextRequest) {
             agentsByStateRaw
         ] = await Promise.all([
             prisma.user.count({ where: { role: { in: [...AGENT_ROLES] } } }),
-            prisma.user.count({ where: { role: { in: [...AGENT_ROLES] }, isActive: true, agent: { status: 'active' } } }),
+            prisma.user.count({ where: { role: { in: [...AGENT_ROLES] }, isActive: true } }),
             prisma.user.count({ where: { role: { in: [...AGENT_ROLES] }, isActive: false } }),
-            prisma.agent.count({ where: { status: 'Applied' } }),
-            prisma.agent.count({ where: { status: 'CallForInterview' } }),
+            prisma.agent.count({ where: { status: 'Applied', user: {role: {in: [...AGENT_ROLES]}} } }),
+            prisma.agent.count({ where: { status: 'CallForInterview', user: {role: {in: [...AGENT_ROLES]}} } }),
             prisma.user.count({ where: { role: 'agent' } }),
             prisma.user.count({ where: { role: 'household_agent' } }),
             prisma.household.count(),

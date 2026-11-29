@@ -1,24 +1,13 @@
 'use client';
 
+import { RecordSummary } from '@/components/workspace/patterns';
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { usePermissions, PermissionGate } from '@/components/PermissionProvider';
+import { usePermissions } from '@/components/PermissionProvider';
 import { PERMISSIONS } from '@/lib/permissions';
-import {
-  UserIcon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  MagnifyingGlassIcon,
-  ShieldCheckIcon,
-  KeyIcon,
-  UsersIcon,
-  ChartPieIcon
-} from '@heroicons/react/24/outline';
+import { PencilIcon, PlusIcon, TrashIcon, MagnifyingGlassIcon, ShieldCheckIcon, KeyIcon, UsersIcon } from '@heroicons/react/24/outline';
 
 import {
   Card,
@@ -44,17 +33,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   PieChart,
@@ -334,7 +315,7 @@ export default function UsersClient() {
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 dark:border-red-600 text-red-700 dark:text-red-400">
+      <div className="p-4 bg-status-danger-soft dark:bg-red-900/20 border-l-4 border-red-400 dark:border-red-600 text-status-danger dark:text-red-400">
         <p>{error}</p>
       </div>
     );
@@ -342,53 +323,16 @@ export default function UsersClient() {
 
   return (
     <div className="space-y-6 pb-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="workspace-page-header">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">User Management</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground dark:text-foreground">User Management</h1>
+          <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
             Control access, manage roles, and monitor system users.
           </p>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card className="bg-white dark:bg-gray-800">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Users</CardTitle>
-            <UsersIcon className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="text-2xl font-bold">{users.length}</div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white dark:bg-gray-800">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Users</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="text-2xl font-bold">{activeUsersCount}</div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white dark:bg-gray-800">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Roles</CardTitle>
-            <ShieldCheckIcon className="h-4 w-4 text-purple-600" />
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="text-2xl font-bold">{roles.length}</div>
-          </CardContent>
-        </Card>
-        <Card className="bg-white dark:bg-gray-800">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">System Roles</CardTitle>
-            <KeyIcon className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="text-2xl font-bold">{roles.filter(r => r.isSystem).length}</div>
-          </CardContent>
-        </Card>
-      </div>
+      <RecordSummary dataset="users" items={[{label: 'Loaded users', value: users.length}, {label: 'Active users', value: activeUsersCount}, {label: 'Roles', value: roles.length}, {label: 'System roles', value: roles.filter(r => r.isSystem).length}]}/>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
@@ -416,7 +360,7 @@ export default function UsersClient() {
               />
             </div>
             {hasPermission(PERMISSIONS.USERS_CREATE) && (
-              <Button asChild className="bg-green-600 hover:bg-green-700">
+              <Button asChild >
                 <Link href="/users/create">
                   <PlusIcon className="mr-2 h-4 w-4" /> New User
                 </Link>
@@ -429,8 +373,8 @@ export default function UsersClient() {
               <div className="rounded-md border">
                 {/* Batch action bar */}
                 {selectedIds.size > 0 && (
-                  <div className="flex items-center gap-3 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-b dark:border-gray-700">
-                    <span className="text-sm font-medium text-blue-800 dark:text-blue-300">{selectedIds.size} selected</span>
+                  <div className="flex items-center gap-3 px-4 py-2 bg-accent dark:bg-accent border-b dark:border-border">
+                    <span className="text-sm font-medium text-primary dark:text-primary">{selectedIds.size} selected</span>
                     <Button size="sm" variant="outline" disabled={batchLoading} onClick={() => handleBatchUserAction('activate')}>Activate</Button>
                     <Button size="sm" variant="outline" disabled={batchLoading} onClick={() => handleBatchUserAction('deactivate')}>Deactivate</Button>
                     {hasPermission(PERMISSIONS.USERS_DELETE) && (
@@ -474,7 +418,7 @@ export default function UsersClient() {
                           <TableCell>
                             <div className="flex flex-col">
                               <span className="font-medium">{user.name}</span>
-                              <span className="text-xs text-gray-500 dark:text-gray-400">{user.email}</span>
+                              <span className="text-xs text-muted-foreground dark:text-muted-foreground">{user.email}</span>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -486,18 +430,18 @@ export default function UsersClient() {
                           </TableCell>
                           <TableCell>
                             {user.isActive ?
-                              <Badge className="bg-green-100 text-green-800 hover:bg-green-200 border-none dark:bg-green-900/20 dark:text-green-300">Active</Badge>
+                              <Badge className="bg-status-success-soft text-status-success hover:bg-green-200 border-none dark:bg-green-900/20 dark:text-green-300">Active</Badge>
                               : <Badge variant="destructive">Inactive</Badge>}
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
                               {hasPermission(PERMISSIONS.USERS_UPDATE) && (
                                 <Link href={`/users/${user.id}`} title="Edit">
-                                  <PencilIcon className="h-4 w-4 text-blue-600 hover:text-blue-800" />
+                                  <PencilIcon className="h-4 w-4 text-primary hover:text-primary" />
                                 </Link>
                               )}
                               {hasPermission(PERMISSIONS.USERS_DELETE) && (
-                                <button onClick={() => handleDeleteUser(user.id)} className="text-red-600 hover:text-red-800" disabled={user.id === session?.user?.id}>
+                                <button onClick={() => handleDeleteUser(user.id)} className="text-status-danger hover:text-status-danger" disabled={user.id === session?.user?.id}>
                                   <TrashIcon className="h-4 w-4" />
                                 </button>
                               )}
@@ -512,7 +456,7 @@ export default function UsersClient() {
               {/* Pagination */}
               <div className="flex justify-between items-center py-4 px-2">
                 <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
-                <span className="text-xs text-gray-500 dark:text-gray-400">Page {page} of {totalPages}</span>
+                <span className="text-xs text-muted-foreground dark:text-muted-foreground">Page {page} of {totalPages}</span>
                 <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>Next</Button>
               </div>
             </Card>
@@ -563,19 +507,19 @@ export default function UsersClient() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {roles.map(role => (
               <Card key={role.id} className="relative overflow-hidden">
-                {role.isSystem && <div className="absolute top-0 right-0 p-1 bg-gray-100 dark:bg-gray-700 rounded-bl text-[10px] text-gray-500 dark:text-gray-400 font-mono">SYSTEM</div>}
+                {role.isSystem && <div className="absolute top-0 right-0 p-1 bg-muted dark:bg-card rounded-bl text-[10px] text-muted-foreground dark:text-muted-foreground font-mono">SYSTEM</div>}
                 <CardHeader className="pb-2">
                   <CardTitle className="flex justify-between items-center">
                     {role.name}
                     {!role.isSystem && (
                       <div className="flex gap-2">
                         {hasPermission(PERMISSIONS.ROLES_UPDATE) && (
-                          <button onClick={() => handleOpenRoleModal(role)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-blue-600">
+                          <button onClick={() => handleOpenRoleModal(role)} className="p-1 hover:bg-muted dark:hover:bg-card rounded text-primary">
                             <PencilIcon className="h-4 w-4" />
                           </button>
                         )}
                         {hasPermission(PERMISSIONS.ROLES_DELETE) && (
-                          <button onClick={() => handleRoleDelete(role.id)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-red-600">
+                          <button onClick={() => handleRoleDelete(role.id)} className="p-1 hover:bg-muted dark:hover:bg-card rounded text-status-danger">
                             <TrashIcon className="h-4 w-4" />
                           </button>
                         )}
@@ -587,10 +531,10 @@ export default function UsersClient() {
                 <CardContent>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {(Array.isArray(role.permissions) ? role.permissions : []).slice(0, 5).map(perm => (
-                      <Badge key={perm} variant="outline" className="text-[10px] text-gray-500">{perm}</Badge>
+                      <Badge key={perm} variant="outline" className="text-[10px] text-muted-foreground">{perm}</Badge>
                     ))}
                     {((Array.isArray(role.permissions) ? role.permissions : []).length || 0) > 5 && (
-                      <Badge variant="outline" className="text-[10px] text-gray-500">+{(Array.isArray(role.permissions) ? role.permissions : []).length - 5} more</Badge>
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground">+{(Array.isArray(role.permissions) ? role.permissions : []).length - 5} more</Badge>
                     )}
                   </div>
                 </CardContent>
@@ -616,9 +560,9 @@ export default function UsersClient() {
                   <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                       {categoryPermissions.map(perm => (
-                        <div key={perm} className="flex items-center gap-2 p-2 rounded border dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
-                          <KeyIcon className="h-4 w-4 text-gray-400" />
-                          <code className="text-xs text-gray-700 dark:text-gray-300 font-mono">{perm}</code>
+                        <div key={perm} className="flex items-center gap-2 p-2 rounded border dark:border-border bg-gray-50/50 dark:bg-gray-800/50">
+                          <KeyIcon className="h-4 w-4 text-muted-foreground" />
+                          <code className="text-xs text-muted-foreground dark:text-muted-foreground font-mono">{perm}</code>
                         </div>
                       ))}
                     </div>
@@ -659,14 +603,14 @@ export default function UsersClient() {
 
             <div className="space-y-2">
               <Label className="text-base font-semibold">Permissions</Label>
-              <div className="border rounded-md p-4 space-y-4 h-[400px] overflow-y-auto bg-gray-50 dark:bg-gray-800">
+              <div className="border rounded-md p-4 space-y-4 h-[400px] overflow-y-auto bg-muted dark:bg-card">
                 {PERMISSION_CATEGORIES.map(cat => {
                   const catPerms = Object.values(PERMISSIONS).filter(p => p.startsWith(cat.prefix));
                   if (catPerms.length === 0) return null;
 
                   return (
-                    <div key={cat.prefix} className="bg-white dark:bg-gray-700 p-3 rounded shadow-sm">
-                      <h4 className="font-medium text-sm mb-2 uppercase text-gray-500 dark:text-gray-400">{cat.title}</h4>
+                    <div key={cat.prefix} className="bg-card dark:bg-card p-3 rounded shadow-none">
+                      <h4 className="font-medium text-sm mb-2 uppercase text-muted-foreground dark:text-muted-foreground">{cat.title}</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {catPerms.map(perm => (
                           <div key={perm} className="flex items-center space-x-2">

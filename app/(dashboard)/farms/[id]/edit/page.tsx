@@ -1,12 +1,13 @@
 'use client';
 
+import { FormSectionNav, PageHeader } from '@/components/workspace/patterns';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import * as z from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeftIcon, SaveIcon, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button"
 import {
@@ -28,7 +29,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+
 // Zod Schema matching the API but using strings for form state to handle inputs correctly
 const farmFormSchema = z.object({
   farmSize: z.string().optional(),
@@ -231,35 +232,19 @@ export default function EditFarmPage() {
   }
 
   if (error && !farmerName) {
-    return <div className="p-8 text-center text-red-600">{error}</div>;
+    return <div className="p-8 text-center text-status-danger">{error}</div>;
   }
 
   return (
     <div className="w-full max-w-5xl mx-auto py-8 px-1 space-y-8 animate-in fade-in duration-500">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">Edit Farm</h1>
-          <p className="text-muted-foreground mt-1">
-            Updating records for <span className="font-semibold text-primary">{farmerName}</span>
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/farms/${id}`}>
-              <ArrowLeftIcon className="mr-2 h-4 w-4" /> Cancel
-            </Link>
-          </Button>
-          <Button onClick={form.handleSubmit(onSubmit)} disabled={saving} size="sm">
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <SaveIcon className="mr-2 h-4 w-4" />}
-            Save Changes
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="Edit farm" description={<>Update the farm record for <strong>{farmerName}</strong>.</>} back={{href: `/farms/${id}`, label: 'Farm details'}} actions={<>
+        <Button variant="outline" asChild><Link href={`/farms/${id}`}>Cancel</Link></Button>
+        <Button onClick={form.handleSubmit(onSubmit)} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
+      </>}/>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 p-4 text-red-700 dark:text-red-400">
+        <div className="bg-status-danger-soft dark:bg-red-900/20 border-l-4 border-red-500 p-4 text-status-danger dark:text-red-400">
           <p className="font-bold">Error</p>
           <p>{error}</p>
         </div>
@@ -267,13 +252,15 @@ export default function EditFarmPage() {
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+<FormSectionNav sections={[{"id":"section-general-information","label":"General Information"},{"id":"section-crop-information","label":"Crop Information"},{"id":"section-location","label":"Location"},{"id":"section-soil-environment","label":"Soil & Environment"},{"id":"section-harvest-data","label":"Harvest Data"},{"id":"section-advanced-data","label":"Advanced Data"}]}/>
+
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Left Column - Main Details */}
             <div className="md:col-span-2 space-y-6">
 
               {/* 1. General Information */}
-              <Card>
+              <Card id="section-general-information">
                 <CardHeader>
                   <CardTitle>General Information</CardTitle>
                   <CardDescription>Basic details about the farm property.</CardDescription>
@@ -368,7 +355,7 @@ export default function EditFarmPage() {
               </Card>
 
               {/* 2. Crop Details */}
-              <Card>
+              <Card id="section-crop-information">
                 <CardHeader>
                   <CardTitle>Crop Information</CardTitle>
                   <CardDescription>Details about the crops grown.</CardDescription>
@@ -443,7 +430,7 @@ export default function EditFarmPage() {
               </Card>
 
               {/* 3. Location Details */}
-              <Card>
+              <Card id="section-location">
                 <CardHeader>
                   <CardTitle>Location</CardTitle>
                   <CardDescription>Geolocation and administrative areas.</CardDescription>
@@ -551,7 +538,7 @@ export default function EditFarmPage() {
             <div className="space-y-6">
 
               {/* 4. Soil & Environment */}
-              <Card>
+              <Card id="section-soil-environment">
                 <CardHeader>
                   <CardTitle className="text-base">Soil & Environment</CardTitle>
                 </CardHeader>
@@ -633,7 +620,7 @@ export default function EditFarmPage() {
               </Card>
 
               {/* 5. Harvest Data */}
-              <Card>
+              <Card id="section-harvest-data">
                 <CardHeader>
                   <CardTitle className="text-base">Harvest Data</CardTitle>
                 </CardHeader>
@@ -668,7 +655,7 @@ export default function EditFarmPage() {
               </Card>
 
               {/* 6. Advanced Data (Hidden by default or in accordion? JSON fields) */}
-              <Card>
+              <Card id="section-advanced-data">
                 <CardHeader>
                   <CardTitle className="text-base">Advanced Data</CardTitle>
                 </CardHeader>

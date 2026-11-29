@@ -311,7 +311,7 @@ export default function IDEAS2LetterPage() {
                 <button
                   type="submit"
                   disabled={loading || !identifier.trim()}
-                  className="w-full bg-[#013358] hover:bg-blue-800 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-primary hover:bg-primary/90 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -350,7 +350,7 @@ export default function IDEAS2LetterPage() {
                 <div className="flex gap-3">
                   <button
                     onClick={handlePrint}
-                    className="flex-1 bg-[#013358] hover:bg-blue-800 text-white font-semibold py-3 px-4 rounded-lg transition-colors text-sm"
+                    className="flex-1 bg-primary hover:bg-primary/90 text-white font-semibold py-3 px-4 rounded-lg transition-colors text-sm"
                   >
                     🖨️ Print / Save as PDF
                   </button>

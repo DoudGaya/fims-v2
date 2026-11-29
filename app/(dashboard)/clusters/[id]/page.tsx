@@ -1,21 +1,13 @@
 'use client';
 
+import { PageHeader, RecordSummary } from '@/components/workspace/patterns';
 import { useState, useEffect, use } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/components/PermissionProvider';
 import { PERMISSIONS } from '@/lib/permissions';
 import Link from 'next/link';
-import {
-  ArrowLeftIcon,
-  PencilIcon,
-  TrashIcon,
-  MagnifyingGlassIcon,
-  FunnelIcon,
-  UserGroupIcon,
-  CheckBadgeIcon,
-  ExclamationCircleIcon
-} from '@heroicons/react/24/outline';
+import { PencilIcon, TrashIcon, MagnifyingGlassIcon, FunnelIcon } from '@heroicons/react/24/outline';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
+
 
 import {
   PieChart,
@@ -151,11 +143,10 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
 
 
   // Stats
-  const totalFarmers = pagination.total || 0;
-  // Note: active/pending counts in the summary cards might need to come from analytics if we want them accurate globally, 
-  // currently we can guess them from analytics status stats.
-  const activeFarmers = analytics?.status?.find((s: any) => s.status === 'approved' || s.status === 'active')?._count?.status || 0;
-  const pendingFarmers = analytics?.status?.find((s: any) => s.status === 'pending')?._count?.status || 0;
+  const totalFarmers = cluster?._count?.farmers ?? 0;
+  const statusCount = (names: string[]) => (analytics?.status || []).reduce((sum: number, item: {status: string; _count: {status: number}}) => sum + (names.includes(item.status.toLowerCase()) ? item._count.status : 0), 0);
+  const activeFarmers = statusCount(['approved', 'active']);
+  const pendingFarmers = statusCount(['pending']);
 
   // Chart Data Preparation from Analytics
   const statusChartData = analytics?.status?.map((s: any) => ({
@@ -205,93 +196,35 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
   if (error || !cluster) {
     return (
       <div className="p-8">
-        <div className="bg-red-50 border-l-4 border-red-400 p-4 rounded text-red-700">
+        <div className="bg-status-danger-soft border-l-4 border-red-400 p-4 rounded text-status-danger">
           {error || 'Cluster not found'}
         </div>
         <div className="mt-4">
-          <Link href="/clusters" className="text-blue-600 hover:underline">&larr; Back to Clusters</Link>
+          <Link href="/clusters" className="text-primary hover:underline">&larr; Back to Clusters</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <Link href="/clusters" className="hover:text-gray-900">Clusters</Link>
-            <span>/</span>
-            <span className="text-gray-900 font-medium">{cluster.title}</span>
-          </div>
-          <h2 className="text-3xl font-bold tracking-tight">{cluster.title}</h2>
-          <div className="flex items-center gap-2">
-            <Badge variant={cluster.isActive ? 'default' : 'secondary'} className={cluster.isActive ? "bg-green-100 text-green-800 hover:bg-green-200" : "bg-gray-100 text-gray-800"}>
-              {cluster.isActive ? 'Active Cluster' : 'Inactive Cluster'}
-            </Badge>
-            <span className="text-sm text-gray-500">{cluster.description}</span>
-          </div>
-        </div>
+    <div className="space-y-5 pb-6">
+      <PageHeader title={cluster.title} description={cluster.description || 'Cluster membership and lead information.'} back={{href: '/clusters', label: 'Clusters'}} actions={<>
+        {hasPermission(PERMISSIONS.CLUSTERS_UPDATE) && <Button variant="outline" asChild><Link href={`/clusters/${id}/edit`}><PencilIcon className="h-4 w-4"/>Edit cluster</Link></Button>}
+        {hasPermission(PERMISSIONS.CLUSTERS_DELETE) && <Button variant="outline" className="text-destructive" onClick={handleDelete} disabled={isDeleting}><TrashIcon className="h-4 w-4"/>{isDeleting ? 'Deleting…' : 'Delete'}</Button>}
+      </>}/>
+      <div><Badge className={cluster.isActive ? 'bg-status-success-soft text-status-success border-transparent' : 'bg-secondary text-muted-foreground border-transparent'}>{cluster.isActive ? 'Active cluster' : 'Inactive cluster'}</Badge></div>
+      <RecordSummary note="Current farmer statuses in this cluster" items={[{label: 'Assigned farmers', value: totalFarmers.toLocaleString()}, {label: 'Approved / active', value: activeFarmers.toLocaleString()}, {label: 'Pending review', value: pendingFarmers.toLocaleString()}]}/>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" asChild>
-            <Link href={`/clusters/${id}/edit`}>
-              <PencilIcon className="h-4 w-4 mr-2" />
-              Edit Details
-            </Link>
-          </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
-            <TrashIcon className="h-4 w-4 mr-2" />
-            Delete
-          </Button>
-        </div>
-      </div>
-
-      {/* Analytics Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Farmers</CardTitle>
-            <UserGroupIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalFarmers}</div>
-            <p className="text-xs text-muted-foreground">Assigned to this cluster</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Farmers</CardTitle>
-            <CheckBadgeIcon className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{activeFarmers}</div>
-            <p className="text-xs text-muted-foreground">Approved and Verified accounts</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Review</CardTitle>
-            <ExclamationCircleIcon className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{pendingFarmers}</div>
-            <p className="text-xs text-muted-foreground">Requires attention</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs defaultValue="farmers" className="space-y-4">
         <TabsList>
           <TabsTrigger value="farmers">Assigned Farmers</TabsTrigger>
           <TabsTrigger value="overview">Overview & Lead Info</TabsTrigger>
         </TabsList>
 
         <TabsContent value="farmers" className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-lg border dark:border-gray-700">
+          <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-card dark:bg-card p-4 rounded-lg border dark:border-border">
             <div className="relative w-full sm:w-[300px]">
-              <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+              <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search farmers..."
                 className="pl-9"
@@ -301,7 +234,7 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full sm:w-[180px]">
-                <FunnelIcon className="h-4 w-4 mr-2 text-gray-500" />
+                <FunnelIcon className="h-4 w-4 mr-2 text-muted-foreground" />
                 <SelectValue placeholder="Filter Status" />
               </SelectTrigger>
               <SelectContent>
@@ -337,14 +270,14 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
                           </Avatar>
                           <div>
                             <div className="font-semibold">{farmer.firstName} {farmer.lastName}</div>
-                            <div className="text-xs text-gray-500">{farmer.nin || 'No NIN'}</div>
+                            <div className="text-xs text-muted-foreground">{farmer.nin || 'No NIN'}</div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">
                           <div>{farmer.phone}</div>
-                          <div className="text-gray-500 text-xs">{farmer.email || '-'}</div>
+                          <div className="text-muted-foreground text-xs">{farmer.email || '-'}</div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -357,8 +290,8 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
                           farmer.status === 'approved' ? 'default' :
                             farmer.status === 'pending' ? 'secondary' : 'outline'
                         } className={
-                          farmer.status === 'approved' ? 'bg-green-100 text-green-800' :
-                            farmer.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600'
+                          farmer.status === 'approved' ? 'bg-status-success-soft text-status-success' :
+                            farmer.status === 'pending' ? 'bg-status-warning-soft text-status-warning' : 'text-muted-foreground'
                         }>
                           {farmer.status}
                         </Badge>
@@ -583,23 +516,23 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <div className="text-sm font-medium text-gray-500">Full Name</div>
+                    <div className="text-sm font-medium text-muted-foreground">Full Name</div>
                     <div className="text-sm">{cluster.clusterLeadFirstName} {cluster.clusterLeadLastName}</div>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-gray-500">Phone</div>
+                    <div className="text-sm font-medium text-muted-foreground">Phone</div>
                     <div className="text-sm">{cluster.clusterLeadPhone}</div>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-gray-500">Email</div>
+                    <div className="text-sm font-medium text-muted-foreground">Email</div>
                     <div className="text-sm">{cluster.clusterLeadEmail}</div>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-gray-500">NIN</div>
+                    <div className="text-sm font-medium text-muted-foreground">NIN</div>
                     <div className="text-sm">{cluster.clusterLeadNIN || 'N/A'}</div>
                   </div>
                   <div className="col-span-2">
-                    <div className="text-sm font-medium text-gray-500">Address</div>
+                    <div className="text-sm font-medium text-muted-foreground">Address</div>
                     <div className="text-sm">{cluster.clusterLeadAddress || 'N/A'}</div>
                   </div>
                 </div>
@@ -614,19 +547,19 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <div className="text-sm font-medium text-gray-500">Bank Name</div>
+                    <div className="text-sm font-medium text-muted-foreground">Bank Name</div>
                     <div className="text-sm">{cluster.clusterLeadBankName || 'N/A'}</div>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-gray-500">Account Number</div>
+                    <div className="text-sm font-medium text-muted-foreground">Account Number</div>
                     <div className="text-sm">{cluster.clusterLeadAccountNumber || 'N/A'}</div>
                   </div>
                   <div className="col-span-2">
-                    <div className="text-sm font-medium text-gray-500">Account Name</div>
+                    <div className="text-sm font-medium text-muted-foreground">Account Name</div>
                     <div className="text-sm">{cluster.clusterLeadAccountName || 'N/A'}</div>
                   </div>
                   <div>
-                    <div className="text-sm font-medium text-gray-500">BVN</div>
+                    <div className="text-sm font-medium text-muted-foreground">BVN</div>
                     <div className="text-sm">{cluster.clusterLeadBVN || 'N/A'}</div>
                   </div>
                 </div>

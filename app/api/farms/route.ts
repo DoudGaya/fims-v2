@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
+import { registryPage, farmRegistryWhere, farmRegistryOrder } from '@/lib/registry-query';
 
 const farmSchema = z.object({
   farmerId: z.string().min(1, "Farmer ID is required"),
@@ -49,17 +50,8 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const farmerId = searchParams.get('farmerId');
-
-    const skip = (page - 1) * limit;
-
-    let whereClause: any = {};
-    
-    if (farmerId) {
-      whereClause.farmerId = farmerId;
-    }
+    const {page, limit, skip} = registryPage(searchParams, 50);
+    const whereClause = farmRegistryWhere(searchParams);
 
     // If not admin, restrict to agent's farmers
     // Note: Assuming session.user.id is the agent's ID and role is available
@@ -95,7 +87,7 @@ export async function GET(request: Request) {
             }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: farmRegistryOrder(searchParams.get('sort')),
         skip,
         take: limit,
       }),

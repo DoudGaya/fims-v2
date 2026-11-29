@@ -6,8 +6,12 @@ import Link from 'next/link';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { credentialErrorMessages } from '@/lib/auth-messages';
 
 const errorMessages: Record<string, { title: string; description: string }> = {
+  AuthServiceUnavailable: { title: 'Sign-in temporarily unavailable', description: credentialErrorMessages.AuthServiceUnavailable },
+  AccountInactive: { title: 'Account inactive', description: credentialErrorMessages.AccountInactive },
+  AgentMobileOnly: { title: 'Mobile access required', description: credentialErrorMessages.AgentMobileOnly },
   Configuration: {
     title: 'Authentication Configuration Error',
     description: 'There is a problem with the server configuration. Please contact your administrator.',

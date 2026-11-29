@@ -1,5 +1,6 @@
 'use client';
 
+import { FormSectionNav, PageHeader } from '@/components/workspace/patterns';
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -7,9 +8,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { usePermissions } from '@/components/PermissionProvider';
-import { PERMISSIONS } from '@/lib/permissions';
+
 import Link from 'next/link';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,26 +110,18 @@ export default function CreateClusterPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      <div className="flex items-center gap-4">
-        <Link href="/clusters">
-          <Button variant="outline" size="icon" className="rounded-lg shadow-xs">
-            <ArrowLeftIcon className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Create New Cluster</h1>
-          <p className="text-sm text-muted-foreground">Setup a new cluster region and assign its lead contact.</p>
-        </div>
-      </div>
+      <PageHeader title="Create cluster" description="Set up a cluster and assign its lead. Required fields are marked *." back={{href: "/clusters", label: "Clusters"}}/>
 
       {submitError && (
         <div className="bg-destructive/15 border-l-4 border-destructive p-4 rounded-md">
-          <p className="text-sm text-destructive-foreground font-medium">{submitError}</p>
+          <p className="text-sm text-destructive font-medium">{submitError}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <Card className="border-border shadow-xs">
+<FormSectionNav sections={[{"id":"section-cluster-details","label":"Cluster Details"},{"id":"section-cluster-lead-information","label":"Cluster Lead Information"}]}/>
+
+        <Card className="border-border shadow-xs" id="section-cluster-details">
           <CardHeader>
             <CardTitle className="text-lg font-bold text-foreground">Cluster Details</CardTitle>
             <CardDescription>Basic information about this cluster region.</CardDescription>
@@ -162,7 +155,7 @@ export default function CreateClusterPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border shadow-xs">
+        <Card className="border-border shadow-xs" id="section-cluster-lead-information">
           <CardHeader>
             <CardTitle className="text-lg font-bold text-foreground">Cluster Lead Information</CardTitle>
             <CardDescription>Personal, contact, and banking details of the assigned cluster lead.</CardDescription>

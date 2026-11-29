@@ -52,8 +52,8 @@ function ToggleGroup({
             onClick={() => onToggle(item)}
             className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${
               active
-                ? 'border-[#013358] bg-[#013358] text-white'
-                : 'border-[#DCEAF3] bg-white text-[#475569] hover:border-[#02426F] hover:text-[#013358]'
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-white text-muted-foreground hover:border-[#02426F] hover:text-primary'
             }`}
           >
             {item}
@@ -169,11 +169,11 @@ export default function AgriBusinessApplyPage() {
   if (status === 'success') {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#DCEAF3] text-[#013358]">
+        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#DCEAF3] text-primary">
           <CheckCircle2 className="h-9 w-9" />
         </div>
-        <h1 className="text-3xl font-bold text-[#1E293B] dark:text-white">Application received</h1>
-        <p className="mt-3 leading-7 text-[#475569] dark:text-muted-foreground">
+        <h1 className="text-3xl font-bold text-foreground dark:text-white">Application received</h1>
+        <p className="mt-3 leading-7 text-muted-foreground dark:text-muted-foreground">
           Thank you for your interest in partnering with CCSA. Your agri-business profile has
           been submitted for review and KYB follow-up.
         </p>
@@ -192,21 +192,21 @@ export default function AgriBusinessApplyPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-8 max-w-3xl">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#F3F8FC] px-3 py-1 text-sm font-bold text-[#013358]">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-bold text-primary">
           <ShieldCheck className="h-4 w-4" />
           Business onboarding and KYB
         </div>
-        <h1 className="text-3xl font-bold tracking-normal text-[#1E293B] dark:text-white">
+        <h1 className="text-3xl font-bold tracking-normal text-foreground dark:text-white">
           Apply for an agri-business partnership with CCSA.
         </h1>
-        <p className="mt-3 leading-7 text-[#475569] dark:text-muted-foreground">
+        <p className="mt-3 leading-7 text-muted-foreground dark:text-muted-foreground">
           Tell us about your organisation, where you work, and how you want to engage with
           farmers through FIMS and CCSA agri-entrepreneurship programmes.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="rounded-lg border border-[#DCEAF3] bg-white p-6 shadow-sm dark:bg-card">
+        <section className="rounded-lg border border-border bg-white p-6 shadow-sm dark:bg-card">
           <h2 className="text-lg font-bold">Business profile</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
@@ -251,7 +251,7 @@ export default function AgriBusinessApplyPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-[#DCEAF3] bg-white p-6 shadow-sm dark:bg-card">
+        <section className="rounded-lg border border-border bg-white p-6 shadow-sm dark:bg-card">
           <h2 className="text-lg font-bold">Contact and location</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
@@ -277,7 +277,7 @@ export default function AgriBusinessApplyPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-[#DCEAF3] bg-white p-6 shadow-sm dark:bg-card">
+        <section className="rounded-lg border border-border bg-white p-6 shadow-sm dark:bg-card">
           <h2 className="text-lg font-bold">Interest discovery</h2>
           <div className="mt-5 space-y-6">
             <div className="space-y-3">
@@ -295,7 +295,7 @@ export default function AgriBusinessApplyPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-[#DCEAF3] bg-white p-6 shadow-sm dark:bg-card">
+        <section className="rounded-lg border border-border bg-white p-6 shadow-sm dark:bg-card">
           <h2 className="text-lg font-bold">Partnership request</h2>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
@@ -330,8 +330,8 @@ export default function AgriBusinessApplyPage() {
 
         {error && <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div>}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[#F8FAFC] p-4">
-          <p className="max-w-xl text-sm text-[#475569]">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-background p-4">
+          <p className="max-w-xl text-sm text-muted-foreground">
             By submitting, your organisation agrees to be contacted by CCSA for KYB verification,
             partnership review, and programme fit assessment.
           </p>

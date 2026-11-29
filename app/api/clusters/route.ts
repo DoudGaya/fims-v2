@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
 import { getMobileUser } from '@/lib/mobileAuth';
+import { registryPage, clusterRegistryWhere, clusterRegistryOrder } from '@/lib/registry-query';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,23 +50,10 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const search = searchParams.get('search') || '';
+    const {page, limit, skip} = registryPage(searchParams, 50);
+    const whereClause = clusterRegistryWhere(searchParams);
 
-    const skip = (page - 1) * limit;
-
-    const whereClause = search ? {
-      OR: [
-        { title: { contains: search, mode: 'insensitive' as const } },
-        { description: { contains: search, mode: 'insensitive' as const } },
-        { clusterLeadFirstName: { contains: search, mode: 'insensitive' as const } },
-        { clusterLeadLastName: { contains: search, mode: 'insensitive' as const } },
-        { clusterLeadEmail: { contains: search, mode: 'insensitive' as const } },
-      ]
-    } : {};
-
-    const [clusters, total, activeClusters, totalFarmers, totalFarms, topClusters] = await Promise.all([
+    const [clusters, total, activeClusters, totalFarmers, totalFarms, topClusters, totalClusters] = await Promise.all([
       prisma.cluster.findMany({
         where: whereClause,
         include: {
@@ -73,7 +61,7 @@ export async function GET(request: Request) {
             select: { farmers: true }
           }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: clusterRegistryOrder(searchParams.get('sort')),
         skip,
         take: limit,
       }),
@@ -94,7 +82,8 @@ export async function GET(request: Request) {
             select: { farmers: true }
           }
         }
-      })
+      }),
+      prisma.cluster.count()
     ]);
 
     return NextResponse.json({
@@ -103,7 +92,7 @@ export async function GET(request: Request) {
       currentPage: page,
       totalPages: Math.ceil(total / limit),
       stats: {
-        totalClusters: total, // Using total from search might be misleading for overall stats, but usually stats are global. Let's make stats GLOBAL.
+        totalClusters,
         activeClusters,
         totalFarmers,
         totalFarms

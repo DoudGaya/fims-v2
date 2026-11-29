@@ -1,11 +1,8 @@
+import { publicMetadata } from '@/lib/seo';
 import Link from 'next/link';
 import Image from 'next/image';
 
-export const metadata = {
-  title: 'FIMS API Documentation | CCSA',
-  description:
-    'Official documentation for the CCSA Farmer Information Management System (FIMS) Public REST API. Learn how to authenticate, query farmer and farm records, and integrate with FIMS data.',
-};
+export const metadata = publicMetadata('/docs');
 
 /* ─── small UI helpers ─────────────────────────────────────────── */
 
@@ -25,7 +22,7 @@ function Heading({ level, id, children }: { level: 2 | 3; id: string; children: 
 
 function Code({ children }: { children: string }) {
   return (
-    <code className="bg-gray-100 dark:bg-gray-800 text-[#013358] dark:text-blue-300 px-1.5 py-0.5 rounded text-sm font-mono">
+    <code className="bg-gray-100 dark:bg-gray-800 text-primary dark:text-primary px-1.5 py-0.5 rounded text-sm font-mono">
       {children}
     </code>
   );
@@ -42,10 +39,10 @@ function CodeBlock({ children }: { children: string }) {
 function Badge({ children, color = 'green' }: { children: React.ReactNode; color?: 'green' | 'blue' | 'yellow' | 'red' | 'navy' }) {
   const colors: Record<string, string> = {
     green: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
-    blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
+    blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-primary',
     yellow: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
     red: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
-    navy: 'bg-[#013358]/10 dark:bg-blue-900/30 text-[#013358] dark:text-blue-300',
+    navy: 'bg-primary/10 dark:bg-blue-900/30 text-primary dark:text-primary',
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${colors[color]}`}>
@@ -60,7 +57,7 @@ function Alert({ type, children }: { type: 'info' | 'warning'; children: React.R
       className={`rounded-lg p-4 my-4 text-sm ${
         type === 'warning'
           ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200'
-          : 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-200'
+          : 'bg-blue-50 dark:bg-accent border border-blue-200 dark:border-blue-700 text-blue-800 dark:text-blue-200'
       }`}
     >
       {children}
@@ -109,7 +106,7 @@ function Endpoint({
               <tbody className="text-gray-600 dark:text-gray-400">
                 {params.map((p) => (
                   <tr key={p.name} className="border-b border-gray-50 dark:border-gray-800">
-                    <td className="py-1.5 pr-4 font-mono text-xs text-[#013358] dark:text-blue-300">{p.name}</td>
+                    <td className="py-1.5 pr-4 font-mono text-xs text-primary dark:text-primary">{p.name}</td>
                     <td className="py-1.5 pr-4">{p.type}</td>
                     <td className="py-1.5 pr-4">{p.required ? 'Yes' : 'No'}</td>
                     <td className="py-1.5">{p.description}</td>
@@ -134,7 +131,7 @@ export default function ApiDocsPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
       {/* Hero */}
-      <div className="bg-[#013358] text-white">
+      <div className="bg-primary text-white">
         <div className="max-w-5xl mx-auto px-6 py-16">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
             <div className=" backdrop-blur-sm rounded-lg px-3 py-1.5 flex items-center">
@@ -159,7 +156,7 @@ export default function ApiDocsPage() {
                           href={`${BASE}/api/v1/openapi.json`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-white text-[#013358] font-medium text-sm px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors"
+              className="inline-flex items-center gap-2 bg-white text-primary font-medium text-sm px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors"
             >
               Download OpenAPI Spec
             </a>
@@ -193,7 +190,7 @@ export default function ApiDocsPage() {
                 ['#changelog', 'Changelog'],
               ].map(([href, label]) => (
                 <li key={href}>
-                  <a href={href} className="hover:text-[#013358] dark:hover:text-blue-300 transition-colors">
+                  <a href={href} className="hover:text-primary dark:hover:text-blue-300 transition-colors">
                     {label}
                   </a>
                 </li>
@@ -278,7 +275,7 @@ export default function ApiDocsPage() {
                 ['analytics:read', 'GET /api/v1/analytics'],
               ].map(([scope, endpoints]) => (
                 <tr key={scope}>
-                  <td className="py-2 px-4 font-mono text-xs text-[#013358] dark:text-blue-300">{scope}</td>
+                  <td className="py-2 px-4 font-mono text-xs text-primary dark:text-primary">{scope}</td>
                   <td className="py-2 px-4 text-gray-600 dark:text-gray-400">{endpoints}</td>
                 </tr>
               ))}
@@ -346,7 +343,7 @@ export default function ApiDocsPage() {
                 ['contact', 'phone, email, whatsAppNumber', 'Redacted'],
               ].map(([group, fields, def]) => (
                 <tr key={group}>
-                  <td className="py-2 px-4 font-mono text-xs text-[#013358] dark:text-blue-300">{group}</td>
+                  <td className="py-2 px-4 font-mono text-xs text-primary dark:text-primary">{group}</td>
                   <td className="py-2 px-4 font-mono text-xs">{fields}</td>
                   <td className="py-2 px-4">
                     <Badge color="yellow">{def}</Badge>
@@ -560,7 +557,7 @@ export default function ApiDocsPage() {
           <div className="mt-16 pt-8 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
             &copy; {new Date().getFullYear()} Centre for Climate Smart Agriculture (CCSA), Cosmopolitan University Abuja.
             All rights reserved.{' '}
-            <a href="mailto:api@cosmopolitan.edu.ng" className="text-[#013358] dark:text-blue-300 hover:underline">
+            <a href="mailto:api@cosmopolitan.edu.ng" className="text-primary dark:text-primary hover:underline">
               api@cosmopolitan.edu.ng
             </a>
           </div>
