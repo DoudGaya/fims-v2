@@ -50,6 +50,8 @@ import {
   ArrowPathIcon,
   TrashIcon,
   DocumentTextIcon,
+  PhoneIcon,
+  ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 
 function HouseholdsDirectoryContent() {
@@ -94,6 +96,129 @@ function HouseholdsDirectoryContent() {
   const [targetHousehold, setTargetHousehold] = useState<any | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
   const [isSubmittingDelete, setIsSubmittingDelete] = useState(false);
+
+  // Phone verification & bulk audit state
+  const [phoneAuditOpen, setPhoneAuditOpen] = useState(false);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditData, setAuditData] = useState<any | null>(null);
+  const [batchRunning, setBatchRunning] = useState<string | null>(null);
+  const [batchResultMsg, setBatchResultMsg] = useState<string | null>(null);
+
+  // Single-row phone verification modal
+  const [verifyPhoneHousehold, setVerifyPhoneHousehold] = useState<any | null>(null);
+  const [otpVerificationId, setOtpVerificationId] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [phoneVerifyBusy, setPhoneVerifyBusy] = useState(false);
+  const [phoneVerifyMsg, setPhoneVerifyMsg] = useState<string | null>(null);
+
+  const loadPhoneAudit = async () => {
+    setAuditLoading(true);
+    setBatchResultMsg(null);
+    try {
+      const res = await fetch("/api/households/verify-phones");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to audit phones");
+      setAuditData(data);
+    } catch (e: any) {
+      setBatchResultMsg(`Audit error: ${e.message}`);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const runBatchPhoneVerify = async (mode: "nimc_match" | "termii_status") => {
+    setBatchRunning(mode);
+    setBatchResultMsg(null);
+    try {
+      const res = await fetch("/api/households/verify-phones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, limit: 25 }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Batch verification failed");
+      setBatchResultMsg(
+        mode === "nimc_match"
+          ? `NIMC Match: checked ${data.checked}, verified ${data.verified}, mismatched ${data.mismatched}, failed ${data.failed}.`
+          : `Termii SIM Status: checked ${data.checked}, active & verified ${data.verified}, unreachable ${data.unreachable}, failed ${data.failed}.`
+      );
+      await Promise.all([loadPhoneAudit(), fetchHouseholds()]);
+    } catch (e: any) {
+      setBatchResultMsg(`Error: ${e.message}`);
+    } finally {
+      setBatchRunning(null);
+    }
+  };
+
+  const handleSendSingleOtp = async () => {
+    if (!verifyPhoneHousehold) return;
+    setPhoneVerifyBusy(true);
+    setPhoneVerifyMsg(null);
+    try {
+      const res = await fetch("/api/households/verify-phones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "send_otp", householdId: verifyPhoneHousehold.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP");
+      setOtpVerificationId(data.verificationId);
+      setPhoneVerifyMsg("OTP sent via Termii SMS. Enter the 6-digit code below.");
+    } catch (e: any) {
+      setPhoneVerifyMsg(`Error: ${e.message}`);
+    } finally {
+      setPhoneVerifyBusy(false);
+    }
+  };
+
+  const handleVerifySingleOtp = async () => {
+    if (!verifyPhoneHousehold || !otpVerificationId || !otpCode.trim()) return;
+    setPhoneVerifyBusy(true);
+    setPhoneVerifyMsg(null);
+    try {
+      const res = await fetch("/api/households/verify-phones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "verify_otp",
+          householdId: verifyPhoneHousehold.id,
+          verificationId: otpVerificationId,
+          code: otpCode.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid OTP code");
+      setVerifyPhoneHousehold(null);
+      setOtpVerificationId(null);
+      setOtpCode("");
+      await fetchHouseholds();
+    } catch (e: any) {
+      setPhoneVerifyMsg(`Error: ${e.message}`);
+    } finally {
+      setPhoneVerifyBusy(false);
+    }
+  };
+
+  const handleManualVerifyPhone = async () => {
+    if (!verifyPhoneHousehold) return;
+    setPhoneVerifyBusy(true);
+    setPhoneVerifyMsg(null);
+    try {
+      const res = await fetch("/api/households/verify-phones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "manual_verify", householdId: verifyPhoneHousehold.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to verify phone");
+      setVerifyPhoneHousehold(null);
+      await fetchHouseholds();
+    } catch (e: any) {
+      setPhoneVerifyMsg(`Error: ${e.message}`);
+    } finally {
+      setPhoneVerifyBusy(false);
+    }
+  };
 
   const handleDeleteRequest = async () => {
     if (!targetHousehold || !deleteReason.trim()) return;
@@ -233,6 +358,17 @@ function HouseholdsDirectoryContent() {
               className={`size-4 ${loading ? "animate-spin" : ""}`}
             />{" "}
             Refresh
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setPhoneAuditOpen(true);
+              loadPhoneAudit();
+            }}
+            className="gap-1.5 border-border text-primary hover:bg-muted"
+          >
+            <ShieldCheckIcon className="size-4" /> Verify Phones
           </Button>
           <Button
             variant="outline"
@@ -516,12 +652,19 @@ function HouseholdsDirectoryContent() {
                                 Validated
                               </Badge>
                             ) : (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px] bg-status-warning-soft text-status-warning border-amber-200 py-0 px-1"
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setVerifyPhoneHousehold(h);
+                                  setOtpVerificationId(null);
+                                  setOtpCode("");
+                                  setPhoneVerifyMsg(null);
+                                }}
+                                title="Click to validate this phone number"
+                                className="inline-flex items-center rounded-full border border-amber-200 bg-status-warning-soft px-1.5 py-0 text-[10px] font-medium text-status-warning hover:bg-amber-100 cursor-pointer"
                               >
-                                Not Validated
-                              </Badge>
+                                Not Validated • Verify
+                              </button>
                             )}
                             {h.headNin && (
                               <span className="font-mono bg-muted px-1 rounded text-[11px]">
@@ -794,6 +937,199 @@ function HouseholdsDirectoryContent() {
               onClick={handleDeleteRequest}
             >
               {isSubmittingDelete ? "Submitting…" : "Submit Deletion Request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Phone Audit & Batch Verification Modal */}
+      <Dialog open={phoneAuditOpen} onOpenChange={setPhoneAuditOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheckIcon className="size-5 text-primary" />
+              Household Phone Audit & Batch Verification
+            </DialogTitle>
+            <DialogDescription>
+              Audit invalid formats and duplicate numbers, then batch-verify unvalidated phone numbers via NIMC match or Termii SIM status.
+            </DialogDescription>
+          </DialogHeader>
+
+          {auditLoading && !auditData ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              Running format & duplicate audit…
+            </div>
+          ) : auditData ? (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div className="rounded-lg border p-2.5">
+                  <p className="text-[11px] text-muted-foreground">Total</p>
+                  <p className="text-lg font-bold">{auditData.summary.total}</p>
+                </div>
+                <div className="rounded-lg border p-2.5 bg-emerald-50/50">
+                  <p className="text-[11px] text-emerald-700">Validated</p>
+                  <p className="text-lg font-bold text-emerald-700">{auditData.summary.verifiedCount}</p>
+                </div>
+                <div className="rounded-lg border p-2.5 bg-amber-50/50">
+                  <p className="text-[11px] text-amber-700">Not Validated</p>
+                  <p className="text-lg font-bold text-amber-700">{auditData.summary.unverifiedCount}</p>
+                </div>
+                <div className="rounded-lg border p-2.5">
+                  <p className="text-[11px] text-muted-foreground">Invalid Format</p>
+                  <p className="text-lg font-bold text-red-600">{auditData.summary.invalidFormatCount}</p>
+                </div>
+                <div className="rounded-lg border p-2.5">
+                  <p className="text-[11px] text-muted-foreground">Duplicates</p>
+                  <p className="text-lg font-bold text-amber-600">{auditData.summary.duplicateNumbersCount}</p>
+                </div>
+              </div>
+
+              {batchResultMsg && (
+                <div className="rounded-lg border bg-muted/60 p-3 text-xs font-medium">
+                  {batchResultMsg}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  disabled={Boolean(batchRunning) || !auditData.capabilities?.hasNimc || auditData.summary.nimcMatchableCount === 0}
+                  onClick={() => runBatchPhoneVerify("nimc_match")}
+                  className="gap-1.5"
+                >
+                  {batchRunning === "nimc_match" ? "Matching NIMC…" : `Verify via NIMC Match (Batch 25 • ${auditData.summary.nimcMatchableCount} eligible)`}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={Boolean(batchRunning) || !auditData.capabilities?.hasTermii || auditData.summary.unverifiedCount === 0}
+                  onClick={() => runBatchPhoneVerify("termii_status")}
+                  className="gap-1.5"
+                >
+                  {batchRunning === "termii_status" ? "Checking Termii…" : "Verify Active SIMs via Termii (Batch 25)"}
+                </Button>
+              </div>
+
+              {auditData.duplicates?.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    Duplicate Phone Numbers (Top {auditData.duplicates.length})
+                  </p>
+                  <div className="max-h-36 overflow-y-auto rounded-lg border divide-y text-xs">
+                    {auditData.duplicates.map((d: any) => (
+                      <div key={d.phone} className="p-2 flex items-center justify-between gap-2">
+                        <span className="font-mono font-semibold">{d.phone}</span>
+                        <span className="text-muted-foreground truncate">
+                          {d.count} households ({d.households.slice(0, 2).map((x: any) => x.houseNumber).join(", ")})
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {auditData.invalidFormat?.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-red-600">
+                    Invalid Nigerian GSM Format (Top {auditData.invalidFormat.length})
+                  </p>
+                  <div className="max-h-32 overflow-y-auto rounded-lg border divide-y text-xs">
+                    {auditData.invalidFormat.map((inv: any) => (
+                      <div key={inv.id} className="p-2 flex items-center justify-between gap-2">
+                        <span className="font-mono">{inv.houseNumber}</span>
+                        <span>{inv.name}</span>
+                        <span className="font-mono text-red-600">{inv.phone || "Empty"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setPhoneAuditOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Single Household Phone Verification Modal */}
+      <Dialog
+        open={Boolean(verifyPhoneHousehold)}
+        onOpenChange={(open) => {
+          if (!open) setVerifyPhoneHousehold(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <PhoneIcon className="size-5 text-primary" />
+              Validate Household Phone
+            </DialogTitle>
+            <DialogDescription>
+              Send an SMS OTP via Termii or mark verified after confirming by phone call.
+            </DialogDescription>
+          </DialogHeader>
+
+          {verifyPhoneHousehold && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg border bg-muted p-3 space-y-1">
+                <p className="font-semibold">
+                  {verifyPhoneHousehold.headFirstName} {verifyPhoneHousehold.headLastName}
+                </p>
+                <p className="text-xs font-mono text-muted-foreground">
+                  {verifyPhoneHousehold.houseNumber} • Phone: {verifyPhoneHousehold.headPhone}
+                </p>
+              </div>
+
+              {phoneVerifyMsg && (
+                <div className="rounded-md border bg-muted/60 p-2.5 text-xs">{phoneVerifyMsg}</div>
+              )}
+
+              {otpVerificationId && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="otp-code" className="text-xs font-medium">
+                    6-Digit OTP Code
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="otp-code"
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value)}
+                      placeholder="123456"
+                      maxLength={6}
+                    />
+                    <Button
+                      size="sm"
+                      disabled={phoneVerifyBusy || otpCode.trim().length < 4}
+                      onClick={handleVerifySingleOtp}
+                    >
+                      Confirm OTP
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={phoneVerifyBusy}
+              onClick={handleSendSingleOtp}
+            >
+              {otpVerificationId ? "Resend Termii OTP" : "Send Termii OTP"}
+            </Button>
+            <Button
+              size="sm"
+              disabled={phoneVerifyBusy}
+              onClick={handleManualVerifyPhone}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              Mark Validated
             </Button>
           </DialogFooter>
         </DialogContent>
