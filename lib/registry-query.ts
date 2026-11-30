@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { activityPeriod } from './reporting/agent-metrics';
 
 export function registryPage(params: URLSearchParams, defaultLimit = 20) {
   const positive = (value: string | null, fallback: number, max: number) => value && /^\d+$/.test(value) && Number(value) > 0 ? Math.min(Number(value), max) : fallback;
@@ -49,7 +50,7 @@ export function clusterRegistryOrder(sort: string | null): Prisma.ClusterOrderBy
   return [primary, {id: "asc"}];
 }
 
-export const MOBILE_AGENT_ROLES = ['agent', 'household_agent', 'data_correction_agent', 'survey_agent', 'agri_business_agent'];
+export const MOBILE_AGENT_ROLES = ['agent', 'field_agent', 'household_agent', 'data_correction_agent', 'survey_agent', 'agri_business_agent'];
 export const AGENT_TYPES: Record<string, string> = {enrollment: 'agent', household: 'household_agent', correction: 'data_correction_agent', survey: 'survey_agent', agribusiness: 'agri_business_agent'};
 
 /** Shared by the registry and CSV export so exported rows use the applied scope. */
@@ -78,12 +79,8 @@ export function agentRegistryWhere(params: URLSearchParams): Prisma.UserWhereInp
 }
 
 export function agentPerformanceWhere(params: URLSearchParams): Prisma.FarmerWhereInput {
-  const start = params.get('startDate');
-  const end = params.get('endDate');
-  const createdAt: Prisma.DateTimeFilter = {};
-  if (start && !Number.isNaN(Date.parse(start))) createdAt.gte = new Date(start);
-  if (end && !Number.isNaN(Date.parse(end))) createdAt.lte = new Date(end);
-  return Object.keys(createdAt).length ? {createdAt} : {};
+  const { start, end } = activityPeriod(params);
+  return { createdAt: { ...(start ? {gte: start} : {}), lt: end } };
 }
 
 export function agentRegistryOrder(sort: string | null): Prisma.UserOrderByWithRelationInput[] {

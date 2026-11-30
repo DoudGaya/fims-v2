@@ -2,6 +2,20 @@ import type { ReportFilters } from "./catalog";
 
 const DAY = 86_400_000;
 export class ReportInputError extends Error {}
+/** Reuse the displayed report's creation cutoff in subsequent downloads. */
+export function reportInstant(value: string | null, now = new Date()) {
+  if (!value) return now;
+  const instant = new Date(value);
+  if (
+    !/^\d{4}-\d{2}-\d{2}T/.test(value) ||
+    !Number.isFinite(instant.getTime()) ||
+    instant > now
+  )
+    throw new ReportInputError(
+      "Invalid report cutoff. Refresh the report and retry.",
+    );
+  return instant;
+}
 export function dayInLagos(date: Date) {
   return new Date(date.getTime() + 3_600_000).toISOString().slice(0, 10);
 }

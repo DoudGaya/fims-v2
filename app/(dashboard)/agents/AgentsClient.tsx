@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { usePermissions } from '@/components/PermissionProvider';
 import { PERMISSIONS } from '@/lib/permissions';
-import { PlusIcon, ArrowPathIcon, EllipsisHorizontalIcon, PencilIcon, TrashIcon, UserIcon, ArrowDownTrayIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, ArrowPathIcon, EllipsisHorizontalIcon, PencilIcon, TrashIcon, UserIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 
 
 
@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+import { AgentExportDialog } from '@/components/reporting/record-export';
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -49,6 +50,8 @@ interface Agent {
   isActive: boolean;
   lastLogin: string;
   createdAt: string;
+  performanceCount: number;
+  performanceUnit: string;
   surveyCount: number;
   householdCount?: number;
   _count: {
@@ -121,7 +124,7 @@ export default function AgentsClient() {
   const [loading, setLoading] = useState(true);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
+
   const [copiedApplyLink, setCopiedApplyLink] = useState(false);
 
   const handleCopyApplicationLink = async () => {
@@ -137,6 +140,8 @@ export default function AgentsClient() {
     }
   };
   const [error, setError] = useState<string | null>(null);
+
+  const [reportCutoff,setReportCutoff]=useState('');
 
   // Batch selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -164,7 +169,7 @@ export default function AgentsClient() {
           const res = await fetch('/api/locations/states');
           if (res.ok) {
             const data = await res.json();
-            
+
             let rawList: LocationOption[] = [];
             if (Array.isArray(data)) rawList = data;
             else if (Array.isArray(data.data)) rawList = data.data;
@@ -221,6 +226,7 @@ export default function AgentsClient() {
       const data = await res.json();
       if (controller.signal.aborted) return;
       setAgents(data.agents);
+      setReportCutoff(data.generatedAt);
       setPagination(prev => ({ ...prev, ...data.pagination, page: Math.min(data.pagination.page, Math.max(1, data.pagination.pages)) }));
       setError(null);
     } catch (err: unknown) {
@@ -324,34 +330,6 @@ export default function AgentsClient() {
   };
 
 
-  const handleExport = async () => {
-    try {
-      setDownloading(true);
-      const params = new URLSearchParams(appliedFilters);
-
-      const response = await fetch(`/api/agents/export?${params.toString()}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to generate report');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `agents_report_${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error('Export failed:', error);
-      alert('Failed to generate report. Please try again.');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
   if (status === 'loading' || permissionsLoading) {
     return <div className="p-8 text-center">Loading...</div>;
   }
@@ -400,7 +378,7 @@ export default function AgentsClient() {
     <div className="workspace-page registry-page space-y-5 pb-6">
       <PageHeader title="Agents" description="Find field agents, manage assignments, and review recruitment." actions={<>
         <Button variant="outline" onClick={handleCopyApplicationLink}><ClipboardDocumentIcon className="h-4 w-4"/>{copiedApplyLink ? 'Link copied' : 'Application link'}</Button>
-        {hasPermission(PERMISSIONS.AGENTS_READ) && <Button variant="outline" onClick={handleExport} disabled={downloading}><ArrowDownTrayIcon className="h-4 w-4"/>{downloading ? 'Exporting…' : 'Export CSV'}</Button>}
+        {hasPermission(PERMISSIONS.AGENTS_READ) && <AgentExportDialog filters={{...appliedFilters,...(reportCutoff?{asOf:reportCutoff}:{})}} selectedIds={Array.from(selectedIds)}/>}
         {hasPermission(PERMISSIONS.AGENTS_CREATE) && <Button asChild><Link href="/agents/create"><PlusIcon className="h-4 w-4"/>Add agent</Link></Button>}
       </>}/>
       <RecordSummary dataset="agents" note="Across all agent accounts" items={[
@@ -426,7 +404,7 @@ export default function AgentsClient() {
           <FilterField label="Sort by"><select aria-label="Sort agents" value={sort} onChange={e => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></FilterField>
           <FilterField label="Farmer activity from"><Input type="date" aria-label="Farmer activity from" value={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, from: e.target.value ? new Date(`${e.target.value}T00:00:00+01:00`) : undefined}))}/></FilterField>
           <FilterField label="Farmer activity to"><Input type="date" aria-label="Farmer activity to" min={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined} value={dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, to: e.target.value ? new Date(`${e.target.value}T23:59:59.999+01:00`) : undefined}))}/></FilterField>
-        </div><p className="text-xs text-muted-foreground mt-3">Activity dates affect farmer enrollment counts; other performance counts cover all recorded activity.</p></div>}
+        </div><p className="text-xs text-muted-foreground mt-3">Activity dates apply to farmers, households, survey responses, submitted corrections and agri-business records. End dates include the full day in Africa/Lagos.</p></div>}
         <FilterSummary filtered={filtered} pending={filtersPending}/>
       </form>
 
@@ -521,63 +499,7 @@ export default function AgentsClient() {
                     {getRoleTypeBadge(agent.role)}
                   </TableCell>
                   <TableCell>
-                    {agent.role === 'agent' && (
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-primary">{agent._count.farmers}</span>
-                          <span className="text-xs text-muted-foreground">enrolled</span>
-                        </div>
-                        {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
-                        )}
-                      </div>
-                    )}
-                    {agent.role === 'household_agent' && (
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-status-success dark:text-teal-400">
-                            {agent.householdCount ?? agent._count?.capturedHouseholds ?? 0}
-                          </span>
-                          <span className="text-xs text-muted-foreground">households</span>
-                        </div>
-                        {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
-                        )}
-                      </div>
-                    )}
-                    {agent.role === 'data_correction_agent' && (
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-status-warning dark:text-amber-400">{agent.agent?.totalFarmersRegistered ?? 0}</span>
-                          <span className="text-xs text-muted-foreground">corrected</span>
-                        </div>
-                        {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
-                        )}
-                      </div>
-                    )}
-                    {agent.role === 'survey_agent' && (
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-[#3B82F6]">{agent.surveyCount}</span>
-                          <span className="text-xs text-muted-foreground">surveys</span>
-                        </div>
-                        {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
-                        )}
-                      </div>
-                    )}
-                    {agent.role === 'agri_business_agent' && (
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">Commercial</span>
-                          <span className="text-xs text-muted-foreground">stakeholders</span>
-                        </div>
-                        {agent.agent?.performanceRating != null && (
-                          <div className="text-[11px] text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0</div>
-                        )}
-                      </div>
-                    )}
+                    <div className="flex flex-col gap-0.5"><div className="flex items-center gap-1.5"><span className="text-sm font-semibold text-primary">{agent.performanceCount.toLocaleString()}</span><span className="text-xs text-muted-foreground">{agent.performanceUnit}</span></div>{agent.agent?.performanceRating != null && <span className="text-xs text-muted-foreground">{agent.agent.performanceRating.toFixed(1)} / 5.0 rating</span>}</div>
                   </TableCell>
                   {visible("joined") && <TableCell className="text-muted-foreground">{new Date(agent.createdAt).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos'})}</TableCell>}
                   <TableCell className="text-right">

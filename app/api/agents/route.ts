@@ -4,11 +4,13 @@ import { authOptions } from '@/lib/authOptions';
 export const dynamic = "force-dynamic";
 import prisma from '@/lib/prisma';
 import { PERMISSIONS } from '@/lib/permissions';
-import { agentRegistryWhere, agentPerformanceWhere, agentRegistryOrder, registryPage, MOBILE_AGENT_ROLES, AGENT_TYPES as AGENT_TYPE_ROLE_MAP } from '@/lib/registry-query';
+import { agentRegistryWhere, agentRegistryOrder, registryPage, MOBILE_AGENT_ROLES, AGENT_TYPES as AGENT_TYPE_ROLE_MAP } from '@/lib/registry-query';
 import { auth as firebaseAuth } from '@/lib/firebase-admin';
 import ProductionLogger from '@/lib/productionLogger';
 import bcrypt from 'bcryptjs';
-import { getCached, cacheKey, invalidateByPrefix } from '@/lib/cache';
+import { invalidateByPrefix } from '@/lib/cache';
+import { getAgentPerformance } from '@/lib/reporting/agent-performance';
+import { ReportInputError } from '@/lib/reporting/periods';
 
 // Helper to check permissions
 const checkPermission = (permissions: string[] | undefined, permission: string) => {
@@ -32,14 +34,11 @@ export async function GET(req: NextRequest) {
     }
 
     const searchParams = req.nextUrl.searchParams;
+    const generatedAt=new Date();
     const {page, limit, skip} = registryPage(searchParams, 50);
     const where = agentRegistryWhere(searchParams);
-    const farmersWhere = agentPerformanceWhere(searchParams);
-    const scope = Object.fromEntries(searchParams);
-
-    // Execute query — cache keyed by all filter/pagination params
-    const key = cacheKey('agents', {...scope, page, limit});
-    const result = await getCached(key, 300, async () => {
+    where.createdAt={lt:generatedAt};
+    const result = await (async () => {
     const [agents, total] = await Promise.all([
       prisma.user.findMany({
         where,
@@ -57,14 +56,6 @@ export async function GET(req: NextRequest) {
           isActive: true,
           lastLogin: true,
           createdAt: true,
-          _count: {
-            select: {
-              farmers: {
-                where: farmersWhere
-              },
-              capturedHouseholds: true,
-            }
-          },
           agent: {
             select: {
               state: true,
@@ -84,29 +75,14 @@ export async function GET(req: NextRequest) {
       prisma.user.count({ where })
     ]);
 
-      // Build survey-response count map for survey agents on this page
-      const surveyAgentIds = agents
-        .filter(a => a.role === 'survey_agent')
-        .map(a => a.id);
-      const surveyCountMap: Record<string, number> = {};
-      if (surveyAgentIds.length > 0) {
-        const rows = await prisma.surveyResponse.groupBy({
-          by: ['submittedByUserId'],
-          where: { submittedByUserId: { in: surveyAgentIds } },
-          _count: { id: true },
-        });
-        for (const row of rows) {
-          if (row.submittedByUserId) surveyCountMap[row.submittedByUserId] = row._count.id;
-        }
-      }
-
-      const agentsWithPerf = agents.map(a => ({
-        ...a,
-        surveyCount: surveyCountMap[a.id] ?? 0,
-        householdCount: a._count?.capturedHouseholds ?? 0,
-      }));
+      const performance = await getAgentPerformance(agents, searchParams,generatedAt);
+      const agentsWithPerf = agents.map(agent => {
+        const metrics = performance.get(agent.id)!;
+        return { ...agent, ...metrics, _count: { farmers: metrics.farmerCount, capturedHouseholds: metrics.householdCount } };
+      });
 
       return {
+        generatedAt:generatedAt.toISOString(),
         agents: agentsWithPerf,
         pagination: {
           page,
@@ -115,11 +91,12 @@ export async function GET(req: NextRequest) {
           pages: Math.ceil(total / limit)
         }
       };
-    });
+    })();
 
-    return NextResponse.json(result);
+    return NextResponse.json(result,{headers:{'Cache-Control':'private, no-store',Vary:'Cookie'}});
 
   } catch (error) {
+    if(error instanceof ReportInputError)return NextResponse.json({error:error.message},{status:400});
     console.error('Error fetching agents:', error);
     if (error instanceof Error) {
         console.error('Error stack:', error.stack);

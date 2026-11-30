@@ -10,7 +10,10 @@
     "postinstall": "prisma generate",
     "seed": "tsx prisma/seed.ts",
     "test:reporting": "tsx tests/reporting.test.ts",
-    "check:reporting": "tsx tests/reporting.integration.ts"
+    "check:reporting": "tsx tests/reporting.integration.ts",
+    "test:reporting-exports": "tsx tests/reporting-exports.test.ts",
+    "check:reporting-exports": "tsx tests/reporting-exports.integration.ts",
+    "check:reporting-quality": "tsx tests/reporting-quality.integration.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -49,8 +52,10 @@
     "clsx": "^2.1.1",
     "cn": "^0.5.0",
     "date-fns": "^4.1.0",
+    "exceljs": "^4.4.0",
     "firebase-admin": "^13.6.0",
     "jspdf": "^4.1.0",
+    "jspdf-autotable": "^5.0.9",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.562.0",
     "maplibre-gl": "^5.18.0",

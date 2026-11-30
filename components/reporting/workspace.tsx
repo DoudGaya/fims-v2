@@ -22,7 +22,6 @@ import {
   Loader2,
   MapPin,
   Plus,
-  Printer,
   RefreshCw,
   Save,
   ShieldCheck,
@@ -46,13 +45,16 @@ import {
   REPORT_DATASETS,
   DEFAULT_REPORT_FILTERS,
   changePercent,
-  csvCell,
   type DatasetId,
   type DatasetReport,
   type ReportFilters,
   type ReportingResponse,
   type ReportView,
 } from "@/lib/reporting/catalog";
+
+import { summaryDocument } from "@/lib/reporting/export-model";
+import { rateLabel } from "@/lib/reporting/rates";
+import { RecordExportBuilder, saveDownload } from "./record-export";
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-NG", { maximumFractionDigits: 1 }).format(value);
@@ -202,9 +204,7 @@ function Ranking({
             )}
             <strong>
               {fmt(p.value)}
-              <small>
-                {total ? `${((p.value / total) * 100).toFixed(1)}%` : "—"}
-              </small>
+              <small>{rateLabel(p.value, total)}</small>
             </strong>
           </div>
           <div className="report-track">
@@ -239,79 +239,13 @@ function Checks({ report }: { report: DatasetReport }) {
             </small>
           </div>
           <strong className={c.affected ? "report-amber" : "report-teal"}>
-            {c.total ? `${((c.affected / c.total) * 100).toFixed(1)}%` : "—"}
+            {rateLabel(c.affected, c.total)}
           </strong>
         </div>
       ))}
     </div>
   );
 }
-function exportCsv(data: ReportingResponse, reports: DatasetReport[] = []) {
-  const rows: unknown[][] = [
-    ["CCSA FIMS aggregate report"],
-    ["Generated", data.generatedAt],
-    ["Period", periodLabel(data.filters)],
-    ["State", data.filters.state || "All states"],
-    ["Scope", data.scoped ? "Your assigned records" : "Permitted datasets"],
-    [],
-    [
-      "Dataset",
-      "All records through end date",
-      "Created in period",
-      "Previous equal-duration period",
-      "Latest record timestamp",
-      "Availability",
-    ],
-  ];
-  data.summaries.forEach((s) =>
-    rows.push([
-      s.label,
-      s.total,
-      s.period,
-      s.previous,
-      s.latest,
-      s.error ?? "Available",
-    ]),
-  );
-  for (const r of reports.length ? reports : data.report ? [data.report] : []) {
-    rows.push(
-      [],
-      ["Dataset", r.label],
-      ["Time basis", r.timeBasis],
-      ["Geography", r.geographyBasis ?? "Not geographically attributed"],
-      ["Status breakdowns use current values, not historical transitions."],
-      [],
-      ["Period beginning (WAT)", "Records"],
-    );
-    r.trend.forEach((p) => rows.push([p.date, p.value]));
-    for (const [label, points] of [
-      [r.breakdownLabel, r.breakdown],
-      [r.secondaryLabel, r.secondary],
-      ["Recorded state", r.geography],
-    ] as const) {
-      rows.push([], [label, "Records"]);
-      points.forEach((p) => rows.push([p.name, p.value]));
-    }
-    rows.push([], ["Quality check", "Affected records", "Records in period"]);
-    r.checks.forEach((c) => rows.push([c.label, c.affected, c.total]));
-    rows.push([], ["Metric", "Value", "Unit"]);
-    r.metrics.forEach((m) =>
-      rows.push([m.label, m.value, m.unit ?? "records"]),
-    );
-  }
-  const url = URL.createObjectURL(
-    new Blob(
-      ["\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n")],
-      { type: "text/csv;charset=utf-8;" },
-    ),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `fims-report-${data.generatedAt.slice(0, 10)}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export function ReportingWorkspace({
   mode = "analytics",
 }: {
@@ -355,6 +289,36 @@ export function ReportingWorkspace({
     [builtReports, setBuiltReports] = useState<DatasetReport[]>([]),
     [building, setBuilding] = useState(false),
     [reportError, setReportError] = useState("");
+  const [exporting, setExporting] = useState(false),
+    [exportError, setExportError] = useState("");
+  const exportSummary = async (format: "csv" | "xlsx" | "pdf") => {
+    if (!data) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      const { renderExport } = await import("@/lib/reporting/formats");
+      const logoResponse = await fetch("/ccsa-logo.png");
+      if (!logoResponse.ok)
+        throw Error("Could not load report branding. Please retry.");
+      const document = summaryDocument(data, builtReports);
+      if (reportError) document.scope.push(reportError);
+      const result = await renderExport(
+        document,
+        format,
+        new Uint8Array(await logoResponse.arrayBuffer()),
+      );
+      saveDownload(
+        new Blob([new Uint8Array(result.bytes)], { type: result.type }),
+        `ccsa-fims-report-${data.generatedAt.slice(0, 10)}.${format}`,
+      );
+    } catch (e) {
+      setExportError(
+        e instanceof Error ? e.message : "Could not download this report.",
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
   const [stateOptions, setStateOptions] = useState<string[]>([]);
   const requestVersion = useRef(0);
   const sessionId = (session?.user as { id?: string } | undefined)?.id;
@@ -508,9 +472,12 @@ export function ReportingWorkspace({
     for (let i = 0; i < chosen.length; i += 2) {
       const batch = await Promise.allSettled(
         chosen.slice(i, i + 2).map(async (id) => {
-          const r = await fetch(`/api/reporting?${fetchQuery(id)}`, {
-              cache: "no-store",
-            }),
+          const r = await fetch(
+              `/api/reporting?${fetchQuery(id)}&asOf=${encodeURIComponent(data.generatedAt)}`,
+              {
+                cache: "no-store",
+              },
+            ),
             body = await r.json();
           if (!r.ok || !body.report) throw Error(id);
           return body.report as DatasetReport;
@@ -572,36 +539,40 @@ export function ReportingWorkspace({
             </Button>
           ) : (
             <>
-              <Button
-                variant="outline"
-                disabled={
-                  !data ||
-                  loading ||
-                  building ||
-                  (mode === "reports" && !builtReports.length)
-                }
-                onClick={() => exportCsv(data!, builtReports)}
-              >
-                <Download />
-                Export CSV
-              </Button>
-              <Button
-                variant="outline"
-                disabled={
-                  !data ||
-                  loading ||
-                  building ||
-                  (mode === "reports" && !builtReports.length)
-                }
-                onClick={() => window.print()}
-              >
-                <Printer />
-                Print / PDF
-              </Button>
+              {(["csv", "xlsx", "pdf"] as const).map((format) => (
+                <Button
+                  key={format}
+                  variant="outline"
+                  disabled={
+                    !data ||
+                    loading ||
+                    building ||
+                    exporting ||
+                    (mode === "reports" && !builtReports.length)
+                  }
+                  onClick={() => exportSummary(format)}
+                >
+                  {exporting ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Download />
+                  )}
+                  {format === "xlsx"
+                    ? "Excel"
+                    : format === "pdf"
+                      ? "Download PDF"
+                      : "CSV"}
+                </Button>
+              ))}
             </>
           )}
         </div>
       </div>
+      {exportError && (
+        <p className="text-destructive" role="alert">
+          {exportError}
+        </p>
+      )}
       <div className="report-filters no-print">
         <div className="report-filter-label">
           <SlidersHorizontal size={16} />
@@ -848,6 +819,11 @@ export function ReportingWorkspace({
             )}
             {mode === "reports" ? (
               <>
+                <RecordExportBuilder
+                  datasets={data.datasets}
+                  filters={filters}
+                  asOf={data.generatedAt}
+                />
                 <section className="report-panel no-print">
                   <div className="report-panel-heading">
                     <div>
@@ -1226,7 +1202,7 @@ export function ReportingWorkspace({
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => exportCsv(data)}
+                                onClick={() => exportSummary("csv")}
                               >
                                 <Download size={14} />
                                 CSV

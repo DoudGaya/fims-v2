@@ -16,7 +16,11 @@ import {
   getSummaries,
   supportsGeography,
 } from "@/lib/reporting/service";
-import { ReportInputError, resolvePeriod } from "@/lib/reporting/periods";
+import {
+  ReportInputError,
+  resolvePeriod,
+  reportInstant,
+} from "@/lib/reporting/periods";
 
 export const dynamic = "force-dynamic";
 const headers = {
@@ -55,7 +59,7 @@ export async function GET(request: NextRequest) {
     };
     if (filters.state.length > 100)
       throw new ReportInputError("State filter is too long.");
-    const now = new Date();
+    const now = reportInstant(params.get("asOf"));
     resolvePeriod(filters, now);
     const datasets = allowedDatasets(permissions, user.role);
     const selected = params.get("dataset") ?? "overview";
@@ -99,6 +103,20 @@ export async function GET(request: NextRequest) {
       !summaryOnly && target
         ? await getDatasetReport(target.id, filters, reportingUser, now)
         : null;
+    // The active report and its headline summary must use the same SQL snapshot.
+    if (report)
+      summaries = summaries.map((summary) =>
+        summary.id === report.id
+          ? {
+              id: report.id,
+              label: report.label,
+              total: report.total,
+              period: report.period,
+              previous: report.previous,
+              latest: report.latest,
+            }
+          : summary,
+      );
     const response: ReportingResponse = {
       generatedAt: now.toISOString(),
       summaries,

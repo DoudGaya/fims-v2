@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { PERMISSIONS } from '@/lib/permissions';
-import { getCached } from '@/lib/cache';
+import { MOBILE_AGENT_ROLES as AGENT_ROLES } from '@/lib/registry-query';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,11 +26,7 @@ export async function GET(req: NextRequest) {
         }
 
         // Parallel fetch for stats
-        const result = await getCached(
-          'fims:v1:agents:analytics:v2',
-          300, // 5 minutes
-          async () => {
-        const AGENT_ROLES = ['agent', 'household_agent', 'data_correction_agent', 'survey_agent', 'agri_business_agent'] as const;
+        const result = await (async () => {
         const [
             totalAgents,
             activeAgents,
@@ -51,7 +47,7 @@ export async function GET(req: NextRequest) {
             prisma.user.count({ where: { role: { in: [...AGENT_ROLES] }, isActive: false } }),
             prisma.agent.count({ where: { status: 'Applied', user: {role: {in: [...AGENT_ROLES]}} } }),
             prisma.agent.count({ where: { status: 'CallForInterview', user: {role: {in: [...AGENT_ROLES]}} } }),
-            prisma.user.count({ where: { role: 'agent' } }),
+            prisma.user.count({ where: { role: {in:['agent','field_agent']} } }),
             prisma.user.count({ where: { role: 'household_agent' } }),
             prisma.household.count(),
             prisma.user.count({ where: { role: 'data_correction_agent' } }),
@@ -60,11 +56,13 @@ export async function GET(req: NextRequest) {
             // Group by Status
             prisma.agent.groupBy({
                 by: ['status'],
+                where:{user:{role:{in:AGENT_ROLES}}},
                 _count: { id: true }
             }),
             // Group by State
             prisma.agent.groupBy({
                 by: ['state'],
+                where:{user:{role:{in:AGENT_ROLES}}},
                 _count: { id: true },
                 orderBy: { _count: { id: 'desc' } }
             })
@@ -96,10 +94,9 @@ export async function GET(req: NextRequest) {
               agentsByStatus,
               agentsByState,
             };
-          }
-        );
+          })();
 
-        return NextResponse.json(result);
+        return NextResponse.json(result,{headers:{'Cache-Control':'private, no-store',Vary:'Cookie'}});
 
     } catch (error) {
         console.error('Error fetching agent analytics:', error);

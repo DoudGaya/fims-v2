@@ -4,6 +4,7 @@ import {
   AGENT_ROLES,
   REPORT_DATASETS,
   mergePoints,
+  displayName,
   type DatasetId,
   type DatasetReport,
   type DatasetSummary,
@@ -373,8 +374,23 @@ const definitions: Record<DatasetId, Definition> = {
 export function supportsGeography(id: DatasetId) {
   return Boolean(definitions[id].state);
 }
+/** The row export uses the same population predicates as the aggregate report. */
+export function reportingRecordSource(
+  id: DatasetId,
+  filters: ReportFilters,
+  user: { id: string; role: string },
+  now: Date,
+) {
+  const definition = definitions[id],
+    period = resolvePeriod(filters, now);
+  return {
+    ...definition,
+    where: sql`${scope(id, filters, user)} AND ${during(definition.date, period.start, period.end)}`,
+  };
+}
 function normalizedState(expression: Prisma.Sql) {
-  return sql`CASE WHEN LOWER(TRIM(${expression})) IN ('fct','abuja','fct abuja','federal capital territory') THEN 'fct' ELSE REGEXP_REPLACE(LOWER(TRIM(${expression})), '[[:space:]]+state$', '', 'i') END`;
+  const clean = sql`TRIM(REGEXP_REPLACE(REGEXP_REPLACE(LOWER(${expression}),'[_-]+',' ','g'),'[[:space:]]+',' ','g'))`;
+  return sql`CASE WHEN ${clean} IN ('fct','abuja','fct abuja','federal capital territory') THEN 'fct' ELSE REGEXP_REPLACE(${clean}, '[[:space:]]+state$', '', 'i') END`;
 }
 function scope(
   id: DatasetId,
@@ -389,7 +405,7 @@ function scope(
         "State filtering is not available for this record type. Clear the state filter to continue.",
       );
     predicates.push(
-      sql`${normalizedState(d.state)} = ${filters.state.toLowerCase().replace(/\s+state$/i, "")}`,
+      sql`${normalizedState(d.state)} = ${displayName(filters.state.replace(/\s+state$/i, "")).toLowerCase()}`,
     );
   }
   if (AGENT_ROLES.includes(user.role.toLowerCase())) {

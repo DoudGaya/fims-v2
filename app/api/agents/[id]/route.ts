@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { PERMISSIONS } from '@/lib/permissions';
 import { invalidateByPrefix } from '@/lib/cache';
 import { auth as firebaseAuth } from '@/lib/firebase-admin';
+import { getAgentPerformance } from '@/lib/reporting/agent-performance';
 import bcrypt from 'bcryptjs';
 import { provisionAgentAccount } from '@/lib/agentAccountService';
 
@@ -75,20 +76,17 @@ export async function GET(
         up.permission?.name === 'households.create' || up.permission?.name === 'households.read'
       ) ?? false);
 
-    const [surveyResponsesCount, correctionsCount] = await Promise.all([
-      prisma.surveyResponse.count({ where: { submittedByUserId: id } }).catch(() => 0),
-      prisma.dataCorrection.count({ where: { submittedBy: id } }).catch(() => 0),
-    ]);
+    const metrics=(await getAgentPerformance([agent],new URLSearchParams())).get(id)!;
 
     return NextResponse.json({
       ...agent,
       canEnrollHouseholds,
       stats: {
-        farmersCount: agent._count?.farmers || 0,
-        householdsCount: agent._count?.capturedHouseholds || 0,
-        surveyResponsesCount,
-        correctionsCount,
-        agriBusinessesCount: agent._count?.createdAgriBusinesses || 0,
+        farmersCount: metrics.farmerCount,
+        householdsCount: metrics.householdCount,
+        surveyResponsesCount: metrics.surveyCount,
+        correctionsCount: metrics.correctionCount,
+        agriBusinessesCount: metrics.businessCount,
       }
     });
 
