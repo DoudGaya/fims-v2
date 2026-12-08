@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { BusinessStakeholderStatus, KYBStatus, Prisma } from '@prisma/client';
@@ -19,7 +20,7 @@ function canUpdateAgriBusiness(permissions?: string[]) {
   return permissions?.includes(PERMISSIONS.AGRIBUSINESS_UPDATE) || false;
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PATCHHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   const permissions = await resolveSessionPermissions(session?.user as SessionUserPermissions | undefined);
   if (!session || !canUpdateAgriBusiness(permissions)) {
@@ -53,3 +54,5 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return NextResponse.json({ stakeholder });
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/agribusiness/stakeholders/[id]');

@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
 
 // ─── POST /api/surveys — create survey (admin) ────────────────────────────────
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -43,3 +44,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ survey }, { status: 201 });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/surveys');

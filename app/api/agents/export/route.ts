@@ -1,3 +1,5 @@
+import { mayExportRecords } from '@/lib/reporting/export-access';
+import { recordAudit } from '@/lib/audit';
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { readFile } from "node:fs/promises";
@@ -33,6 +35,8 @@ export async function GET(request: NextRequest) {
         { error: "Agent read access is required." },
         { status: 403, headers },
       );
+    const user=session.user as {id:string;email?:string};
+    if(!mayExportRecords(user,permissions,'agents'))return NextResponse.json({error:'Agent export permission is required.'},{status:403,headers});
     const params = request.nextUrl.searchParams,
       format = (params.get("format") || "csv") as ExportFormat;
     if (!["csv", "xlsx", "pdf"].includes(format))
@@ -53,6 +57,7 @@ export async function GET(request: NextRequest) {
       path.join(process.cwd(), "public", "ccsa-logo.png"),
     );
     const result = await renderExport(document, format, logo, true);
+    await recordAudit((session.user as {id:string}).id,'EXPORT','reporting',{dataset:'agents',format,rows:document.tables.reduce((n,t)=>n+t.rows.length,0),fields:columns.map(c=>c.key),asOf:document.generatedAt});
     return new NextResponse(new Uint8Array(result.bytes), {
       headers: {
         ...headers,

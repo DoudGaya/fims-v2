@@ -1,4 +1,5 @@
 'use client';
+import { AgentAssignments } from '@/components/workspace/agent-assignments';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -164,15 +165,15 @@ export default function AgentDetailsClient({ id }: { id: string }) {
 
   // Operational Assignment Quick-Edit state
   const [editAssignmentOpen, setEditAssignmentOpen] = useState(false);
+  const [secureUpdateLink,setSecureUpdateLink]=useState('');
+  useEffect(()=>{if(!agent?.id)return;fetch(`/api/agents/${agent.id}/update-link`,{method:'POST'}).then(async r=>r.ok?r.json():null).then(d=>setSecureUpdateLink(d?.url||'')).catch(()=>setSecureUpdateLink(''));},[agent?.id]);
   const [copiedUpdateLink, setCopiedUpdateLink] = useState(false);
 
   const handleCopyUpdateLink = async () => {
     if (!agent) return;
     try {
-      const url = typeof window !== 'undefined'
-        ? `${window.location.origin}/update/agent/${agent.id}`
-        : `https://fims.cosmopolitan.edu.ng/update/agent/${agent.id}`;
-      await navigator.clipboard.writeText(url);
+      if(!secureUpdateLink)throw Error('Secure update link unavailable.');
+      await navigator.clipboard.writeText(secureUpdateLink);
       setCopiedUpdateLink(true);
       setTimeout(() => setCopiedUpdateLink(false), 2000);
     } catch (err) {
@@ -427,9 +428,9 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                   recipientEmail={agent.email}
                   recipientPhone={agent.agent?.phone || agent.phoneNumber}
                   defaultSubject="Please Update Your CCSA Profile"
-                  defaultBody={`Hello ${agent.firstName},\n\nPlease use the secure link below to update your agent profile records (including NIN, bank details, and operational address).\n\nUpdate link:\n${window.location.origin}/update/agent/${agent.id}\n\nThank you,\nCCSA Admin`}
+                  defaultBody={`Hello ${agent.firstName},\n\nPlease use the secure link below to update your agent profile records (including NIN, bank details, and operational address).\n\nUpdate link:\n${secureUpdateLink}\n\nThank you,\nCCSA Admin`}
                   trigger={
-                    <Button size="sm" variant="outline" className="gap-2 border-[#013358] text-primary hover:bg-accent dark:hover:bg-accent">
+                    <Button disabled={!secureUpdateLink} size="sm" variant="outline" className="gap-2 border-[#013358] text-primary hover:bg-accent dark:hover:bg-accent">
                       Request Update
                     </Button>
                   }
@@ -437,6 +438,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={!secureUpdateLink}
                   onClick={handleCopyUpdateLink}
                   className="gap-2 border-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-card"
                 >
@@ -459,6 +461,7 @@ export default function AgentDetailsClient({ id }: { id: string }) {
       </div>
 
       {/* Content Grid */}
+      <AgentAssignments agentId={agent.id}/>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Info */}
         <div className="lg:col-span-2 space-y-6">

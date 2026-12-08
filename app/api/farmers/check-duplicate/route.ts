@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -28,7 +29,7 @@ async function resolveAuthUser(req: NextRequest) {
   return null;
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const user = await resolveAuthUser(req);
     if (!user) {
@@ -97,3 +98,5 @@ export async function POST(req: NextRequest) {
   }
 }
 
+
+export const POST=withMutationAudit(POSTHandler,'/api/farmers/check-duplicate');

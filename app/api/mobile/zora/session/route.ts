@@ -1,8 +1,9 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMobileUser } from '@/lib/mobileAuth';
 import { hasZoraAccess, issueZoraAssertion } from '@/lib/zoraAccess';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const auth = await getMobileUser(req);
   if ('error' in auth) return auth.error;
   // Only the authenticated agent's own identity can be exchanged here.
@@ -12,3 +13,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ assertion: issueZoraAssertion(subject), expiresIn: 120 }, { headers: { 'Cache-Control': 'no-store' } });
   } catch { return NextResponse.json({ error: 'Zora access is temporarily unavailable' }, { status: 503 }); }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/zora/session');

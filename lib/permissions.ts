@@ -28,7 +28,7 @@ export async function getUserPermissions(userId: string, options: { throwOnError
       }
     });
 
-    if (!userWithRoles) {
+    if (!userWithRoles || userWithRoles.isActive === false) {
       return [];
     }
 

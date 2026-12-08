@@ -1,9 +1,10 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadToS3 } from '@/lib/s3';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get('file') as File;
@@ -34,3 +35,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/upload/kyb-document');

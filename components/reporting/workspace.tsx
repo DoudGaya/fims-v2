@@ -43,6 +43,7 @@ import { usePermissions } from "@/components/PermissionProvider";
 import { Button } from "@/components/ui/button";
 import {
   REPORT_DATASETS,
+  REPORT_FREQUENCIES,
   DEFAULT_REPORT_FILTERS,
   changePercent,
   type DatasetId,
@@ -52,7 +53,6 @@ import {
   type ReportView,
 } from "@/lib/reporting/catalog";
 
-import { summaryDocument } from "@/lib/reporting/export-model";
 import { rateLabel } from "@/lib/reporting/rates";
 import { RecordExportBuilder, saveDownload } from "./record-export";
 
@@ -296,21 +296,11 @@ export function ReportingWorkspace({
     setExporting(true);
     setExportError("");
     try {
-      const { renderExport } = await import("@/lib/reporting/formats");
-      const logoResponse = await fetch("/ccsa-logo.png");
-      if (!logoResponse.ok)
-        throw Error("Could not load report branding. Please retry.");
-      const document = summaryDocument(data, builtReports);
-      if (reportError) document.scope.push(reportError);
-      const result = await renderExport(
-        document,
-        format,
-        new Uint8Array(await logoResponse.arrayBuffer()),
-      );
-      saveDownload(
-        new Blob([new Uint8Array(result.bytes)], { type: result.type }),
-        `ccsa-fims-report-${data.generatedAt.slice(0, 10)}.${format}`,
-      );
+      const ids=builtReports.length?builtReports.map(r=>r.id):data.report?[data.report.id]:data.summaries.map(r=>r.id);
+      const params=new URLSearchParams({...data.filters,datasets:ids.join(','),format,asOf:data.generatedAt});
+      const response=await fetch(`/api/reporting/summary/export?${params}`,{cache:'no-store'});
+      if(!response.ok)throw Error((await response.json()).error||'Report export failed.');
+      saveDownload(await response.blob(),`ccsa-fims-operational-report.${format}`);
     } catch (e) {
       setExportError(
         e instanceof Error ? e.message : "Could not download this report.",
@@ -568,6 +558,7 @@ export function ReportingWorkspace({
           )}
         </div>
       </div>
+      {mode==='reports'&&<div className="report-note no-print"><Link href="/reports/operations" className="report-text-link"><FileBarChart2 size={16}/>Agent activity, phone validation and household review reports <ArrowRight size={14}/></Link><Link href="/reports/assets" className="report-text-link">Asset values, farmland & fertility <ArrowRight size={14}/></Link></div>}
       {exportError && (
         <p className="text-destructive" role="alert">
           {exportError}
@@ -644,9 +635,7 @@ export function ReportingWorkspace({
               })
             }
           >
-            <option value="day">Daily</option>
-            <option value="week">Weekly</option>
-            <option value="month">Monthly</option>
+            {REPORT_FREQUENCIES.map(frequency=><option key={frequency.id} value={frequency.id}>{frequency.label}</option>)}
           </select>
         </label>
         <Button

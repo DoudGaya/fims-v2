@@ -1,43 +1,38 @@
 import { z } from 'zod';
+import { capturePhone } from './phoneValidation';
 
-// Farmer validation schema
+const mobilePhone=z.string().transform((value,ctx)=>{const normalized=capturePhone(value);if(!normalized){ctx.addIssue({code:'custom',message:'Enter a complete 11-digit Nigerian mobile number or +234 equivalent.'});return z.NEVER;}return normalized;});
+
+// Farmer validation schema — all core identity, contact & location fields are compulsory;
+// only fields a farmer may not have (email, whatsAppNumber, middleName, photoUrl) are optional.
 export const farmerSchema = z.object({
-  nin: z.string().optional().or(z.literal('')).transform(val => {
-    if (!val || val === '') return undefined;
-    // Remove any non-digit characters
+  nin: z.string().min(1, 'NIN is required').transform((val, ctx) => {
     const cleaned = val.replace(/\D/g, '');
-    // NIN should be 11 digits, but we'll accept 10-11
-    if (cleaned.length < 10 || cleaned.length > 11) {
-      throw new Error('NIN must be 10-11 digits');
+    if (cleaned.length !== 11) {
+      ctx.addIssue({ code: 'custom', message: 'NIN must be exactly 11 digits' });
+      return z.NEVER;
     }
     return cleaned;
   }),
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
   middleName: z.string().optional().or(z.literal('')),
   lastName: z.string().min(2, 'Last name must be at least 2 characters'),
-  dateOfBirth: z.union([
-    z.string().min(1).transform(val => {
-      const date = new Date(val);
-      if (isNaN(date.getTime())) {
-        throw new Error('Invalid date format');
-      }
-      return date.toISOString();
-    }),
-    z.literal('').transform(() => undefined),
-    z.undefined()
-  ]).optional(),
-  gender: z.string().optional().or(z.literal('')).transform(val => {
-    if (!val || val === '') return undefined;
-    // Convert to proper case format
-    const normalized = val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
-    // Validate that it's one of the allowed values
-    const allowedValues = ['Male', 'Female'];
-    if (!allowedValues.includes(normalized)) {
-      throw new Error(`Invalid gender. Expected one of: ${allowedValues.join(', ')}`);
+  dateOfBirth: z.string().min(1, 'Date of birth is required').transform((val, ctx) => {
+    const date = new Date(val);
+    if (isNaN(date.getTime())) {
+      ctx.addIssue({ code: 'custom', message: 'Invalid date of birth format' });
+      return z.NEVER;
     }
-    return normalized;
+    return date.toISOString();
   }),
-  phone: z.string().min(1, 'Phone number is required').length(11, 'Phone number must be exactly 11 digits').regex(/^\d+$/, 'Phone must contain only digits'),
+  gender: z.string().min(1, 'Gender is required').transform((val, ctx) => {
+    const upper = val.trim().toUpperCase();
+    if (upper === 'M' || upper === 'MALE') return 'Male';
+    if (upper === 'F' || upper === 'FEMALE') return 'Female';
+    ctx.addIssue({ code: 'custom', message: 'Invalid gender. Expected Male or Female' });
+    return z.NEVER;
+  }),
+  phone: mobilePhone,
   email: z.string().optional().or(z.literal('')).transform(val => {
     if (!val || val === '') return undefined;
     // Validate email format
@@ -47,27 +42,25 @@ export const farmerSchema = z.object({
     }
     return val;
   }),
-  whatsAppNumber: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
-  employmentStatus: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
-  maritalStatus: z.string().optional().or(z.literal('')).transform(val => {
-    if (!val || val === '') return undefined;
-    // Convert to proper case format
-    const normalized = val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
-    // Validate that it's one of the allowed values
+  whatsAppNumber: z.union([z.literal(''),mobilePhone]).optional().transform(val=>val===''?undefined:val),
+  employmentStatus: z.string().min(1, 'Employment status is required'),
+  maritalStatus: z.string().min(1, 'Marital status is required').transform((val, ctx) => {
+    const normalized = val.trim().charAt(0).toUpperCase() + val.trim().slice(1).toLowerCase();
     const allowedValues = ['Single', 'Married', 'Divorced', 'Widowed'];
     if (!allowedValues.includes(normalized)) {
-      throw new Error(`Invalid marital status. Expected one of: ${allowedValues.join(', ')}`);
+      ctx.addIssue({ code: 'custom', message: `Invalid marital status. Expected one of: ${allowedValues.join(', ')}` });
+      return z.NEVER;
     }
     return normalized;
   }),
-  address: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
-  state: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
-  lga: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
-  ward: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
+  address: z.string().min(3, 'Residential address is required'),
+  state: z.string().min(1, 'State is required'),
+  lga: z.string().min(1, 'Local Government (LGA) is required'),
+  ward: z.string().min(1, 'Ward is required'),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
   photoUrl: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
-  pollingUnit: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
+  pollingUnit: z.string().min(1, 'Polling Unit is required'),
   bankName: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
   accountName: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
   accountNumber: z.string().optional().or(z.literal('')).transform(val => {

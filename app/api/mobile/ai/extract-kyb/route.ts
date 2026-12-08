@@ -1,8 +1,9 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
 import { GoogleGenAI } from '@google/genai';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const authResult = await getMobileUser(req);
     if ('error' in authResult) return authResult.error;
@@ -83,3 +84,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to extract data', details: error.message }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/ai/extract-kyb');

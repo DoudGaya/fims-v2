@@ -1,10 +1,11 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { analyzeWeather, analyzeSoilPH, analyzeSoilMoisture, analyzeNDVI, initGEE } from '@/lib/gee';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
@@ -112,3 +113,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/analysis');

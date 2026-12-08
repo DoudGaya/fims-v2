@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -11,7 +12,7 @@ const upgradeSchema = z.object({
   targetTier: z.enum(['DEVELOPER', 'BUSINESS', 'ENTERPRISE_KYC']),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
@@ -87,3 +88,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to initiate checkout', details: err?.message }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/portal/billing/upgrade');

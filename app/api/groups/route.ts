@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 
 
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.redirect(url);
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = '/api/roles';
 
@@ -25,3 +26,5 @@ export async function POST(req: NextRequest) {
     }
   });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/groups');

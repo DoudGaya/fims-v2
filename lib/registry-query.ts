@@ -72,6 +72,9 @@ export function agentRegistryWhere(params: URLSearchParams): Prisma.UserWhereInp
   if (state && state !== 'all') agent.OR = [{assignedState: {contains: state, mode: 'insensitive'}}, {state: {contains: state, mode: 'insensitive'}}];
   const lga = params.get('lga')?.trim().slice(0, 100);
   if (lga && lga !== 'all') agent.assignedLGA = {contains: lga, mode: 'insensitive'};
+  const ward=params.get('ward')?.trim(),pollingUnit=params.get('pollingUnit')?.trim();
+  if(ward)agent.assignedWards={has:ward};
+  if(pollingUnit)agent.pollingUnit={contains:pollingUnit,mode:'insensitive'};
   const cluster = params.get('cluster')?.trim().slice(0, 200);
   if (cluster && cluster !== 'all') agent.address = {contains: cluster, mode: 'insensitive'};
   if (Object.keys(agent).length) where.agent = agent;
@@ -84,7 +87,8 @@ export function agentPerformanceWhere(params: URLSearchParams): Prisma.FarmerWhe
 }
 
 export function agentRegistryOrder(sort: string | null): Prisma.UserOrderByWithRelationInput[] {
-  return [sort === 'name' ? {displayName: 'asc'} : sort === 'oldest' ? {createdAt: 'asc'} : {createdAt: 'desc'}, {id: 'asc'}];
+  const locations:Record<string,Prisma.UserOrderByWithRelationInput>={state:{agent:{assignedState:'asc'}},lga:{agent:{assignedLGA:'asc'}},ward:{agent:{assignedWards:'asc'}},pollingUnit:{agent:{pollingUnit:'asc'}}};
+  return [locations[sort||''] || (sort === 'name' ? {displayName: 'asc'} : sort === 'oldest' ? {createdAt: 'asc'} : {createdAt: 'desc'}), {id: 'asc'}];
 }
 
 export const NIGERIAN_STATES = ["Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"];

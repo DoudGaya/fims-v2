@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -31,7 +32,7 @@ export async function GET(
   return NextResponse.json({ assignments });
 }
 
-export async function POST(
+async function POSTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -99,7 +100,7 @@ export async function POST(
   return NextResponse.json(assignment, { status: 201 });
 }
 
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -132,3 +133,7 @@ export async function DELETE(
 
   return NextResponse.json({ success: true });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/surveys/[id]/assignments');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/surveys/[id]/assignments');

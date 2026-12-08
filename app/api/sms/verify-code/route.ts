@@ -1,10 +1,11 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import ProductionLogger from '@/lib/productionLogger';
 import TermiiService from '@/lib/termiiService';
 
 const termiiService = new TermiiService();
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const body = await req.json();
     const { verificationId, code, phoneNumber } = body;
@@ -60,3 +61,5 @@ export async function POST(req: NextRequest) {
     }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/sms/verify-code');

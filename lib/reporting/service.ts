@@ -165,9 +165,13 @@ const definitions: Record<DatasetId, Definition> = {
         expression: sql`COUNT(*) FILTER (WHERE r."hasPUE")`,
       },
       {
-        label: "Commercial customers",
-        expression: sql`COALESCE(SUM(r."commercialCustomersCount"),0)`,
+        label: "Small ruminants · goats & sheep",
+        expression: sql`COALESCE(SUM(r."goatsCount"+r."sheepCount"),0)`,
       },
+      {label:"Large ruminants · cattle",expression:sql`COALESCE(SUM(r."cattleCount"),0)`},
+      {label:"Equines · horses & donkeys",expression:sql`COALESCE(SUM(r."horsesCount"+r."donkeysCount"),0)`},
+      {label:"Birds",expression:sql`COALESCE(SUM(r."poultryCount"),0)`},
+      {label:"Wives",expression:sql`COALESCE(SUM(r."wivesCount"),0)`},
     ],
     checks: [
       { label: "Missing state", condition: blank("r.state") },
@@ -562,10 +566,13 @@ export async function getDatasetReport(
     states: { name: string; value: number }[];
     extras: Record<string, number>;
   };
+  const localTime=sql`(${d.date} AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Lagos'`;
+  const bucketTime=filters.bucket==='fortnight'?sql`DATE_BIN(INTERVAL '14 days',${localTime},TIMESTAMP '1970-01-05')`:filters.bucket==='four_month'?sql`DATE_TRUNC('year',${localTime})+FLOOR((EXTRACT(MONTH FROM ${localTime})-1)/4)*INTERVAL '4 months'`:sql`DATE_TRUNC(${filters.bucket},${localTime})`;
+  const bucketKey=filters.bucket==='hour'?sql`TO_CHAR(${bucketTime},'YYYY-MM-DD"T"HH24:00:00"+01:00"')`:sql`TO_CHAR(${bucketTime},'YYYY-MM-DD')`;
   // One PostgreSQL statement means one consistent snapshot and one network round trip.
   const [snapshot] = await query<Snapshot>(sql`SELECT
     (SELECT JSONB_BUILD_OBJECT('total',COUNT(*) FILTER (WHERE ${d.date} < ${p.end}),'period',COUNT(*) FILTER (WHERE ${during(d.date, p.start, p.end)}),'previous',${p.previousStart && p.previousEnd ? sql`COUNT(*) FILTER (WHERE ${during(d.date, p.previousStart, p.previousEnd)})` : sql`NULL::bigint`},'latest',MAX(${d.date}) FILTER (WHERE ${d.date} < ${p.end}),'earliest',MIN(${d.date}) FILTER (WHERE ${d.date} < ${p.end})) FROM ${d.from} WHERE ${where}) AS summary,
-    COALESCE((SELECT JSONB_AGG(t ORDER BY t.date) FROM (SELECT TO_CHAR(DATE_TRUNC(${filters.bucket},(${d.date} AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Lagos'),'YYYY-MM-DD') AS date,COUNT(*) AS value FROM ${d.from} WHERE ${current} GROUP BY 1) t),'[]'::jsonb) AS trend,
+    COALESCE((SELECT JSONB_AGG(t ORDER BY t.date) FROM (SELECT ${bucketKey} AS date,COUNT(*) AS value FROM ${d.from} WHERE ${current} GROUP BY 1) t),'[]'::jsonb) AS trend,
     ${grouped(d.category)} AS breakdown,${grouped(d.secondary)} AS secondary,
     ${d.state ? grouped(d.state) : sql`'[]'::jsonb`} AS geography,
     ${d.state ? grouped(d.state, where) : sql`'[]'::jsonb`} AS states,
@@ -577,12 +584,6 @@ export async function getDatasetReport(
     new Date(/[zZ]$|[+-]\d{2}:\d{2}$/.test(value) ? value : `${value}Z`);
   const start =
     p.start ?? (summary.earliest ? utcDate(summary.earliest) : p.end);
-  const span = p.end.getTime() - start.getTime();
-  if (
-    (filters.bucket === "day" && span > 3998 * 86400000) ||
-    (filters.bucket === "week" && span > 3998 * 7 * 86400000)
-  )
-    throw new Error("Select monthly intervals or a shorter date range.");
   return {
     id,
     label: REPORT_DATASETS.find((x) => x.id === id)!.label,

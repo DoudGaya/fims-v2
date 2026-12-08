@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -5,7 +6,7 @@ import prisma from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -66,3 +67,5 @@ export async function DELETE(
     return NextResponse.json({ error: 'Failed to revoke key', details: err?.message }, { status: 500 });
   }
 }
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/portal/keys/[id]');

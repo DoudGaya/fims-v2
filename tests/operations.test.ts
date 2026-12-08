@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { buildActivity,reconcilePostings,phoneExceptions,householdExceptions,livestockGroups,reviewThresholds,type CapturedHousehold,type ActivityAgent,type Posting } from '../lib/reporting/operations';
+import { capturePhone } from '../lib/phoneValidation';
+import { decorateClusterTree,clusterDescendants,validateParent,type ClusterNode } from '../lib/cluster-tree';
+import { fillTrend,resolvePeriod } from '../lib/reporting/periods';
+import { DEFAULT_REPORT_FILTERS,REPORT_FREQUENCIES } from '../lib/reporting/catalog';
+import { mayExportRecords } from '../lib/reporting/export-access';
+
+const h=(patch:Partial<CapturedHousehold>={}):CapturedHousehold=>({id:'h1',houseNumber:'HH-1',agentId:'a',createdAt:'2026-11-05T23:30:00Z',state:'Jigawa',lga:'Jahun',ward:'Gunka',pollingUnit:'Darai',headFirstName:'Test',headLastName:'Record',headPhone:'08012345678',wivesCount:1,childrenCount:2,otherDependentsCount:0,totalHouseholdMembers:4,hasLivestock:true,cattleCount:2,horsesCount:3,sheepCount:4,goatsCount:5,poultryCount:6,donkeysCount:1,otherAnimalsCount:0,totalAnimalsCount:21,telcoProviders:['MTN','AIRTEL'],networkType:'4G',...patch});
+const agents:ActivityAgent[]=[{id:'a',firstName:'Amina',lastName:'Bello',phoneNumber:'08012345678',role:'household_agent'},{id:'zero',displayName:'No captures',role:'household_agent'}];
+const posting:Posting={sourceSheet:'Sheet1',sourceRow:8,name:'Bello Amina',phone:'+2348012345678',lga:'Jahun',village:'Darai'};
+assert.equal(reconcilePostings(agents,[posting])[0].confirmed,true);
+assert.equal(reconcilePostings([...agents,{...agents[0],id:'conflict'}],[posting])[0].confirmed,false);
+assert.equal(reconcilePostings(agents,[{...posting,phone:'invalid'}])[0].confirmed,false);
+const activity=buildActivity(agents,[h(),h({id:'2',createdAt:'2026-11-06T23:30:00Z'}),h({id:'3',agentId:null}),h({id:'4',createdAt:'2026-12-05T23:00:00Z'})],[posting],'2026-11-06','2026-12-05');
+assert.equal(activity.days.length,30);assert.equal(activity.totalHouseholds,3);assert.equal(activity.summaries[0].daysWorked,2);assert.equal(activity.summaries[1].households,0);assert.equal(activity.unattributedHouseholds,1);assert.equal(activity.summaries.reduce((n,a)=>n+a.households,0)+activity.unattributedHouseholds,activity.totalHouseholds);
+assert.equal(activity.summaries[0].postingStatus,'Recorded locations match posting');
+const duplicate=phoneExceptions([h(),h({id:'2',headPhone:'+2348012345678'}),h({id:'3',headPhone:'wrong'})]);assert.equal(duplicate.length,3);assert.equal(duplicate[0].duplicateCount,2);assert.equal(duplicate[2].normalizedPhone,null);
+assert.deepEqual(livestockGroups(h()),{smallRuminants:9,largeRuminants:2,equines:4,birds:6,otherAnimals:0,computedAnimals:21,computedMembers:4});
+assert.equal(householdExceptions([h()]).length,0);assert.ok(householdExceptions([h({totalHouseholdMembers:99})])[0].reasons.some(v=>v.includes('Stored household')));assert.ok(householdExceptions([h({horsesCount:999})],reviewThresholds([h()]))[0].reasons.some(v=>v.includes('Horses')));assert.equal(reviewThresholds([]).children,20);
+for(const value of ['08012345678','080 1234 5678','+2348012345678','2348012345678'])assert.equal(capturePhone(value),'08012345678');
+for(const value of ['8012345678','0801234567','080123456789','hello08012345678','+108012345678','02212345678'])assert.equal(capturePhone(value),null);
+const node=(id:string,parentId:string|null):ClusterNode=>({id,title:id,parentId,state:null,lga:null,ward:null,pollingUnit:null,locationDescription:null});
+const tree=[node('root',null),node('child','root'),node('grandchild','child'),node('other',null)];assert.deepEqual(clusterDescendants(tree,'root'),['root','child','grandchild']);assert.equal(decorateClusterTree(tree).find(n=>n.id==='grandchild')?.depth,2);assert.throws(()=>validateParent(tree,'root','grandchild'));assert.throws(()=>decorateClusterTree([node('a','b'),node('b','a')]));assert.throws(()=>decorateClusterTree([node('a','missing')]));
+for(const frequency of REPORT_FREQUENCIES){const range=resolvePeriod({...DEFAULT_REPORT_FILTERS,preset:'custom',start:'2026-10-31',end:'2026-11-02',bucket:frequency.id},new Date('2026-12-05T12:00:00Z'));const points=fillTrend([],range.start!,range.end,frequency.id);assert.ok(points.length>0);assert.ok(points.every(p=>p.value===0));assert.equal(new Set(points.map(p=>p.date)).size,points.length);}
+assert.equal(fillTrend([],new Date('2026-11-05T23:00:00Z'),new Date('2026-11-06T23:00:00Z'),'hour').length,24);
+assert.equal(fillTrend([],new Date('2026-11-05T23:00:00Z'),new Date('2026-11-06T23:00:00Z'),'day')[0].date,'2026-11-06');
+assert.throws(()=>fillTrend([],new Date('2026-01-01'),new Date('2026-12-01'),'hour'));
+assert.equal(mayExportRecords({id:'x'},['agents.read'],'agents'),false);assert.equal(mayExportRecords({id:'x'},['agents.export'],'agents','x'),true);assert.equal(mayExportRecords({id:'y'},['agents.export'],'agents','x'),false);assert.equal(mayExportRecords({id:'x'},['reports.export'],'households',''),false);
+console.log('Operations: posting identity, WAT daily activity, zeros, overlapping phone exceptions, count checks, taxonomy, phone validation, tree safety, all 8 frequencies and export policy passed.');

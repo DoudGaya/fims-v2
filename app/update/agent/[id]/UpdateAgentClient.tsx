@@ -42,7 +42,7 @@ function parseAddressBlob(raw?: string | null): { plain: string; parts: Record<s
   return { plain: parts['Residential Address'] || plain.replace(/\n{3,}/g, '\n\n').trim(), parts };
 }
 
-export default function UpdateAgentClient({ id }: { id: string }) {
+export default function UpdateAgentClient({ id,token }: { id: string;token:string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -92,17 +92,17 @@ export default function UpdateAgentClient({ id }: { id: string }) {
 
   useEffect(() => {
     fetchAgentAndClusters();
-  }, [id]);
+  }, [id,token]);
 
   const fetchAgentAndClusters = async () => {
     try {
       setLoading(true);
       const [agentRes, clusterRes] = await Promise.all([
-        fetch(`/api/public/agents/${id}`),
+        fetch(`/api/public/agents/${id}`,{headers:{'x-profile-token':token},cache:'no-store'}),
         fetch('/api/public/clusters').catch(() => null)
       ]);
 
-      if (!agentRes.ok) throw new Error('Agent not found or invalid URL');
+      if (!agentRes.ok) throw new Error('This update link is invalid or expired. Ask your coordinator for a new link.');
       const data = await agentRes.json();
       setAgent(data);
 
@@ -282,7 +282,7 @@ export default function UpdateAgentClient({ id }: { id: string }) {
     try {
       const res = await fetch(`/api/public/agents/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json','x-profile-token':token },
         body: JSON.stringify(payload),
       });
 

@@ -1,4 +1,6 @@
 'use client';
+import { HouseholdCluster } from "@/components/workspace/household-cluster";
+import { HouseholdAnalytics } from '@/components/workspace/household-analytics';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
@@ -268,6 +270,8 @@ export default function HouseholdDetailPage() {
 
       <Separator />
 
+      <HouseholdAnalytics household={household}/><Link href={`/reports/assets?householdId=${household.id}`} className="inline-flex text-sm text-primary">Review livestock asset values →</Link>
+      <HouseholdCluster id={id}/>
       {/* 2. Visual Evidence & Biometrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* House Front Picture */}
@@ -609,9 +613,9 @@ export default function HouseholdDetailPage() {
             {/* Commercial customers & Utilities */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
               <div>
-                <dt className="text-xs text-muted-foreground uppercase font-medium">Commercial Customers</dt>
+                <dt className="text-xs text-muted-foreground uppercase font-medium">Small ruminants</dt>
                 <dd className="text-sm font-bold text-indigo-700 mt-0.5">
-                  {household.commercialCustomersCount || 0} Clients
+                  {(household.sheepCount||0)+(household.goatsCount||0)} goats & sheep
                 </dd>
               </div>
               <div>

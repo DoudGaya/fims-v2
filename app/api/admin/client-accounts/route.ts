@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -33,7 +34,7 @@ const createAccountSchema = z.object({
   customPassword: z.string().min(6).optional().nullable(),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await authorize(req);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized or insufficient permissions.' }, { status: 403 });
@@ -196,3 +197,5 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/admin/client-accounts');

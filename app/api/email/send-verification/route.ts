@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import redis from '@/lib/redis';
 import { v4 as uuidv4 } from 'uuid';
@@ -6,7 +7,7 @@ import { Resend } from 'resend';
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const fromAddress = process.env.EMAIL_FROM || 'CCSA <onboarding@resend.dev>';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const body = await req.json();
     const { email } = body;
@@ -97,3 +98,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to send verification code' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/email/send-verification');

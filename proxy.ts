@@ -8,7 +8,7 @@ export default withAuth(
 
     // Redirect already-authenticated users away from the signin page, unless an error occurred
     const hasError = req.nextUrl.searchParams.has('error');
-    if (pathname === '/auth/signin' && token && !hasError) {
+    if (pathname === '/auth/signin' && token && !token.accountInactive && !token.authorizationUnavailable && !hasError) {
       return NextResponse.redirect(new URL('/dashboard', req.url));
     }
 
@@ -37,7 +37,7 @@ export default withAuth(
           return true;
         }
 
-        return !!token;
+        return !!token&&!token.accountInactive&&!token.authorizationUnavailable;
       },
     },
     pages: {

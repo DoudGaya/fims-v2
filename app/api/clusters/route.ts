@@ -1,3 +1,9 @@
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
+import { clusterNodes } from '@/lib/cluster-hierarchy';
+import { clusterDescendants } from '@/lib/cluster-tree';
+import { householdClusterWhere } from '@/lib/household-program';
+import { getUserPermissions,PERMISSIONS } from '@/lib/permissions';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -37,16 +43,17 @@ const clusterSchema = z.object({
 
 export async function GET(request: Request) {
   try {
-    let session = await getServerSession(authOptions);
+    const session = await getServerSession(authOptions);
+    let actorId=(session?.user as {id:string}|undefined)?.id;
     if (!session) {
-      console.log('🔒 Clusters API: No NextAuth session found. Checking mobile auth headers:', request.headers.get('authorization'));
+
       const nextReq = new NextRequest(request.url, { headers: request.headers });
       const authResult = await getMobileUser(nextReq);
       if ('error' in authResult) {
-        console.warn('❌ Clusters API: Mobile auth failed:', authResult.error);
+        console.warn('Clusters API mobile authentication rejected');
         return authResult.error;
       }
-      console.log('✅ Clusters API: Mobile auth succeeded for user:', authResult.user.email);
+      actorId=authResult.user.id;
     }
 
     const { searchParams } = new URL(request.url);
@@ -86,8 +93,13 @@ export async function GET(request: Request) {
       prisma.cluster.count()
     ]);
 
+    const permissions=actorId?await getUserPermissions(actorId):[];
+    const {nodes,ready}=await clusterNodes();
+    const withHouseholds=[];
+    for(const cluster of clusters){const ids=clusterDescendants(nodes,cluster.id);const households=permissions.includes(PERMISSIONS.HOUSEHOLDS_READ)?await prisma.household.count({where:await householdClusterWhere(ids,ready)}):null;withHouseholds.push({...cluster,_count:{...cluster._count,households}});}
+    const totalHouseholds=permissions.includes(PERMISSIONS.HOUSEHOLDS_READ)?await prisma.household.count():null;
     return NextResponse.json({
-      clusters,
+      clusters:withHouseholds,
       totalCount: total,
       currentPage: page,
       totalPages: Math.ceil(total / limit),
@@ -95,7 +107,7 @@ export async function GET(request: Request) {
         totalClusters,
         activeClusters,
         totalFarmers,
-        totalFarms
+        totalFarms,totalHouseholds
       },
       topClusters: topClusters.map(c => ({ name: c.title, value: c._count.farmers }))
     });
@@ -108,7 +120,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
   try {
     let session = await getServerSession(authOptions);
     if (!session) {
@@ -120,6 +132,8 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
+    const phoneError=normalizePhoneFields(body,['clusterLeadPhone','clusterLeadAlternativePhone','clusterLeadWhatsAppNumber'],{},['clusterLeadPhone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     const validation = clusterSchema.safeParse(body);
 
     if (!validation.success) {
@@ -163,3 +177,5 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/clusters');

@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { BusinessStakeholderStatus, KYBStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
  * POST /api/mobile/agribusiness
  * Create a new agribusiness lead from the mobile app.
  */
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const authResult = await getMobileUser(req);
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
@@ -160,3 +161,5 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/agribusiness');

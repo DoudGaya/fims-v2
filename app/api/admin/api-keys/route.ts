@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
 
 // ── POST /api/admin/api-keys — create a new key ───────────────────────────────
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -167,7 +168,7 @@ export async function POST(req: NextRequest) {
 
 // ── DELETE /api/admin/api-keys — Purge demo data or delete keys ──────────────
 
-export async function DELETE(req: NextRequest) {
+async function DELETEHandler(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -303,3 +304,7 @@ export async function DELETE(req: NextRequest) {
     { status: 400 }
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/admin/api-keys');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/admin/api-keys');

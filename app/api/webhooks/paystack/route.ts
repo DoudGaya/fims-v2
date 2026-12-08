@@ -1,10 +1,11 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { PaystackService, SUBSCRIPTION_PLANS, PlanKey } from '@/lib/paystack';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const rawBody = await req.text();
     const signature = req.headers.get('x-paystack-signature');
@@ -104,3 +105,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Webhook processing failed', details: err?.message }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/webhooks/paystack');

@@ -1,7 +1,20 @@
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/authOptions';
+import { getUserPermissions,PERMISSIONS } from '@/lib/permissions';
+import { verifyAgentUpdateToken } from '@/lib/agent-update-link';
+import { setAuditActor } from '@/lib/request-audit-context';
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
+async function mayUpdate(request:Request,id:string){
+ const secret=process.env.NEXTAUTH_SECRET,token=request.headers.get('x-profile-token')||'';
+ if(secret&&verifyAgentUpdateToken(token,id,secret))return true;
+ const session=await getServerSession(authOptions);return !!session?.user&&(await getUserPermissions((session.user as {id:string}).id)).includes(PERMISSIONS.AGENTS_UPDATE);
+}
+
 
 export async function GET(
   request: Request,
@@ -10,6 +23,7 @@ export async function GET(
   const params = await props.params;
   try {
     const { id } = params;
+    if(!await mayUpdate(request,id))return NextResponse.json({error:'This update link is invalid or expired. Ask your coordinator for a new link.'},{status:403,headers:{'Cache-Control':'no-store'}});
 
     const agent = await prisma.agent.findFirst({
       where: {
@@ -63,7 +77,7 @@ export async function GET(
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
     }
 
-    return NextResponse.json(agent);
+    return NextResponse.json(agent,{headers:{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}});
   } catch (error) {
     console.error('Error fetching agent for update:', error);
     return NextResponse.json(
@@ -73,13 +87,14 @@ export async function GET(
   }
 }
 
-export async function PATCH(
+async function PATCHHandler(
   request: Request,
   props: { params: Promise<{ id: string }> }
 ) {
   const params = await props.params;
   try {
     const { id } = params;
+    if(!await mayUpdate(request,id))return NextResponse.json({error:'This update link is invalid or expired. Ask your coordinator for a new link.'},{status:403,headers:{'Cache-Control':'no-store'}});
     const body = await request.json();
 
     const existingAgent = await prisma.agent.findFirst({
@@ -96,6 +111,9 @@ export async function PATCH(
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
     }
 
+    const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber','alternativePhone'],existingAgent,['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
+    setAuditActor(existingAgent.userId);
     // Whitelist allowed fields to prevent arbitrary data injection
     const allowedFields = [
       'nin', 'firstName', 'middleName', 'lastName', 'dateOfBirth', 'gender',
@@ -152,3 +170,5 @@ export async function PATCH(
     );
   }
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/public/agents/[id]');

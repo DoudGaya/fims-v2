@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { BusinessStakeholderStatus, KYBStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -35,7 +36,7 @@ const applicationSchema = z.object({
   documentUrls: stringArray.optional(),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   let body: unknown;
   try {
     body = await req.json();
@@ -112,3 +113,5 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/public/agribusiness/apply');

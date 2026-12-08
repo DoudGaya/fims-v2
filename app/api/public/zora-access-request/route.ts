@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendZoraAccessRequestNotification } from '@/lib/emailService';
@@ -14,7 +15,7 @@ const requestSchema = z.object({
   useCase: z.string().min(5, 'Intended use description is required').max(2000),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   let body: unknown;
   try {
     body = await req.json();
@@ -76,3 +77,5 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/public/zora-access-request');

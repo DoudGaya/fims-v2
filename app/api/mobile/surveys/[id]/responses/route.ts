@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
 import prisma from '@/lib/prisma';
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   });
 }
 
-export async function POST(req: NextRequest, { params }: Params) {
+async function POSTHandler(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const authResult = await getMobileUser(req);
   if ('error' in authResult) return authResult.error;
@@ -153,3 +154,5 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   return NextResponse.json(response, { status: 201 });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/surveys/[id]/responses');

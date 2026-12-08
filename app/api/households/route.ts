@@ -1,9 +1,16 @@
+import { providerVariants } from '@/lib/telco';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
-import { PERMISSIONS } from '@/lib/permissions';
+import { PERMISSIONS,getUserPermissions } from '@/lib/permissions';
+import { householdOperationalFilters,householdOrder } from '@/lib/operational-registry';
+import { registryPage,MOBILE_AGENT_ROLES } from '@/lib/registry-query';
+import { mayExportRecords } from '@/lib/reporting/export-access';
+import { recordAudit } from '@/lib/audit';
+import { csvCell } from '@/lib/reporting/catalog';
+import { ReportInputError } from '@/lib/reporting/periods';
 import { ROLE_PERMISSIONS } from '@/lib/rolePermissions';
 import { getCached, cacheKey, invalidateByPrefix } from '@/lib/cache';
 
@@ -63,9 +70,10 @@ export async function GET(req: NextRequest) {
 
     const sp = req.nextUrl.searchParams;
     const isExport = sp.get('export') === 'csv';
-    const page = Math.max(1, parseInt(sp.get('page') || '1'));
-    const limit = isExport ? 10000 : Math.min(100, Math.max(1, parseInt(sp.get('limit') || '25')));
-    const skip = (page - 1) * limit;
+    const {page,limit,skip}=registryPage(sp,25);
+    const user=session.user as {id:string;email?:string;role?:string};
+    const permissions=await getUserPermissions(user.id);
+    if(isExport&&!mayExportRecords(user,permissions,'households'))return NextResponse.json({error:'Household export permission is required.'},{status:403});
 
     const search = sp.get('search') || sp.get('query') || '';
     const state = sp.get('state') || '';
@@ -98,21 +106,19 @@ export async function GET(req: NextRequest) {
     if (hasPue === 'true') where.hasPUE = true;
     if (hasPue === 'false') where.hasPUE = false;
     if (telco && telco !== 'all') {
-      where.telcoProviders = { has: telco.toUpperCase() };
+      where.telcoProviders = { hasSome: providerVariants(telco) };
     }
     const agentId = sp.get('agentId') || sp.get('agent');
     if (agentId && agentId !== 'all') {
       where.agentId = agentId;
     }
 
+    if(MOBILE_AGENT_ROLES.includes((user.role||'').toLowerCase()))where.agentId=user.id;
+    await householdOperationalFilters(sp,where);
+    const orderBy=householdOrder(sp.get('sort'));
+
     // Export to CSV if requested (streaming + excluding heavy base64 photo columns)
     if (isExport) {
-      const csvCell = (v: unknown): string => {
-        if (v === null || v === undefined) return '""';
-        const s = String(v).replace(/\r?\n/g, ' ').replace(/"/g, '""');
-        return `"${s}"`;
-      };
-
       const headers = [
         'House Number',
         'House Type',
@@ -176,6 +182,9 @@ export async function GET(req: NextRequest) {
         'Synced Date',
       ];
 
+      const exportRows=await prisma.$transaction(async db=>db.household.findMany({where,take:100001,orderBy,select:{...HOUSEHOLD_LIST_SELECT,agent:{select:{firstName:true,lastName:true,email:true,phoneNumber:true}}}}),{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,timeout:60000});
+      if(exportRows.length>100000)throw new ReportInputError('More than 100,000 households match. Narrow the filters; no partial export was produced.');
+      await recordAudit(user.id,'EXPORT','households',{format:'csv',filters:Object.fromEntries(sp),rows:exportRows.length});
       const encoder = new TextEncoder();
       const BATCH_SIZE = 1000;
 
@@ -185,23 +194,8 @@ export async function GET(req: NextRequest) {
             // UTF-8 BOM for clean Excel import + header row
             controller.enqueue(encoder.encode('\uFEFF' + headers.map(csvCell).join(',') + '\n'));
 
-            let cursorId: string | undefined;
-            while (true) {
-              const records = await prisma.household.findMany({
-                where,
-                take: BATCH_SIZE,
-                ...(cursorId ? { skip: 1, cursor: { id: cursorId } } : {}),
-                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-                select: {
-                  ...HOUSEHOLD_LIST_SELECT,
-                  agent: {
-                    select: { firstName: true, lastName: true, email: true, phoneNumber: true },
-                  },
-                },
-              });
-
-              if (records.length === 0) break;
-
+            for(let offset=0;offset<exportRows.length;offset+=BATCH_SIZE){
+              const records=exportRows.slice(offset,offset+BATCH_SIZE);
               const lines: string[] = [];
               for (const r of records) {
                 const agentName = r.agent
@@ -274,8 +268,7 @@ export async function GET(req: NextRequest) {
 
               controller.enqueue(encoder.encode(lines.join('\n') + '\n'));
 
-              if (records.length < BATCH_SIZE) break;
-              cursorId = records[records.length - 1].id;
+
             }
 
             controller.close();
@@ -295,29 +288,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // High-performance cached KPI aggregate stats (5-minute TTL)
-    const globalStats = await getCached('fims:v1:households:global_stats', 300, async () => {
-      const [allStats, pueCount] = await Promise.all([
-        prisma.household.aggregate({
-          _sum: {
-            totalHouseholdMembers: true,
-            childrenCount: true,
-            commercialCustomersCount: true,
-          },
-          _count: {
-            id: true,
-          },
-        }),
-        prisma.household.count({ where: { hasPUE: true } }),
-      ]);
-
-      return {
-        totalHouseholds: allStats._count.id || 0,
-        totalMembers: allStats._sum.totalHouseholdMembers || 0,
-        totalChildren: allStats._sum.childrenCount || 0,
-        totalCommercialCustomers: allStats._sum.commercialCustomersCount || 0,
-        pueAdopters: pueCount,
-      };
+    // Statistics use exactly the same population as the table and export.
+    const globalStats=await getCached(cacheKey('households:scope-stats',{where}),60,async()=>{
+      const [all,pue]=await Promise.all([prisma.household.aggregate({where,_count:{id:true},_sum:{totalHouseholdMembers:true,wivesCount:true,childrenCount:true,cattleCount:true,sheepCount:true,goatsCount:true,horsesCount:true,donkeysCount:true,poultryCount:true,otherAnimalsCount:true,totalAnimalsCount:true}}),prisma.household.count({where:{AND:[where,{hasPUE:true}]}})]);
+      const n=(value:number|null)=>value||0;
+      return {totalHouseholds:all._count.id,totalMembers:n(all._sum.totalHouseholdMembers),totalChildren:n(all._sum.childrenCount),totalWives:n(all._sum.wivesCount),smallRuminants:n(all._sum.sheepCount)+n(all._sum.goatsCount),largeRuminants:n(all._sum.cattleCount),equines:n(all._sum.horsesCount)+n(all._sum.donkeysCount),birds:n(all._sum.poultryCount),totalAnimals:n(all._sum.totalAnimalsCount),pueAdopters:pue};
     });
 
     // High-performance cached paginated list (60-second TTL)
@@ -333,7 +308,7 @@ export async function GET(req: NextRequest) {
       hasPue,
       pueType,
       status,
-      agentId,
+      agentId,where,orderBy,
     });
 
     const listResult = await getCached(listKey, 60, async () => {
@@ -342,7 +317,7 @@ export async function GET(req: NextRequest) {
           where,
           skip,
           take: limit,
-          orderBy: { createdAt: 'desc' },
+          orderBy,
           // Never ship base64 photos in list payloads (loaded on the detail page only)
           select: {
             ...HOUSEHOLD_LIST_SELECT,
@@ -368,6 +343,7 @@ export async function GET(req: NextRequest) {
       stats: globalStats,
     });
   } catch (error: any) {
+    if(error instanceof ReportInputError)return NextResponse.json({error:error.message},{status:400});
     console.error('Error fetching admin households:', error);
     return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
   }

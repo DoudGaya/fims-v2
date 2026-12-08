@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import ProductionLogger from '@/lib/productionLogger';
 import { hasNINConfig, lookupNINFromProvider, toNINErrorPayload } from '@/lib/ninProvider';
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest) {
   return handleVerify(req, req.nextUrl.searchParams.get('nin'));
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   let body: { nin?: string };
 
   try {
@@ -92,3 +93,5 @@ export async function POST(req: NextRequest) {
 
   return handleVerify(req, body.nin ?? null);
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/nin/verify');

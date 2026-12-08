@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -5,7 +6,7 @@ import prisma from '@/lib/prisma';
 import { CertificateGenerator } from '@/lib/certificate-generator';
 import { documentBaseUrl } from '@/lib/registry-display';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   console.log('API: Certificate generation request started');
   try {
     const session = await getServerSession(authOptions);
@@ -82,3 +83,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/certificates/generate');

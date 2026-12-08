@@ -12,8 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PageHeader, RecordSummary, SearchField, FilterField, FilterSummary, RegistryPagination, TableFeedback, useRegistryColumns } from "@/components/workspace/patterns";
 import { useRegistryResource } from "@/components/workspace/use-registry-resource";
 
-interface Cluster {id: string; title: string; description: string; clusterLeadFirstName: string; clusterLeadLastName: string; clusterLeadPhone: string; clusterLeadEmail: string; isActive: boolean; _count: {farmers: number};}
-interface ClusterResponse {clusters: Cluster[]; totalCount: number; stats: {totalClusters: number; activeClusters: number; totalFarmers: number; totalFarms: number};}
+interface Cluster {id: string; title: string; description: string; clusterLeadFirstName: string; clusterLeadLastName: string; clusterLeadPhone: string; clusterLeadEmail: string; isActive: boolean; _count: {farmers: number;households:number|null};}
+interface ClusterResponse {clusters: Cluster[]; totalCount: number; stats: {totalClusters: number; activeClusters: number; totalFarmers: number; totalFarms: number;totalHouseholds:number|null};}
 const defaults = {search: "", status: "all", sort: "newest"};
 const columns = [{id: "contact", label: "Lead contact"}] as const;
 
@@ -35,7 +35,8 @@ export default function ClustersPage() {
   return <div className="workspace-page registry-page space-y-5 pb-6">
     <PageHeader title="Clusters" description="Manage cluster leads, membership, and operational coverage." actions={hasPermission(PERMISSIONS.CLUSTERS_CREATE) && <Button asChild><Link href="/clusters/create"><Plus size={16}/>Create cluster</Link></Button>}/>
     {!permissionLoading && !hasPermission(PERMISSIONS.CLUSTERS_READ) ? <p role="alert">You don’t have access to cluster records.</p> : <>
-      <RecordSummary dataset="clusters" note="Across all clusters" items={[{label: "Total clusters", value: number(data?.stats.totalClusters)}, {label: "Active clusters", value: number(data?.stats.activeClusters)}, {label: "Assigned farmers", value: number(data?.stats.totalFarmers)}, {label: "Linked farms", value: number(data?.stats.totalFarms)}]}/>
+      <Link href="/clusters/structure" className="inline-flex text-sm font-medium text-primary">Cluster & subcluster structure →</Link>
+      <RecordSummary dataset="clusters" note="Across all clusters" items={[{label: "Total clusters", value: number(data?.stats.totalClusters)}, {label: "Active clusters", value: number(data?.stats.activeClusters)}, {label: "Assigned farmers", value: number(data?.stats.totalFarmers)}, {label: "Linked farms", value: number(data?.stats.totalFarms)}, {label:"Households",value:number(data?.stats.totalHouseholds??undefined)}]}/>
       <form className="workspace-toolbar" onSubmit={e => {e.preventDefault(); setApplied({...draft, search: draft.search.trim()}); setPage(1);}}>
         <div className="workspace-filter-row">
           <SearchField value={draft.search} onChange={search => setDraft(d => ({...d, search}))} placeholder="Search cluster, lead name, email or phone"/>
@@ -47,12 +48,13 @@ export default function ClustersPage() {
       </form>
       <section className="workspace-records" aria-label="Cluster records" aria-busy={loading}>
         <div className="workspace-table-toolbar"><span><strong>{total.toLocaleString()} clusters</strong>{filtered && " match your filters"}</span><div><Button variant="ghost" size="sm" onClick={refresh} disabled={loading}><RefreshCw size={14}/>Refresh</Button>{menu}</div></div>
-        <Table><TableHeader><TableRow><TableHead>Cluster</TableHead><TableHead>Lead</TableHead>{visible("contact") && <TableHead>Lead contact</TableHead>}<TableHead className="text-right">Farmers</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
-          {loading || error || !data?.clusters.length ? <TableFeedback columns={5 + Number(visible('contact'))} loading={loading} error={error} empty="No clusters match your filters" onRetry={refresh} onReset={reset}/> : data.clusters.map(cluster => <TableRow key={cluster.id}>
+        <Table><TableHeader><TableRow><TableHead>Cluster</TableHead><TableHead>Lead</TableHead>{visible("contact") && <TableHead>Lead contact</TableHead>}<TableHead className="text-right">Farmers</TableHead><TableHead className="text-right">Households</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
+          {loading || error || !data?.clusters.length ? <TableFeedback columns={6 + Number(visible('contact'))} loading={loading} error={error} empty="No clusters match your filters" onRetry={refresh} onReset={reset}/> : data.clusters.map(cluster => <TableRow key={cluster.id}>
             <TableCell><Link href={`/clusters/${cluster.id}`} className="font-medium">{cluster.title}</Link><div className="text-xs text-muted-foreground mt-1 max-w-64 truncate">{cluster.description}</div></TableCell>
             <TableCell>{[cluster.clusterLeadFirstName, cluster.clusterLeadLastName].filter(Boolean).join(" ") || <span className="text-muted-foreground">No lead assigned</span>}</TableCell>
             {visible("contact") && <TableCell><div>{cluster.clusterLeadPhone || "Not recorded"}</div><div className="text-xs text-muted-foreground mt-1">{cluster.clusterLeadEmail}</div></TableCell>}
             <TableCell className="text-right">{cluster._count.farmers.toLocaleString()}</TableCell>
+            <TableCell className="text-right">{cluster._count.households?.toLocaleString()??"—"}</TableCell>
             <TableCell><Badge className={cluster.isActive ? "bg-status-success-soft text-status-success border-transparent" : "bg-secondary text-muted-foreground border-transparent"}>{cluster.isActive ? "Active" : "Inactive"}</Badge></TableCell>
             <TableCell><div className="workspace-row-actions"><Button variant="ghost" size="sm" asChild><Link href={`/clusters/${cluster.id}`}>View</Link></Button>{hasPermission(PERMISSIONS.CLUSTERS_UPDATE) && <Button variant="ghost" size="icon-sm" asChild><Link aria-label={`Edit ${cluster.title}`} href={`/clusters/${cluster.id}/edit`}><Pencil size={14}/></Link></Button>}</div></TableCell>
           </TableRow>)}

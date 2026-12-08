@@ -1,9 +1,10 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { hasZoraAccess, integrationEnabled, parseSubject, validSignature } from '@/lib/zoraAccess';
 import prisma from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   if (!integrationEnabled()) return NextResponse.json({ error: 'Unavailable' }, { status: 503 });
   const timestamp = req.headers.get('x-zora-timestamp') ?? '';
   const sig = req.headers.get('x-zora-signature') ?? '';
@@ -32,3 +33,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ enabled: await hasZoraAccess(subject), plan: 'fims-sponsored', quota: null }, { headers: { 'Cache-Control': 'no-store' } });
   } catch { return NextResponse.json({ error: 'Access verification unavailable' }, { status: 503 }); }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/internal/zora/access');

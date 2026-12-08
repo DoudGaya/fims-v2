@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
@@ -46,7 +47,7 @@ const requestSchema = z.object({
   complianceAgreed: z.boolean().default(true),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
   const allowed = await checkPublicRateLimit(ip);
   if (!allowed) {
@@ -115,3 +116,5 @@ export async function POST(req: NextRequest) {
     { status: 201 }
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/public/api-access-request');

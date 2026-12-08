@@ -1,4 +1,4 @@
-import { type DatasetReport, type ReportingResponse, csvCell } from "./catalog";
+import { type DatasetReport, type ReportingResponse, csvCell,REPORT_FREQUENCIES } from "./catalog";
 import { rate, rateLabel, rateNumberFormat } from "./rates";
 
 export type ExportValue = string | number | boolean | null;
@@ -140,6 +140,7 @@ export function summaryDocument(
         ? `Period: ${data.filters.start} to ${data.filters.end} (Africa/Lagos)`
         : `Period: ${data.filters.preset === "all" ? "All recorded history" : data.filters.preset === "12m" ? "Last 365 days" : data.filters.preset === "90d" ? "Last 90 days" : "Last 30 days"}`,
       `State: ${data.filters.state || "All states"}`,
+      `Frequency: ${REPORT_FREQUENCIES.find(f=>f.id===data.filters.bucket)?.label||data.filters.bucket}`,
       data.scoped
         ? "Scope: your attributed records"
         : "Scope: permitted datasets",

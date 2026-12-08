@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
  * Update a farm. Allowed roles: agent, admin
  * (data_correction_agent must use the dedicated /api/mobile/correction/farms/[farmId] queue)
  */
-export async function PUT(req: NextRequest, { params }: RouteContext) {
+async function PUTHandler(req: NextRequest, { params }: RouteContext) {
   const authResult = await getMobileUser(req);
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
@@ -109,7 +110,7 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
  * DELETE /api/mobile/farms/[id]
  * Delete a farm. Allowed roles: agent, admin
  */
-export async function DELETE(req: NextRequest, { params }: RouteContext) {
+async function DELETEHandler(req: NextRequest, { params }: RouteContext) {
   const authResult = await getMobileUser(req);
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
@@ -132,3 +133,7 @@ export async function DELETE(req: NextRequest, { params }: RouteContext) {
   await prisma.farm.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/mobile/farms/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/mobile/farms/[id]');

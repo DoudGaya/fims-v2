@@ -1,0 +1,27 @@
+import { signAgentUpdateToken,verifyAgentUpdateToken } from '../lib/agent-update-link';
+import assert from 'node:assert/strict';
+import { activePrices,valueAssets } from '../lib/reporting/asset-values';
+import { normalizePhoneFields } from '../lib/phone-input';
+const now=new Date('2026-12-08T12:00:00Z'),profile={approved:false,effectiveFrom:new Date('2026-12-01'),effectiveUntil:null,prices:{goatsCount:12345.67}};
+assert.equal(activePrices(profile,now),null);
+assert.equal(activePrices({...profile,approved:true,effectiveFrom:new Date('2027-01-01')},now),null);
+assert.equal(activePrices({...profile,approved:true,effectiveUntil:new Date('2026-12-08')},now),null);
+assert.equal(valueAssets({goatsCount:3},null).estimatedValue,null);
+assert.equal(valueAssets({goatsCount:3,cattleCount:1},{goatsCount:12345.67}).estimatedValue,null);
+assert.equal(valueAssets({goatsCount:3,cattleCount:1},{goatsCount:12345.67}).pricedSubtotal,37037.01);
+assert.equal(valueAssets({goatsCount:3},{goatsCount:0}).estimatedValue,0);
+assert.equal(valueAssets({goatsCount:-1},{goatsCount:1000}).status,'Review quantities');
+assert.equal(valueAssets({landHa:null},{landHa:1000}).estimatedValue,null);
+assert.equal(valueAssets({landHa:1.25},{landHa:12345.67}).estimatedValue,15432.09);
+assert.equal(valueAssets({goatsCount:Number.MAX_SAFE_INTEGER},{goatsCount:1e9}).estimatedValue,null);
+const body={phone:'+2348012345678'};assert.equal(normalizePhoneFields(body,['phone'],{},['phone']),null);assert.equal(body.phone,'08012345678');
+assert.ok(normalizePhoneFields({phone:'8012345678'},['phone'],{},['phone']));
+assert.equal(normalizePhoneFields({phone:'legacy-incomplete'},['phone'],{phone:'legacy-incomplete'},['phone']),null);
+console.log('PASS asset pricing: unset/unapproved/expired rates, partial values, rounding, invalid quantities, overflow and changed-phone validation.');
+
+const token=signAgentUpdateToken('agent-one','test-only-secret',now.getTime());
+assert.ok(verifyAgentUpdateToken(token,'agent-one','test-only-secret',now.getTime()+1000));
+assert.ok(!verifyAgentUpdateToken(token,'agent-two','test-only-secret',now.getTime()));
+assert.ok(!verifyAgentUpdateToken(token+'corrupt','agent-one','test-only-secret',now.getTime()));
+assert.ok(!verifyAgentUpdateToken(token,'agent-one','test-only-secret',now.getTime()+7*86400000));
+console.log('PASS expiring agent profile capabilities: subject binding, signature and expiry.');

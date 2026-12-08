@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 async function authorize() { return zoraAdmin(); }
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!(await authorize())) {
     return NextResponse.json({ error: 'Unauthorized or session expired.' }, { status: 401 });
   }
@@ -35,3 +36,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     request: { id: updated.id, status: updated.status },
   });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/admin/zora-requests/[id]/reject');

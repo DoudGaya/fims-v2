@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -47,7 +48,7 @@ export async function GET(
 
 // ── PATCH /api/admin/api-access-requests/:id ─────────────────────────────────
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -243,3 +244,5 @@ export async function PATCH(
     },
   });
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/admin/api-access-requests/[id]');

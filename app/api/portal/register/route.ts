@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
@@ -19,7 +20,7 @@ const registerSchema = z.object({
   intendedUse: z.string().min(10, 'Please state your intended use of the data').max(1000),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
@@ -210,3 +211,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/portal/register');

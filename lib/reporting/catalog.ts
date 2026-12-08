@@ -121,7 +121,12 @@ export const REPORT_DATASETS = [
 
 export type DatasetId = (typeof REPORT_DATASETS)[number]["id"];
 export type ReportView = "overview" | DatasetId;
-export type ReportBucket = "day" | "week" | "month";
+export const REPORT_FREQUENCIES = [
+  {id:'hour',label:'Hourly'}, {id:'day',label:'Daily'}, {id:'week',label:'Weekly (Monday start)'},
+  {id:'fortnight',label:'Fortnightly (14 days)'}, {id:'month',label:'Monthly'},
+  {id:'quarter',label:'Quarterly (3 months)'}, {id:'four_month',label:'Every 4 months (Jan, May, Sep)'}, {id:'year',label:'Annually'},
+] as const;
+export type ReportBucket = typeof REPORT_FREQUENCIES[number]['id'];
 export type ReportPreset = "30d" | "90d" | "12m" | "all" | "custom";
 export interface ReportFilters {
   preset: ReportPreset;

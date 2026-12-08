@@ -1,10 +1,13 @@
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
+import { operationalAgentWhere } from '@/lib/operational-registry';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 export const dynamic = "force-dynamic";
 import prisma from '@/lib/prisma';
 import { PERMISSIONS } from '@/lib/permissions';
-import { agentRegistryWhere, agentRegistryOrder, registryPage, MOBILE_AGENT_ROLES, AGENT_TYPES as AGENT_TYPE_ROLE_MAP } from '@/lib/registry-query';
+import { agentRegistryOrder, registryPage, MOBILE_AGENT_ROLES, AGENT_TYPES as AGENT_TYPE_ROLE_MAP } from '@/lib/registry-query';
 import { auth as firebaseAuth } from '@/lib/firebase-admin';
 import ProductionLogger from '@/lib/productionLogger';
 import bcrypt from 'bcryptjs';
@@ -36,7 +39,7 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
     const generatedAt=new Date();
     const {page, limit, skip} = registryPage(searchParams, 50);
-    const where = agentRegistryWhere(searchParams);
+    const where = await operationalAgentWhere(searchParams);
     where.createdAt={lt:generatedAt};
     const result = await (async () => {
     const [agents, total] = await Promise.all([
@@ -105,7 +108,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
@@ -121,6 +124,8 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
 
+    const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber','alternativePhone'],{},['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     // Basic validation
     if (!body.email || !body.password || !body.firstName || !body.lastName || !body.phone) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -160,7 +165,7 @@ export async function POST(req: NextRequest) {
         email: body.email,
         password: body.password,
         displayName: `${body.firstName} ${body.lastName}`,
-        phoneNumber: body.phone ? body.phone.replace(/\s+/g, '') : undefined,
+        phoneNumber: body.phone ? '+234'+body.phone.slice(1) : undefined,
         emailVerified: true,
         disabled: false
       });
@@ -254,7 +259,7 @@ export async function POST(req: NextRequest) {
 }
 
 // ─── PATCH /api/agents — batch activate / deactivate / delete ────────────────
-export async function PATCH(req: NextRequest) {
+async function PATCHHandler(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -301,3 +306,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/agents');
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/agents');

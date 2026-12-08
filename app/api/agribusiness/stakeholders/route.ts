@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { BusinessStakeholderStatus, KYBStatus, Prisma } from '@prisma/client';
@@ -92,7 +93,7 @@ export async function GET(req: NextRequest) {
   });
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const session = await getServerSession(authOptions);
   const permissions = await resolveSessionPermissions(session?.user as SessionUserPermissions | undefined);
   if (!session || !canCreateAgriBusiness(permissions)) {
@@ -133,3 +134,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ stakeholder }, { status: 201 });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/agribusiness/stakeholders');

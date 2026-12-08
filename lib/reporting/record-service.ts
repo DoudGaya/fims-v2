@@ -1,6 +1,10 @@
+import { operationalAgentWhere } from '@/lib/operational-registry';
+import { clusterNodes } from '@/lib/cluster-hierarchy';
+import { clusterDescendants } from '@/lib/cluster-tree';
+import { householdClusterWhere } from '@/lib/household-program';
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import { agentRegistryWhere, agentRegistryOrder } from "@/lib/registry-query";
+import { agentRegistryOrder } from "@/lib/registry-query";
 import { type DatasetId, type ReportFilters, REPORT_DATASETS } from "./catalog";
 import { reportingRecordSource } from "./service";
 import { getAgentPerformance } from "./agent-performance";
@@ -55,6 +59,8 @@ function expressions(id: DatasetId): Record<string, Prisma.Sql> {
       ward: sql`r.ward`,
       members: sql`r."totalHouseholdMembers"`,
       children: sql`r."childrenCount"`,
+      wives: sql`r."wivesCount"`,otherDependents:sql`r."otherDependentsCount"`,pollingUnit:sql`r."pollingUnit"`,
+      smallRuminants:sql`r."goatsCount"+r."sheepCount"`,largeRuminants:sql`r."cattleCount"`,equines:sql`r."horsesCount"+r."donkeysCount"`,birds:sql`r."poultryCount"`,totalAnimals:sql`r."totalAnimalsCount"`,
       hasPUE: sql`r."hasPUE"`,
       status: sql`r."interventionStatus"`,
     },
@@ -76,6 +82,7 @@ function expressions(id: DatasetId): Record<string, Prisma.Sql> {
       lga: sql`r."clusterLeadLGA"`,
       isActive: sql`r."isActive"`,
       farmerCount: sql`COALESCE(fc.value,0)`,
+      householdCount: sql`NULL`,
     },
     certificates: {
       reference: sql`r."certificateId"`,
@@ -186,6 +193,7 @@ async function readRecordDocument(
   ]);
   if (id === "agents")
     args.push(sql`'__id'`, sql`r.id`, sql`'__role'`, sql`r.role`);
+  if(id==='clusters'&&columns.some(c=>c.key==='householdCount'))args.push(sql`'__clusterId'`,sql`r.id`);
   const results = await db.$queryRaw<{ row: Record<string, ExportValue> }[]>(
     sql`SELECT JSONB_BUILD_OBJECT(${Prisma.join(args)}) AS row FROM ${from} WHERE ${source.where} ORDER BY ${source.date} DESC,r.id ASC LIMIT ${limit + 1}`,
   );
@@ -194,6 +202,7 @@ async function readRecordDocument(
       `More than ${limit.toLocaleString()} records match. Use a shorter period or narrower state filter${limit < 100000 ? ", or choose Excel/CSV" : ""}. No partial export was produced.`,
     );
   const rows = results.map((result) => result.row);
+  if(id==='clusters'&&columns.some(c=>c.key==='householdCount')){const {nodes,ready}=await clusterNodes(db);for(const row of rows){const ids=clusterDescendants(nodes,String(row.__clusterId));row.householdCount=await db.household.count({where:{AND:[await householdClusterWhere(ids,ready,db),{createdAt:{lt:now}}]}});delete row.__clusterId;}}
   if (id === "agents") {
     const period = resolvePeriod(filters, now);
     const params = new URLSearchParams();
@@ -257,7 +266,7 @@ async function readAgentRegistryDocument(
   limit = 100000,
   db: Prisma.TransactionClient,
 ): Promise<ExportDocument> {
-  const where = agentRegistryWhere(params);
+  const where = await operationalAgentWhere(params);
   where.createdAt = { lt: now };
   const requestedIds = params.get("ids")?.split(",").filter(Boolean);
   if (requestedIds?.length) {

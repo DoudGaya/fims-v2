@@ -1,4 +1,4 @@
-import type { ReportFilters } from "./catalog";
+import { REPORT_FREQUENCIES,type ReportFilters } from "./catalog";
 
 const DAY = 86_400_000;
 export class ReportInputError extends Error {}
@@ -30,7 +30,7 @@ function parseDay(day: string): Date {
 export function resolvePeriod(filters: ReportFilters, now = new Date()) {
   if (!["30d", "90d", "12m", "all", "custom"].includes(filters.preset))
     throw new ReportInputError("Unknown reporting period.");
-  if (!["day", "week", "month"].includes(filters.bucket))
+  if (!REPORT_FREQUENCIES.some(frequency=>frequency.id===filters.bucket))
     throw new ReportInputError("Unknown time interval.");
   const today = parseDay(dayInLagos(now));
   let start: Date | null = null;
@@ -59,37 +59,32 @@ export function resolvePeriod(filters: ReportFilters, now = new Date()) {
   return { start, end, previousStart, previousEnd };
 }
 export function fillTrend(
-  rows: { date: string; value: number }[],
-  start: Date,
-  end: Date,
-  bucket: ReportFilters["bucket"],
+  rows: { date: string; value: number }[], start: Date, end: Date, bucket: ReportFilters["bucket"],
 ) {
-  const values = new Map(rows.map((row) => [row.date, Number(row.value)]));
-  const cursor = new Date(`${dayInLagos(start)}T00:00:00Z`);
-  if (bucket === "month") cursor.setUTCDate(1);
-  if (bucket === "week")
-    cursor.setUTCDate(cursor.getUTCDate() - ((cursor.getUTCDay() + 6) % 7));
-  const lastDay = dayInLagos(new Date(end.getTime() - 1));
-  const points: { date: string; label: string; value: number }[] = [];
-  for (
-    let i = 0;
-    i < 4000 && cursor.toISOString().slice(0, 10) <= lastDay;
-    i++
-  ) {
-    const date = cursor.toISOString().slice(0, 10);
-    // Bins are creation counts in stored records, not observations of an external process.
-    points.push({
-      date,
-      label: cursor.toLocaleDateString("en-GB", {
-        day: bucket === "month" ? undefined : "numeric",
-        month: "short",
-        year: "2-digit",
-        timeZone: "UTC",
-      }),
-      value: values.get(date) ?? 0,
-    });
-    if (bucket === "month") cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-    else cursor.setUTCDate(cursor.getUTCDate() + (bucket === "week" ? 7 : 1));
+  const values = new Map(rows.map(row=>[row.date,Number(row.value)]));
+  const cursor = new Date(start.getTime()+3_600_000);
+  cursor.setUTCMinutes(0,0,0);
+  if(bucket!=='hour')cursor.setUTCHours(0);
+  if(bucket==='week')cursor.setUTCDate(cursor.getUTCDate()-((cursor.getUTCDay()+6)%7));
+  if(bucket==='fortnight'){
+    const anchor=Date.UTC(1970,0,5),step=14*DAY;
+    cursor.setTime(anchor+Math.floor((cursor.getTime()-anchor)/step)*step);
+  }
+  if(['month','quarter','four_month','year'].includes(bucket))cursor.setUTCDate(1);
+  if(bucket==='quarter')cursor.setUTCMonth(Math.floor(cursor.getUTCMonth()/3)*3);
+  if(bucket==='four_month')cursor.setUTCMonth(Math.floor(cursor.getUTCMonth()/4)*4);
+  if(bucket==='year')cursor.setUTCMonth(0);
+  const last=new Date(end.getTime()-1+3_600_000);
+  const points:{date:string;label:string;value:number}[]=[];
+  while(cursor<=last){
+    if(points.length>=4000)throw new ReportInputError('This frequency produces too many intervals. Select a shorter period or a wider frequency.');
+    const date=bucket==='hour'?`${cursor.toISOString().slice(0,13)}:00:00+01:00`:cursor.toISOString().slice(0,10);
+    const label=cursor.toLocaleDateString('en-GB',{day:['month','quarter','four_month','year'].includes(bucket)?undefined:'numeric',month:bucket==='year'?undefined:'short',year:'2-digit',timeZone:'UTC'})+(bucket==='hour'?` ${String(cursor.getUTCHours()).padStart(2,'0')}:00`:'');
+    points.push({date,label,value:values.get(date)||0});
+    if(bucket==='hour')cursor.setUTCHours(cursor.getUTCHours()+1);
+    else if(bucket==='day')cursor.setUTCDate(cursor.getUTCDate()+1);
+    else if(bucket==='week'||bucket==='fortnight')cursor.setUTCDate(cursor.getUTCDate()+(bucket==='week'?7:14));
+    else cursor.setUTCMonth(cursor.getUTCMonth()+({month:1,quarter:3,four_month:4,year:12}[bucket]));
   }
   return points;
 }

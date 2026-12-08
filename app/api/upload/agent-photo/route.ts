@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { uploadToS3 } from '@/lib/s3';
 
@@ -9,7 +10,7 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
  * Public endpoint — used from the agent application form before account creation.
  * Accepts a multipart/form-data body with a single "file" field.
  */
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const form = await req.formData();
     const file = form.get('file') as File | null;
@@ -49,3 +50,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/upload/agent-photo');

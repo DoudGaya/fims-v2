@@ -88,7 +88,7 @@ interface AnalyticsData {
   agentsByState: { state: string; count: number }[];
 }
 
-const DEFAULT_FILTERS = {search: '', status: 'all', roleType: 'all', state: 'all', lga: '', accountStatus: 'all', sort: 'newest', startDate: '', endDate: ''};
+const DEFAULT_FILTERS = {search: '', status: 'all', roleType: 'all', state: 'all', lga: '', accountStatus: 'all', sort: 'newest', startDate: '', endDate: '', ward:'',pollingUnit:'',clusterId:''};
 const AGENT_COLUMNS = [{id: 'nin', label: 'NIN', defaultVisible: false}, {id: 'gender', label: 'Gender', defaultVisible: false}, {id: 'joined', label: 'Joined date'}, {id: 'zora', label: 'Zora access', defaultVisible: false}] as const;
 
 interface Pagination {
@@ -112,6 +112,9 @@ export default function AgentsClient() {
   const router = useRouter();
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
   const [accountStatus, setAccountStatus] = useState('all');
+  const [geography,setGeography]=useState({ward:'',pollingUnit:'',clusterId:''});
+  const [clusterNodes,setClusterNodes]=useState<{id:string;title:string;path?:string}[]>([]);
+  useEffect(()=>{fetch('/api/clusters/tree').then(r=>r.json()).then(d=>setClusterNodes(d.ready?d.nodes:[])).catch(()=>{});},[]);
   const [sort, setSort] = useState('newest');
   const [advanced, setAdvanced] = useState(false);
   const {visible, menu: columnsMenu} = useRegistryColumns(AGENT_COLUMNS);
@@ -241,7 +244,7 @@ export default function AgentsClient() {
   useEffect(() => { void fetchAgents(); }, [fetchAgents]);
   useEffect(() => { void fetchAnalytics(); }, [fetchAnalytics]);
 
-  const draftFilters = {search: search.trim(), status: filterStatus, roleType: filterType, state: filterState, lga: filterLGA, accountStatus, sort, startDate: dateRange.from?.toISOString() || '', endDate: dateRange.to?.toISOString() || ''};
+  const draftFilters = {search: search.trim(), status: filterStatus, roleType: filterType, state: filterState, lga: filterLGA, ...geography, accountStatus, sort, startDate: dateRange.from?new Date(dateRange.from.getTime()+3600000).toISOString().slice(0,10):'', endDate: dateRange.to?new Date(dateRange.to.getTime()+3600000).toISOString().slice(0,10):''};
   const filtersPending = JSON.stringify(draftFilters) !== JSON.stringify(appliedFilters);
   const filtered = Object.entries(appliedFilters).some(([key, value]) => key !== 'sort' && value !== DEFAULT_FILTERS[key as keyof typeof DEFAULT_FILTERS]);
   const handleSearch = (e: React.FormEvent) => {
@@ -260,6 +263,7 @@ export default function AgentsClient() {
     setFilterLGA('');
     setAccountStatus('all');
     setSort('newest');
+    setGeography({ward:'',pollingUnit:'',clusterId:''});
     setAppliedFilters(DEFAULT_FILTERS);
     setSelectedIds(new Set());
     setDateRange({ from: undefined, to: undefined });
@@ -378,7 +382,7 @@ export default function AgentsClient() {
     <div className="workspace-page registry-page space-y-5 pb-6">
       <PageHeader title="Agents" description="Find field agents, manage assignments, and review recruitment." actions={<>
         <Button variant="outline" onClick={handleCopyApplicationLink}><ClipboardDocumentIcon className="h-4 w-4"/>{copiedApplyLink ? 'Link copied' : 'Application link'}</Button>
-        {hasPermission(PERMISSIONS.AGENTS_READ) && <AgentExportDialog filters={{...appliedFilters,...(reportCutoff?{asOf:reportCutoff}:{})}} selectedIds={Array.from(selectedIds)}/>}
+        {(hasPermission(PERMISSIONS.AGENTS_EXPORT)||hasPermission(PERMISSIONS.REPORTS_EXPORT)) && <AgentExportDialog filters={{...appliedFilters,...(reportCutoff?{asOf:reportCutoff}:{})}} selectedIds={Array.from(selectedIds)}/>}
         {hasPermission(PERMISSIONS.AGENTS_CREATE) && <Button asChild><Link href="/agents/create"><PlusIcon className="h-4 w-4"/>Add agent</Link></Button>}
       </>}/>
       <RecordSummary dataset="agents" note="Across all agent accounts" items={[
@@ -401,9 +405,12 @@ export default function AgentsClient() {
           <FilterField label="Account access"><select aria-label="Account access" value={accountStatus} onChange={e => setAccountStatus(e.target.value)}><option value="all">Any account access</option><option value="active">Enabled</option><option value="inactive">Disabled</option></select></FilterField>
           <FilterField label="Recruitment stage"><select aria-label="Recruitment stage" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}><option value="all">All stages</option><option value="Applied">New application</option><option value="CallForInterview">Interviewing</option><option value="Accepted">Onboarding</option><option value="Enrolled">Enrolled</option><option value="Rejected">Rejected</option><option value="pending">Pending</option></select></FilterField>
           <FilterField label="Assigned LGA"><Input aria-label="Assigned LGA" value={filterLGA} onChange={e => setFilterLGA(e.target.value)} placeholder="Any LGA"/></FilterField>
+          <FilterField label="Cluster / subcluster"><select aria-label="Cluster or subcluster" value={geography.clusterId} onChange={e=>setGeography({...geography,clusterId:e.target.value})}><option value="">All clusters</option>{clusterNodes.map(n=><option key={n.id} value={n.id}>{n.path||n.title}</option>)}</select></FilterField>
+          <FilterField label="Assigned ward"><Input value={geography.ward} onChange={e=>setGeography({...geography,ward:e.target.value})} placeholder="Any ward"/></FilterField>
+          <FilterField label="Polling unit"><Input value={geography.pollingUnit} onChange={e=>setGeography({...geography,pollingUnit:e.target.value})} placeholder="Any polling unit"/></FilterField>
           <FilterField label="Sort by"><select aria-label="Sort agents" value={sort} onChange={e => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></FilterField>
-          <FilterField label="Farmer activity from"><Input type="date" aria-label="Farmer activity from" value={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, from: e.target.value ? new Date(`${e.target.value}T00:00:00+01:00`) : undefined}))}/></FilterField>
-          <FilterField label="Farmer activity to"><Input type="date" aria-label="Farmer activity to" min={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined} value={dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, to: e.target.value ? new Date(`${e.target.value}T23:59:59.999+01:00`) : undefined}))}/></FilterField>
+          <FilterField label="Activity from"><Input type="date" aria-label="Activity from" value={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, from: e.target.value ? new Date(`${e.target.value}T00:00:00+01:00`) : undefined}))}/></FilterField>
+          <FilterField label="Activity to"><Input type="date" aria-label="Activity to" min={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined} value={dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, to: e.target.value ? new Date(`${e.target.value}T23:59:59.999+01:00`) : undefined}))}/></FilterField>
         </div><p className="text-xs text-muted-foreground mt-3">Activity dates apply to farmers, households, survey responses, submitted corrections and agri-business records. End dates include the full day in Africa/Lagos.</p></div>}
         <FilterSummary filtered={filtered} pending={filtersPending}/>
       </form>

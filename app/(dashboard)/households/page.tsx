@@ -59,6 +59,8 @@ function HouseholdsDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const agentId = searchParams.get("agentId") || "";
+  const clusterId=searchParams.get("clusterId")||"";
+  const includeSubclusters=searchParams.get("includeSubclusters")||"true";
   const { hasPermission, loading: permissionsLoading } = usePermissions();
 
   const [households, setHouseholds] = useState<any[]>([]);
@@ -77,6 +79,8 @@ function HouseholdsDirectoryContent() {
   const [pueFilter, setPueFilter] = useState("all");
   const [networkFilter, setNetworkFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [location,setLocation]=useState({state:'',lga:'',ward:'',pollingUnit:'',min_children:'',min_wives:'',min_animals:'',sort:'newest'});
+  const [appliedLocation,setAppliedLocation]=useState(location);
   const [page, setPage] = useState(1);
   const [showAllColumns, setShowAllColumns] = useState(false);
   const [totalPages, setTotalPages] = useState(1);
@@ -265,7 +269,9 @@ function HouseholdsDirectoryContent() {
       if (networkFilter !== "all") params.append("network", networkFilter);
       if (statusFilter !== "all") params.append("status", statusFilter);
       if (agentId) params.append("agentId", agentId);
+      if(clusterId){params.set("clusterId",clusterId);params.set("includeSubclusters",includeSubclusters);}
 
+      Object.entries(appliedLocation).forEach(([key,value])=>{if(value)params.set(key,value);});
       const res = await fetch(`/api/households?${params.toString()}`);
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
@@ -291,7 +297,7 @@ function HouseholdsDirectoryContent() {
     pueFilter,
     networkFilter,
     statusFilter,
-    agentId,
+    agentId,clusterId,includeSubclusters,appliedLocation,
   ]);
 
   useEffect(() => {
@@ -317,19 +323,22 @@ function HouseholdsDirectoryContent() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setDebouncedSearch(search);
+    setAppliedLocation(location);
     setPage(1);
   };
 
   const handleExportCsv = () => {
     const params = new URLSearchParams({ export: "csv" });
-    if (search.trim()) params.append("search", search.trim());
+    if (debouncedSearch.trim()) params.append("search", debouncedSearch.trim());
     if (telcoFilter !== "all") params.append("telco", telcoFilter);
     if (pueFilter === "yes") params.append("hasPue", "true");
     if (pueFilter === "no") params.append("hasPue", "false");
     if (networkFilter !== "all") params.append("network", networkFilter);
     if (statusFilter !== "all") params.append("status", statusFilter);
     if (agentId) params.append("agentId", agentId);
+      if(clusterId){params.set("clusterId",clusterId);params.set("includeSubclusters",includeSubclusters);}
 
+    Object.entries(appliedLocation).forEach(([key,value])=>{if(value)params.set(key,value);});
     window.open(`/api/households?${params.toString()}`, "_blank");
   };
 
@@ -373,6 +382,7 @@ function HouseholdsDirectoryContent() {
           <Button
             variant="outline"
             size="sm"
+            disabled={!hasPermission(PERMISSIONS.HOUSEHOLDS_EXPORT)&&!hasPermission(PERMISSIONS.REPORTS_EXPORT)}
             onClick={handleExportCsv}
             className="gap-1.5 border-border text-primary hover:bg-muted"
           >
@@ -405,7 +415,10 @@ function HouseholdsDirectoryContent() {
           ["Residents", "totalMembers"],
           ["Children", "totalChildren"],
           ["PUE adopters", "pueAdopters"],
-          ["Commercial customers", "totalCommercialCustomers"],
+          ["Wives", "totalWives"],
+          ["Small ruminants", "smallRuminants"],
+          ["Large ruminants", "largeRuminants"],
+          ["Birds", "birds"],
         ].map(([label, key]) => (
           <span key={key}>
             {label}
@@ -447,6 +460,9 @@ function HouseholdsDirectoryContent() {
             onSubmit={handleSearchSubmit}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
           >
+            {(['state','lga','ward','pollingUnit','min_children','min_wives','min_animals'] as const).map(key=><label key={key} className="grid gap-1 text-xs text-muted-foreground">{{state:'State',lga:'LGA',ward:'Ward',pollingUnit:'Polling unit',min_children:'Minimum children',min_wives:'Minimum wives',min_animals:'Minimum animals'}[key]}<Input type={key.startsWith('min_')?'number':'text'} min="0" value={location[key]} onChange={e=>setLocation({...location,[key]:e.target.value})} placeholder="All"/></label>)}
+            <label className="grid gap-1 text-xs text-muted-foreground">Sort by<select className="h-9 rounded-md border bg-background px-2" value={location.sort} onChange={e=>setLocation({...location,sort:e.target.value})}>{[['newest','Newest'],['oldest','Oldest'],['state','State'],['lga','LGA'],['ward','Ward'],['pollingUnit','Polling unit'],['children','Children · highest'],['wives','Wives · highest'],['animals','Animals · highest']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+            <Button type="submit">Apply location & counts</Button>
             {/* Search */}
             <div className="lg:col-span-2 relative">
               <MagnifyingGlassIcon className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -571,7 +587,7 @@ function HouseholdsDirectoryContent() {
                 </TableHead>
                 <TableHead className="font-semibold">Telco / Network</TableHead>
                 <TableHead className="font-semibold">
-                  Commercial & PUE
+                  Animals & PUE
                 </TableHead>
                 <TableHead className="font-semibold">Status</TableHead>
                 <TableHead className="font-semibold">Agent</TableHead>
@@ -740,7 +756,7 @@ function HouseholdsDirectoryContent() {
                       </div>
                     </TableCell>
 
-                    {/* Commercial & PUE */}
+                    {/* Animals & PUE */}
                     <TableCell>
                       <div className="space-y-1">
                         {h.hasPUE ? (
@@ -753,9 +769,9 @@ function HouseholdsDirectoryContent() {
                             Residential
                           </span>
                         )}
-                        {h.commercialCustomersCount > 0 && (
+                        {h.totalAnimalsCount > 0 && (
                           <p className="text-[11px] text-indigo-600 font-medium">
-                            {h.commercialCustomersCount} comm. clients
+                            {h.sheepCount+h.goatsCount} small ruminants · {h.cattleCount} cattle · {h.poultryCount} birds
                           </p>
                         )}
                       </div>

@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
@@ -9,7 +10,7 @@ const deleteRequestSchema = z.object({
   reason: z.string().optional(),
 });
 
-export async function POST(req: Request) {
+async function POSTHandler(req: Request) {
   try {
     const body = await req.json();
     const validatedData = deleteRequestSchema.parse(body);
@@ -35,3 +36,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Failed to submit request' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/public/account-deletions');

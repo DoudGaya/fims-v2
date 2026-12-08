@@ -8,6 +8,7 @@ datasource db {
 }
 
 model User {
+  clusterAssignments            AgentClusterAssignment[] @relation("AgentPostingUser")
   id                            String                 @id @default(cuid())
   email                         String                 @unique
   displayName                   String?
@@ -644,6 +645,11 @@ model PollingUnit {
 }
 
 model Cluster {
+  householdPrograms           HouseholdProgram[]
+  placement                   ClusterPlacement? @relation("PlacementCluster")
+  childPlacements             ClusterPlacement[] @relation("PlacementParent")
+  agentAssignments            AgentClusterAssignment[]
+  householdAttributions       HouseholdClusterAttribution[]
   id                          String             @id @default(cuid())
   title                       String             @unique
   subCluster                  String?
@@ -1111,6 +1117,7 @@ model OutreachPlan {
 // ─── Household & Community Intervention ──────────────────────────────────────
 
 model Household {
+  clusterAttribution        HouseholdClusterAttribution?
   id                        String    @id @default(cuid())
   /// Traceable synthetic identifier: [STATE]-[LGA]-[WARD]-[PU]-H[SEQ]
   houseNumber               String    @unique
@@ -1204,6 +1211,93 @@ model Household {
   @@index([agentId, createdAt(sort: Desc)])
   @@index([interventionStatus, createdAt(sort: Desc)])
   @@map("households")
+}
+
+/// Operational geography belongs to the cluster, separately from its lead's personal address.
+model ClusterPlacement {
+  clusterId          String @id
+  parentClusterId    String?
+  state              String?
+  lga                String?
+  ward               String?
+  pollingUnit        String?
+  locationDescription String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  cluster            Cluster @relation("PlacementCluster", fields:[clusterId], references:[id], onDelete:Cascade)
+  parent             Cluster? @relation("PlacementParent", fields:[parentClusterId], references:[id], onDelete:Restrict)
+  @@index([parentClusterId])
+  @@index([state,lga,ward])
+  @@map("cluster_placements")
+}
+
+/// Multiple, time-bounded posting records; ending a posting preserves its history.
+model AgentClusterAssignment {
+  id                   String @id @default(cuid())
+  userId               String
+  clusterId            String
+  state                String?
+  lga                  String?
+  ward                 String?
+  pollingUnit          String?
+  locationDescription  String?
+  isPrimary            Boolean @default(false)
+  startsAt             DateTime @default(now())
+  endsAt               DateTime?
+  createdById          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  user                 User @relation("AgentPostingUser", fields:[userId], references:[id], onDelete:Cascade)
+  cluster              Cluster @relation(fields:[clusterId], references:[id], onDelete:Restrict)
+  householdAttributions HouseholdClusterAttribution[]
+  @@index([userId,endsAt])
+  @@index([clusterId])
+  @@map("agent_cluster_assignments")
+}
+
+/// An explicit capture/confirmed attribution, independent of later agent reassignment.
+model HouseholdClusterAttribution {
+  householdId       String @id
+  clusterId         String
+  assignmentId      String?
+  source            String @default("EXPLICIT_CAPTURE")
+  createdById       String?
+  createdAt         DateTime @default(now())
+  household         Household @relation(fields:[householdId], references:[id], onDelete:Cascade)
+  cluster           Cluster @relation(fields:[clusterId], references:[id], onDelete:Restrict)
+  assignment        AgentClusterAssignment? @relation(fields:[assignmentId], references:[id], onDelete:SetNull)
+  @@index([clusterId])
+  @@index([assignmentId])
+  @@map("household_cluster_attributions")
+}
+
+/// Explicit ownership of a capture programme, independent of an agent's other assignments.
+model HouseholdProgram {
+  key           String @id
+  clusterId     String
+  enabled       Boolean @default(true)
+  authority     String
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  cluster       Cluster @relation(fields:[clusterId],references:[id],onDelete:Restrict)
+  @@map("household_programs")
+}
+
+// No market values are seeded. Approval is an explicit administrator action.
+model AssetPriceProfile {
+  id String @id @default(cuid())
+  name String
+  currency String @default("NGN")
+  prices Json
+  approved Boolean @default(false)
+  source String
+  effectiveFrom DateTime
+  effectiveUntil DateTime?
+  updatedById String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("asset_price_profiles")
 }
 
 /// Request to delete a household, pending admin approval.

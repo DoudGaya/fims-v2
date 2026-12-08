@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * The old token is immediately invalidated.
  * The new full token is returned ONCE — it cannot be retrieved again.
  */
-export async function POST(
+async function POSTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -64,3 +65,5 @@ export async function POST(
     note: 'The previous token is now invalid. Update all integrations using this key.',
   });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/admin/api-keys/[id]/rotate');

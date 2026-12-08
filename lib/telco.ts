@@ -1,0 +1,2 @@
+export const canonicalProviders=(values:string[])=>[...new Set(values.map(v=>v.trim().toUpperCase()).filter(Boolean))];
+export function providerVariants(value:string){const upper=value.trim().toUpperCase();const known:Record<string,string[]>={MTN:['MTN','mtn','Mtn'],AIRTEL:['AIRTEL','Airtel','airtel'],GLO:['GLO','Glo','glo'],'9MOBILE':['9MOBILE','9mobile','9Mobile']};return known[upper]||[upper,value.trim(),value.trim().toLowerCase()];}

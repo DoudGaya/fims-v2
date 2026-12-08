@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -80,7 +81,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUTHandler(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -148,7 +149,7 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
+async function DELETEHandler(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -185,3 +186,7 @@ export async function DELETE(
     );
   }
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/farms/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/farms/[id]');

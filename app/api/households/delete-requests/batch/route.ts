@@ -1,10 +1,11 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 
 // POST /api/households/delete-requests/batch — batch approve or reject multiple requests
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
@@ -75,3 +76,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message || 'Failed to batch process delete requests' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/households/delete-requests/batch');

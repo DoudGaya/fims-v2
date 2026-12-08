@@ -1,10 +1,11 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 
 // PATCH /api/households/delete-requests/[id] — approve or reject a single request
-export async function PATCH(
+async function PATCHHandler(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -104,3 +105,5 @@ export async function GET(
     return NextResponse.json({ error: error.message || 'Failed to fetch delete request' }, { status: 500 });
   }
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/households/delete-requests/[id]');

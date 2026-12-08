@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -23,7 +24,7 @@ function normalizeDates(values: Record<string, unknown>): Record<string, unknown
 // Approve or reject a pending DataCorrection.
 // Body: { action: 'approve' | 'reject', adminNotes?: string }
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -188,3 +189,5 @@ export async function PATCH(
 
   return NextResponse.json({ success: true, status: 'REJECTED' });
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/corrections/[id]');

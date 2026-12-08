@@ -1,3 +1,5 @@
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -96,7 +98,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -127,6 +129,8 @@ export async function PUT(
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
     }
 
+    const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber','alternativePhone'],{...existingAgent.agent,phone:existingAgent.phoneNumber},['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     // Determine current status
     const currentStatus = existingAgent.agent?.status || 'unknown';
     const newStatus = body.status;
@@ -356,7 +360,7 @@ export async function PUT(
   }
 }
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -384,6 +388,8 @@ export async function PATCH(
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
     }
 
+    const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber','alternativePhone'],{...existingAgent.agent,phone:existingAgent.phoneNumber},['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     // Check unique constraints if updating unique fields
     if (body.phone && body.phone !== existingAgent.agent?.phone) {
       const phoneExists = await prisma.agent.findFirst({
@@ -581,7 +587,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -639,3 +645,9 @@ export async function DELETE(
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/agents/[id]');
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/agents/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/agents/[id]');

@@ -1,10 +1,11 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 
 // POST /api/farms/delete-requests — create a new deletion request
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
@@ -133,3 +134,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Failed to fetch delete requests' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/farms/delete-requests');

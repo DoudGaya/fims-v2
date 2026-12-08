@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
@@ -8,7 +9,7 @@ import { getMobileUser, requireRole } from '@/lib/mobileAuth';
  * Body: { ops: Array<{ type: "add"|"update"|"delete", refereeId?: string, firstName?, lastName?, phone?, relationship? }> }
  * Allowed roles: data_correction_agent, admin
  */
-export async function POST(
+async function POSTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -70,3 +71,5 @@ export async function POST(
     { status: 202 },
   );
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/correction/farmers/[id]/referees');

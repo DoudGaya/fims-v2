@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyFirebaseToken } from './firebase-admin';
 import prisma from './prisma';
 import { getCached, cacheKey } from './cache';
+import { setAuditActor } from './request-audit-context';
 
 export interface MobileUser {
   id: string;
@@ -79,7 +80,10 @@ export async function getMobileUser(req: NextRequest): Promise<AuthSuccess | Aut
     };
   }
 
-  if (!user.isActive) {
+  setAuditActor(user.id);
+  // Cached identity data must not retain a revoked account status or admin role.
+  const current=await prisma.user.findUnique({where:{id:user.id},select:{isActive:true,role:true}});
+  if (!current?.isActive) {
     return {
       error: NextResponse.json(
         { error: 'Account is deactivated. Contact your administrator.' },
@@ -88,7 +92,7 @@ export async function getMobileUser(req: NextRequest): Promise<AuthSuccess | Aut
     };
   }
 
-  return { user };
+  return { user:{...user,...current} };
 }
 
 /**

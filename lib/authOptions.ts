@@ -1,3 +1,4 @@
+import { webReportingRole } from './reporting/web-access';
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
@@ -6,7 +7,9 @@ import prisma from './prisma';
 import ProductionLogger from './productionLogger';
 import { getUserPermissions } from './permissions';
 import { logSSOAttempt } from './sso/ssoAuditLog';
+import { recordAudit } from './audit';
 import { authorizeCredentials } from './credential-auth';
+import { createHmac } from 'node:crypto';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -36,6 +39,7 @@ export const authOptions: NextAuthOptions = {
           verifyPassword: (password, hash) => bcrypt.compare(password, hash),
           getPermissions: (id) => getUserPermissions(id, { throwOnError: true }),
           logFailure: (error) => ProductionLogger.error('Credentials service unavailable', error),
+          auditAttempt: (id,outcome,email) => recordAudit(id,'LOGIN_FAILED','users',{outcome,identityFingerprint:process.env.NEXTAUTH_SECRET?createHmac('sha256',process.env.NEXTAUTH_SECRET).update(email).digest('hex'):null}),
         });
       }
     })
@@ -101,18 +105,28 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
-      // Rehydrate permissions if missing from an existing token
-      if (token.id && (!token.permissions || (Array.isArray(token.permissions) && token.permissions.length === 0))) {
-        try {
-          token.permissions = await getUserPermissions(token.id as string);
-        } catch (err: any) {
-          ProductionLogger.error('Failed to rehydrate JWT permissions:', err?.message || err);
-        }
+      // Resolve account status and role from the database so old admin JWTs do not retain privileges.
+      if(token.id){
+        try{
+          const current=await prisma.user.findUnique({where:{id:String(token.id)},select:{role:true,isActive:true,userRoles:{select:{role:{select:{id:true,name:true,permissions:true}}}}}});
+          token.accountInactive=!current||!current.isActive;
+          token.authorizationUnavailable=false;
+          if(current?.isActive){
+            if(user||token.accountRole!==current.role||typeof token.accessCheckedAt!=='number'||Date.now()-token.accessCheckedAt>30000){
+              token.permissions=await getUserPermissions(String(token.id),{throwOnError:true});
+              token.accessCheckedAt=Date.now();
+            }
+            token.roles=current.userRoles.map(r=>r.role);
+            token.accountRole=current.role;
+            token.role=webReportingRole(current.role,Array.isArray(token.permissions)?token.permissions as string[]:[]);
+          }else{token.permissions=[];token.role='inactive';}
+        }catch{token.authorizationUnavailable=true;token.permissions=[];ProductionLogger.error('Session authorization unavailable');}
       }
       
       return token;
     },
     async session({ session, token }) {
+      if(token.accountInactive||token.authorizationUnavailable)return {...session,user:undefined};
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
@@ -142,7 +156,7 @@ export const authOptions: NextAuthOptions = {
             return '/auth/signin?error=account_inactive';
           }
 
-          if (existingUser.role === 'agent') {
+          if (webReportingRole(existingUser.role,await getUserPermissions(existingUser.id)) === 'agent') {
             await logSSOAttempt(user.email, 'google', 'error', 'Agent attempted web login');
             return '/auth/signin?error=agent_mobile_only';
           }
@@ -183,6 +197,11 @@ export const authOptions: NextAuthOptions = {
       // Allows callback URLs on the same origin
       else if (new URL(url).origin === validBaseUrl) return url;
       return `${validBaseUrl}/dashboard`;
+    },
+  },
+  events: {
+    async signIn({user,account}) {
+      try { const known=user.email?await prisma.user.findUnique({where:{email:user.email},select:{id:true}}):null; if(known)await recordAudit(known.id,'LOGIN','users',{provider:account?.provider||'credentials'}); } catch { ProductionLogger.error('Login audit unavailable'); }
     },
   },
   pages: {

@@ -1,8 +1,9 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { integrationEnabled, subjectExists, zoraAdmin, type ZoraSubject } from '@/lib/zoraAccess';
 export const dynamic = 'force-dynamic';
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
  const admin=await zoraAdmin();
  if(!admin)return NextResponse.json({error:'Administrator access required'},{status:403});
  if(req.headers.get('origin')!==req.nextUrl.origin)return NextResponse.json({error:'Invalid origin'},{status:403});
@@ -28,3 +29,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json({message:'Free Zora access enabled. Farmers sign in with their registered phone; agents use CCSA Mobile.',request:{id,status:'APPROVED'}});
  }catch{return NextResponse.json({error:'Access could not be updated. Please retry.'},{status:503});}
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/admin/zora-requests/[id]/approve');

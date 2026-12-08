@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -79,7 +80,7 @@ export async function GET(
 
 // ── PATCH /api/admin/api-keys/:id ─────────────────────────────────────────────
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -143,7 +144,7 @@ export async function PATCH(
 
 // ── DELETE /api/admin/api-keys/:id ─────────────────────────────────────────────
 
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -222,3 +223,7 @@ export async function DELETE(
     message: 'API key revoked. Usage logs are preserved.',
   });
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/admin/api-keys/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/admin/api-keys/[id]');

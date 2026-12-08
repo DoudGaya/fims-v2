@@ -1,3 +1,5 @@
+import { canonicalProviders } from '@/lib/telco';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -6,6 +8,8 @@ import { getMobileUser, requireRole } from '@/lib/mobileAuth';
 import { formatPollingUnit } from '@/lib/textUtils';
 import TermiiService from '@/lib/termiiService';
 import { getCached, cacheKey, invalidateByPrefix } from '@/lib/cache';
+import { resolveCaptureCluster } from '@/lib/cluster-hierarchy';
+import { capturePhone } from '@/lib/phoneValidation';
 
 const termiiService = new TermiiService();
 
@@ -28,6 +32,7 @@ function generateSyntheticHouseNumber(state: string, lga: string, ward: string, 
 
 const householdSchema = z.object({
   id: z.string().optional(),
+  clusterId: z.string().max(100).optional().nullable(),
   offlineId: z.string().optional().nullable(),
   houseNumber: z.string().optional().nullable(),
 
@@ -37,27 +42,27 @@ const householdSchema = z.object({
   ward: z.string().min(1, 'Ward is required'),
   pollingUnit: z.string().min(1, 'Polling Unit is required'),
   address: z.string().optional().nullable(),
-  latitude: z.number().optional().nullable(),
-  longitude: z.number().optional().nullable(),
+  latitude: z.number({ error: 'GPS latitude is required' }),
+  longitude: z.number({ error: 'GPS longitude is required' }),
   accuracy: z.number().optional().nullable(),
   houseFrontPhotoUrl: z.string().optional().nullable(),
-  houseType: z.string().optional().nullable(),
+  houseType: z.string().min(1, 'Dwelling / House type is required'),
 
   // Head details
   headFirstName: z.string().min(1, 'Head First Name is required'),
   headMiddleName: z.string().optional().nullable(),
   headLastName: z.string().min(1, 'Head Last Name is required'),
-  headPhone: z.string().min(8, 'Head Phone Number is required'),
+  headPhone: z.string().refine(value=>capturePhone(value)!==null,'Use a valid 11-digit Nigerian mobile number, for example 08012345678.').transform(value=>capturePhone(value)!),
   headPhoneVerified: z.boolean().optional().default(false),
-  headGender: z.enum(['MALE', 'FEMALE', 'OTHER']).default('MALE'),
-  headDateOfBirth: z.string().optional().nullable(),
-  headMaritalStatus: z.string().optional().nullable(),
-  headNin: z.string().optional().nullable(),
+  headGender: z.enum(['MALE', 'FEMALE', 'OTHER']),
+  headDateOfBirth: z.string().min(1, 'Head Date of Birth is required'),
+  headMaritalStatus: z.string().min(1, 'Marital status is required'),
+  headNin: z.string().regex(/^\d{11}$/, 'Head NIN must be exactly 11 digits'),
   headPhotoUrl: z.string().optional().nullable(),
   headNinVerified: z.boolean().optional().default(false),
-  headEmploymentStatus: z.string().optional().nullable(),
-  headOccupation: z.string().optional().nullable(),
-  headEducationLevel: z.string().optional().nullable(),
+  headEmploymentStatus: z.string().min(1, 'Employment status is required'),
+  headOccupation: z.string().min(1, 'Major occupation is required'),
+  headEducationLevel: z.string().min(1, 'Education level is required'),
   headEmail: z.string().optional().nullable(),
   headStateOfOrigin: z.string().optional().nullable(),
   headLgaOfOrigin: z.string().optional().nullable(),
@@ -85,7 +90,7 @@ const householdSchema = z.object({
   totalAnimalsCount: z.number().int().min(0).default(0),
 
   // Telco & Connectivity
-  telcoProviders: z.array(z.string()).default([]),
+  telcoProviders: z.array(z.string()).default([]).transform(canonicalProviders),
   networkType: z.string().optional().nullable(),
 
   // Economic Activity
@@ -96,8 +101,8 @@ const householdSchema = z.object({
   pueType: z.string().optional().nullable(),
   pueEquipment: z.array(z.string()).default([]),
   pueDailyHours: z.number().optional().nullable(),
-  primaryEnergySource: z.string().optional().nullable(),
-  waterSource: z.string().optional().nullable(),
+  primaryEnergySource: z.string().min(1, 'Primary energy source is required'),
+  waterSource: z.string().min(1, 'Primary water source is required'),
 
   // Intervention
   interventionStatus: z.string().default('Captured'),
@@ -183,7 +188,7 @@ export async function GET(req: NextRequest) {
  * POST /api/mobile/households
  * Batch or single ingestion of household capture records from mobile
  */
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const authResult = await getMobileUser(req);
     if ('error' in authResult) return authResult.error;
@@ -212,7 +217,7 @@ export async function POST(req: NextRequest) {
       if (!parsed.success) {
         errors.push({
           index: i,
-          offlineId: raw.offlineId || null,
+          offlineId: raw?.offlineId || null,
           error: 'Validation failed',
           details: parsed.error.format(),
         });
@@ -237,6 +242,7 @@ export async function POST(req: NextRequest) {
           });
         }
 
+        if(existing)houseNumber=existing.houseNumber;
         if (!existing) {
           // A client-generated number may collide with another household's. Never
           // overwrite that record; assign the next free sequence for this location.
@@ -286,9 +292,9 @@ export async function POST(req: NextRequest) {
           wivesCount: data.wivesCount,
           childrenCount: data.childrenCount,
           otherDependentsCount: data.otherDependentsCount,
-          totalHouseholdMembers: data.totalHouseholdMembers || (1 + data.wivesCount + data.childrenCount + data.otherDependentsCount),
+          totalHouseholdMembers: 1 + data.wivesCount + data.childrenCount + data.otherDependentsCount,
           dependentsNotes: data.dependentsNotes || null,
-          hasLivestock: data.hasLivestock ?? false,
+          hasLivestock: [data.cattleCount,data.horsesCount,data.sheepCount,data.goatsCount,data.poultryCount,data.donkeysCount,data.otherAnimalsCount].some(count=>count>0),
           cattleCount: data.cattleCount ?? 0,
           horsesCount: data.horsesCount ?? 0,
           sheepCount: data.sheepCount ?? 0,
@@ -297,7 +303,7 @@ export async function POST(req: NextRequest) {
           donkeysCount: data.donkeysCount ?? 0,
           otherAnimalsCount: data.otherAnimalsCount ?? 0,
           livestockNotes: data.livestockNotes || null,
-          totalAnimalsCount: data.totalAnimalsCount || (
+          totalAnimalsCount: (
             (data.cattleCount || 0) +
             (data.horsesCount || 0) +
             (data.sheepCount || 0) +
@@ -323,24 +329,15 @@ export async function POST(req: NextRequest) {
           syncedAt: new Date(),
         };
 
-        let record;
-        if (existing) {
-          record = await prisma.household.update({
-            where: { id: existing.id },
-            data: payload,
-          });
-        } else {
-          record = await prisma.household.create({
-            data: payload,
-          });
-
-          // Send SMS notification to household head if phone provided
-          if (record.headPhone) {
-            const smsText = `Dear ${record.headFirstName}, your household has been successfully enrolled in CCSA with House Number: ${record.houseNumber}. Thank you.`;
-            termiiService.sendMessage(record.headPhone, smsText).catch((err) => {
-              console.error('Failed to send household SMS notification:', err);
-            });
-          }
+        const attribution=existing?null:await resolveCaptureCluster(user.id,data,data.clusterId);
+        const record=await prisma.$transaction(async tx=>{
+          const saved=existing?await tx.household.update({where:{id:existing.id},data:{...payload,headPhoneVerified:payload.headPhone===existing.headPhone?existing.headPhoneVerified:false}}):await tx.household.create({data:payload});
+          if(attribution)await tx.householdClusterAttribution.create({data:{householdId:saved.id,...attribution,createdById:user.id}});
+          return saved;
+        });
+        if(!existing&&record.headPhone){
+          const smsText=`Dear ${record.headFirstName}, your household has been successfully enrolled in CCSA with House Number: ${record.houseNumber}. Thank you.`;
+          termiiService.sendMessage(record.headPhone,smsText).catch(()=>console.error('Household enrollment SMS failed'));
         }
 
         results.push(record);
@@ -374,3 +371,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/households');

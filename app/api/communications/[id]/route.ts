@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -5,7 +6,7 @@ import { hasPermission } from '@/lib/permissions';
 import { PERMISSIONS } from '@/lib/permissionConstants';
 import prisma from '@/lib/prisma';
 
-export async function DELETE(
+async function DELETEHandler(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -34,3 +35,5 @@ export async function DELETE(
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/communications/[id]');

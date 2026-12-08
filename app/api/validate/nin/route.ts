@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -87,7 +88,7 @@ async function handleValidate(req: NextRequest, nin: string | null) {
     }
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
     try {
         const { nin } = await req.json();
         return handleValidate(req, nin ?? null);
@@ -99,3 +100,5 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
     return handleValidate(req, req.nextUrl.searchParams.get('nin'));
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/validate/nin');

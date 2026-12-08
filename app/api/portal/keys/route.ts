@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -13,7 +14,7 @@ const createKeySchema = z.object({
   description: z.string().max(250).optional(),
 });
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
@@ -95,3 +96,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to generate key', details: err?.message }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/portal/keys');

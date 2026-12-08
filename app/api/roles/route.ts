@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -74,7 +75,7 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(request: Request) {
+async function POSTHandler(request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
@@ -121,3 +122,5 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/roles');

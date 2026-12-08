@@ -1,3 +1,5 @@
+import { mayExportRecords } from '@/lib/reporting/export-access';
+import { recordAudit } from '@/lib/audit';
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
@@ -58,6 +60,7 @@ export async function GET(request: NextRequest) {
         { error: "This dataset is not available to your account." },
         { status: 403, headers },
       );
+    if(!mayExportRecords(session.user as {id:string;email?:string},permissions,id))return NextResponse.json({error:'Export permission for this dataset is required.'},{status:403,headers});
     const format = (params.get("format") || "xlsx") as ExportFormat;
     if (!["csv", "xlsx", "pdf"].includes(format))
       throw new ReportInputError("Choose CSV, Excel or PDF.");
@@ -67,6 +70,7 @@ export async function GET(request: NextRequest) {
     } catch {
       throw new ReportInputError("Choose valid fields for this dataset.");
     }
+    if(id==='clusters'&&columns.some(c=>c.key==='householdCount')&&!permissions.includes(PERMISSIONS.HOUSEHOLDS_READ))return NextResponse.json({error:'Household read permission is required for cluster household counts.'},{status:403,headers});
     const filters: ReportFilters = {
       ...DEFAULT_REPORT_FILTERS,
       preset: (params.get("preset") || "12m") as ReportFilters["preset"],
@@ -95,6 +99,7 @@ export async function GET(request: NextRequest) {
       path.join(process.cwd(), "public", "ccsa-logo.png"),
     );
     const result = await renderExport(document, format, logo, true);
+    await recordAudit((session.user as {id:string}).id,'EXPORT','reporting',{dataset:id,format,rows:document.tables.reduce((n,t)=>n+t.rows.length,0),fields:columns.map(c=>c.key),asOf:document.generatedAt});
     return new NextResponse(new Uint8Array(result.bytes), {
       headers: {
         ...headers,

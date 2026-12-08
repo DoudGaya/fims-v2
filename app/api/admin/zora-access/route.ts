@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { integrationEnabled, parseSubject, subjectExists, zoraAdmin } from '@/lib/zoraAccess';
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ available: true, enabled: rows[0]?.enabled === true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch { return NextResponse.json({ error: 'Zora access storage is unavailable' }, { status: 503 }); }
 }
-export async function PUT(req: NextRequest) {
+async function PUTHandler(req: NextRequest) {
   const admin = await zoraAdmin();
   if (!admin) return NextResponse.json({ error: 'Administrator access required' }, { status: 403 });
   if (!integrationEnabled()) return NextResponse.json({ error: 'Integration is not enabled' }, { status: 503 });
@@ -31,3 +32,5 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ enabled: body.enabled });
   } catch { return NextResponse.json({ error: 'Access could not be updated. Please retry.' }, { status: 503 }); }
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/admin/zora-access');

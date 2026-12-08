@@ -1,3 +1,5 @@
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -85,7 +87,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function PATCH(req: NextRequest) {
+async function PATCHHandler(req: NextRequest) {
   try {
     const user = await resolveUser(req);
     if (!user) {
@@ -119,6 +121,8 @@ export async function PATCH(req: NextRequest) {
     if (body.firstName !== undefined) agentUpdateData.firstName = body.firstName;
     if (body.lastName !== undefined) agentUpdateData.lastName = body.lastName;
     if (body.middleName !== undefined) agentUpdateData.middleName = body.middleName || null;
+    const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber','alternativePhone'],existingAgent,['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     if (body.phone !== undefined && body.phone) {
       // Check if phone is being changed and if it's already taken
       if (body.phone !== existingAgent.phone) {
@@ -217,3 +221,5 @@ export async function PATCH(req: NextRequest) {
     );
   }
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/mobile/agents/profile');

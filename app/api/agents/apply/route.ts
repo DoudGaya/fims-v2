@@ -1,3 +1,5 @@
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
@@ -9,7 +11,7 @@ import prisma from '@/lib/prisma';
  * application immediately appears under the "Applied" filter in the
  * admin agents dashboard for review and approval.
  */
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const body = await req.json() as {
       enrollmentCode?: string;
@@ -49,6 +51,8 @@ export async function POST(req: NextRequest) {
     }
 
     const email = body.email!.trim().toLowerCase();
+    const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber','alternativePhone'],{},['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     const phone = body.phone!.trim();
 
     // ── Duplicate check ───────────────────────────────────────────────────
@@ -172,3 +176,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/agents/apply');

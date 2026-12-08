@@ -52,6 +52,11 @@ export async function GET(req: NextRequest) {
       role: true,
       isActive: true,
       firebaseUid: true,
+      agent: {
+        select: {
+          photoUrl: true,
+        },
+      },
     },
   });
 
@@ -84,5 +89,6 @@ export async function GET(req: NextRequest) {
     lastName: user.lastName,
     displayName: user.displayName,
     role: user.role,
+    photoUrl: user.agent?.photoUrl ?? null,
   });
 }

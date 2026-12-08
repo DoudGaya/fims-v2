@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -30,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 // ─── PATCH /api/surveys/[id] — update title / description ────────────────────
 
-export async function PATCH(req: NextRequest, { params }: Params) {
+async function PATCHHandler(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -51,7 +52,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 // ─── DELETE /api/surveys/[id] ─────────────────────────────────────────────────
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
+async function DELETEHandler(_req: NextRequest, { params }: Params) {
   const { id } = await params;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -65,3 +66,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
   return NextResponse.json({ success: true });
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/surveys/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/surveys/[id]');

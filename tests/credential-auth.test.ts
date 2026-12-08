@@ -29,6 +29,8 @@ async function main() {
   }
   await assert.rejects(authorizeCredentials({ email: account.email, password }, { ...dependencies, findAccount: async () => ({ ...account, isActive: false }) }), /AccountInactive/);
   await assert.rejects(authorizeCredentials({ email: account.email, password }, { ...dependencies, findAccount: async () => ({ ...account, role: 'agent' }) }), /AgentMobileOnly/);
+  assert.equal((await authorizeCredentials({email:account.email,password},{...dependencies,findAccount:async()=>({...account,role:'agent'}),getPermissions:async()=>['reports.access','reports.export']}))?.role,'report_analyst');
+  let audited='';await authorizeCredentials({email:account.email,password:'incorrect'},{...dependencies,auditAttempt:async(id,outcome)=>{audited=id+':'+outcome;}});assert.equal(audited,'test-admin:invalid_credentials');
   assert.equal(await authorizeCredentials({ email: account.email, password: 'incorrect' }, { ...dependencies, findAccount: async () => ({ ...account, isActive: false }) }), null);
   assert.ok(credentialErrorMessage('AuthServiceUnavailable').includes('temporarily unavailable'));
   assert.ok(!credentialErrorMessage('Unknown internal database detail').includes('database detail'));

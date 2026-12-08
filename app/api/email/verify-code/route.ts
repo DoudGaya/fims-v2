@@ -1,7 +1,8 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import redis from '@/lib/redis';
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const body = await req.json();
     const { email, code, pinId } = body;
@@ -29,3 +30,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to verify OTP' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/email/verify-code');

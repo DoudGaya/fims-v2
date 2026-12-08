@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
@@ -58,12 +59,12 @@ const farmCreateSchema = z.object({
  * POST /api/mobile/farms
  * Create a new farm record. Allowed roles: agent, admin
  */
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const authResult = await getMobileUser(req);
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
 
-  const roleError = requireRole(user, 'agent', 'admin');
+  const roleError = requireRole(user, 'agent', 'field_agent', 'admin');
   if (roleError) return roleError;
 
   let body: unknown;
@@ -112,3 +113,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(farm, { status: 201 });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/mobile/farms');

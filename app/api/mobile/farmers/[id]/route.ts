@@ -1,3 +1,5 @@
+import { phonePatch } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
@@ -15,7 +17,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
 
-  const roleError = requireRole(user, 'agent', 'data_correction_agent', 'survey_agent', 'admin');
+  const roleError = requireRole(user, 'agent', 'field_agent', 'data_correction_agent', 'survey_agent', 'admin', 'manager');
   if (roleError) return roleError;
 
   const { id } = await params;
@@ -45,12 +47,12 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
  * Update a farmer record from the mobile app.
  * Allowed roles: agent, data_correction_agent, admin
  */
-export async function PUT(req: NextRequest, { params }: RouteContext) {
+async function PUTHandler(req: NextRequest, { params }: RouteContext) {
   const authResult = await getMobileUser(req);
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
 
-  const roleError = requireRole(user, 'agent', 'data_correction_agent', 'admin');
+  const roleError = requireRole(user, 'agent', 'field_agent', 'data_correction_agent', 'admin');
   if (roleError) return roleError;
 
   const { id } = await params;
@@ -62,7 +64,8 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const parsed = farmerSchema.partial().safeParse(body);
+  const currentPhones=await prisma.farmer.findUnique({where:{id},select:{phone:true,whatsAppNumber:true}});
+  const parsed = farmerSchema.partial().safeParse(phonePatch(body,currentPhones||{}));
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Validation failed', details: parsed.error.format() },
@@ -157,3 +160,5 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
 
   return NextResponse.json(updated);
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/mobile/farmers/[id]');

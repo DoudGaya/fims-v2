@@ -1,9 +1,10 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
 // Generates an IDEAS-TVET admission letter for a trainee in the IDEAS 2 cluster.
 // Public endpoint — no auth required. Verifies that the person is in an IDEAS cluster.
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const { identifier } = await req.json(); // NIN or phone number
 
@@ -69,3 +70,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'An unexpected error occurred.' }, { status: 500 });
   }
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/ideas2/letter');

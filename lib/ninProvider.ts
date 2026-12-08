@@ -56,6 +56,14 @@ function getProviderMessage(payload: any, fallback: string) {
 function classifyProviderFailure(message: string, status?: number) {
   const lower = message.toLowerCase();
 
+  if (status === 1400 || lower.includes('backend error') || lower.includes('nvs.backends')) {
+    return new NINProviderError(
+      'NIN verification provider is experiencing an upstream backend error. Please try again shortly.',
+      'UPSTREAM_BACKEND_ERROR',
+      502,
+    );
+  }
+
   if (message === 'norecord' || status === 404 || status === 1404 || lower.includes('not found') || lower.includes('no record')) {
     return new NINProviderError('NIN not found', 'NIN_NOT_FOUND', 404);
   }
@@ -218,8 +226,10 @@ export function toNINErrorPayload(error: unknown, fallback: string) {
   if (err instanceof NINProviderError && typeof err.status === 'number') {
     if (err.status >= 200 && err.status <= 599) {
       httpStatus = err.status;
-    } else if (err.status === 1400 || err.status === 1404) {
+    } else if (err.status === 1404) {
       httpStatus = 404;
+    } else if (err.status === 1400) {
+      httpStatus = 502;
     } else {
       httpStatus = 400;
     }

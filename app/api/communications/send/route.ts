@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -32,7 +33,7 @@ interface SendBody {
   };
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -270,3 +271,5 @@ async function sendMessagesInBackground(
     },
   });
 }
+
+export const POST=withMutationAudit(POSTHandler,'/api/communications/send');

@@ -1,6 +1,14 @@
-import { NextResponse } from 'next/server';
+import { householdClusterWhere } from '@/lib/household-program';
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
+import { clusterScope,hierarchyReady } from '@/lib/cluster-hierarchy';
+import { getUserPermissions,PERMISSIONS } from '@/lib/permissions';
+import { registryPage } from '@/lib/registry-query';
+import { ReportInputError } from '@/lib/reporting/periods';
+import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
+import { getMobileUser } from '@/lib/mobileAuth';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
 
@@ -37,14 +45,27 @@ export async function GET(
 ) {
   try {
     const session = await getServerSession(authOptions);
+    let actorId = (session?.user as { id: string } | undefined)?.id;
+    let isMobileCaller = false;
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      const nextReq = new NextRequest(request.url, { headers: request.headers });
+      const authResult = await getMobileUser(nextReq);
+      if ('error' in authResult) {
+        return authResult.error;
+      }
+      actorId = authResult.user.id;
+      isMobileCaller = true;
     }
 
     const { id } = await params;
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const readPermissions = actorId ? await getUserPermissions(actorId) : [];
+    if (!isMobileCaller && !readPermissions.includes(PERMISSIONS.CLUSTERS_READ)) {
+      return NextResponse.json({ error: 'Cluster read access required.' }, { status: 403 });
+    }
+    const {page,limit}=registryPage(searchParams,10);
+    const {ids,ready}=await clusterScope(id);
+    const clusterIds=searchParams.get('includeSubclusters')==='false'?[id]:ids;
     const search = searchParams.get('search') || '';
     const statusFilter = searchParams.get('status') || 'all';
 
@@ -52,7 +73,7 @@ export async function GET(
     const skip = (page - 1) * limit;
 
     // Build filter
-    const where: any = { clusterId: id };
+    const where: any = { clusterId: {in:clusterIds} };
 
     if (search) {
       where.OR = [
@@ -104,21 +125,21 @@ export async function GET(
       // 4. Status Stats (for entire cluster, ignoring search/page)
       prisma.farmer.groupBy({
         by: ['status'],
-        where: { clusterId: id },
+        where: { clusterId: {in:clusterIds} },
         _count: { status: true }
       }),
 
       // 5. Gender Stats
       prisma.farmer.groupBy({
         by: ['gender'],
-        where: { clusterId: id },
+        where: { clusterId: {in:clusterIds} },
         _count: { gender: true }
       }),
 
       // 6. Location Stats (Top LGAs)
       prisma.farmer.groupBy({
         by: ['lga'],
-        where: { clusterId: id },
+        where: { clusterId: {in:clusterIds} },
         _count: { lga: true },
         orderBy: {
           _count: { lga: 'desc' }
@@ -129,7 +150,7 @@ export async function GET(
       // 7. Growth Stats (Last 6 months)
       prisma.farmer.groupBy({
         by: ['createdAt'],
-        where: { clusterId: id },
+        where: { clusterId: {in:clusterIds} },
         _count: { createdAt: true }
         // Note: Prisma groupBy on date is granular. We process this usually better on client or raw query.
         // Falling back to a raw query for date truncation or a simplified fetch for growth.
@@ -147,13 +168,14 @@ export async function GET(
     // We will just fetch the createdAt of ALL farmers in this cluster for the growth chart. 
     // This is generally safe for < 10k records.
     const allFarmerDates = await prisma.farmer.findMany({
-      where: { clusterId: id },
+      where: { clusterId: {in:clusterIds} },
       select: { createdAt: true }
     });
 
 
+    const households=readPermissions.includes(PERMISSIONS.HOUSEHOLDS_READ)?await prisma.household.count({where:await householdClusterWhere(clusterIds,ready)}):null;
     return NextResponse.json({
-      cluster,
+      cluster:{...cluster,_count:{...cluster._count,farmers:allFarmerDates.length,households}},
       farmers,
       pagination: {
         total: totalFarmers,
@@ -170,6 +192,7 @@ export async function GET(
     });
 
   } catch (error) {
+    if(error instanceof ReportInputError)return NextResponse.json({error:error.message},{status:400});
     console.error('Error fetching cluster:', error);
     return NextResponse.json(
       { error: 'Failed to fetch cluster' },
@@ -178,7 +201,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUTHandler(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -188,8 +211,12 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if(!(await getUserPermissions((session.user as {id:string}).id)).includes(PERMISSIONS.CLUSTERS_UPDATE))return NextResponse.json({error:'Cluster permission required.'},{status:403});
     const { id } = await params;
     const body = await request.json();
+    const previousPhones=await prisma.cluster.findUnique({where:{id}});
+    const phoneError=normalizePhoneFields(body,['clusterLeadPhone','clusterLeadAlternativePhone','clusterLeadWhatsAppNumber'],previousPhones||{},['clusterLeadPhone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
     const validation = clusterSchema.safeParse(body);
 
     if (!validation.success) {
@@ -249,7 +276,7 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
+async function DELETEHandler(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -259,6 +286,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if(!(await getUserPermissions((session.user as {id:string}).id)).includes(PERMISSIONS.CLUSTERS_DELETE))return NextResponse.json({error:'Cluster permission required.'},{status:403});
     const { id } = await params;
 
     // Check if cluster exists
@@ -283,6 +311,10 @@ export async function DELETE(
       );
     }
 
+    if(await hierarchyReady()){
+      const dependencies=await Promise.all([prisma.clusterPlacement.count({where:{parentClusterId:id}}),prisma.agentClusterAssignment.count({where:{clusterId:id}}),prisma.householdClusterAttribution.count({where:{clusterId:id}})]);
+      if(dependencies.some(Boolean))return NextResponse.json({error:'Reassign child clusters, agent postings and household links before deleting this cluster.'},{status:409});
+    }
     await prisma.cluster.delete({
       where: { id }
     });
@@ -299,3 +331,7 @@ export async function DELETE(
     );
   }
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/clusters/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/clusters/[id]');

@@ -1,3 +1,5 @@
+import { phonePatch } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -74,7 +76,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUTHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -97,7 +99,8 @@ export async function PUT(
     // For now, let's use the same schema but allow partial updates if needed, 
     // or just assume the client sends the full object.
     // Zod has .partial() method.
-    const validationResult = farmerSchema.partial().safeParse(body);
+    const currentPhones=await prisma.farmer.findUnique({where:{id},select:{phone:true,whatsAppNumber:true}});
+    const validationResult = farmerSchema.partial().safeParse(phonePatch(body,currentPhones||{}));
     
     if (!validationResult.success) {
       return NextResponse.json({ 
@@ -215,7 +218,7 @@ export async function PUT(
   }
 }
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -263,7 +266,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function DELETEHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -315,3 +318,9 @@ export async function DELETE(
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+export const PUT=withMutationAudit(PUTHandler,'/api/farmers/[id]');
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/farmers/[id]');
+
+export const DELETE=withMutationAudit(DELETEHandler,'/api/farmers/[id]');

@@ -1,3 +1,5 @@
+import { normalizePhoneFields } from '@/lib/phone-input';
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
@@ -43,7 +45,7 @@ export async function GET(
 
 // ─── PATCH /api/mobile/correction/farmers/[id] ────────────────────────────────
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -68,7 +70,9 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  // Strip any non-editable fields (NIN, id, timestamps, etc.)
+  const phoneError=normalizePhoneFields(body,['phone','whatsAppNumber'],existing,['phone']);
+    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
+    // Strip any non-editable fields (NIN, id, timestamps, etc.)
   const sanitized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(body)) {
     if (EDITABLE_FIELDS.has(key)) {
@@ -135,3 +139,5 @@ export async function PATCH(
     { status: 202 },
   );
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/mobile/correction/farmers/[id]');

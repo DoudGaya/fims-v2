@@ -1,3 +1,4 @@
+import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getMobileUser, requireRole } from '@/lib/mobileAuth';
@@ -40,7 +41,7 @@ export async function GET(
 // ─── PATCH /api/mobile/correction/farms/[farmId] ──────────────────────────────
 // Creates a pending DataCorrection with correctionType = "FARM"
 
-export async function PATCH(
+async function PATCHHandler(
   req: NextRequest,
   { params }: { params: Promise<{ farmId: string }> },
 ) {
@@ -107,3 +108,5 @@ export async function PATCH(
     { status: 202 },
   );
 }
+
+export const PATCH=withMutationAudit(PATCHHandler,'/api/mobile/correction/farms/[farmId]');

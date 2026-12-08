@@ -20,10 +20,18 @@ export function normalizeNigerianPhone(phone?: string | null): NormalizedPhone {
     local = '0' + digits;
   }
 
-  const validFormat = Boolean(local && VALID_NG_PREFIXES.test(local));
+  const validFormat = Boolean(local && /^[+\d\s().-]+$/.test(raw) && VALID_NG_PREFIXES.test(local));
   const intl = local ? '234' + local.slice(1) : null;
 
   return { raw, local, intl, validFormat };
+}
+
+/** Capture accepts an explicit local or +234 number; missing digits need human correction. */
+export function capturePhone(phone: string): string | null {
+  const digits=phone.trim().replace(/[\s().-]/g,'');
+  if(!/^(?:0\d{10}|\+?234\d{10})$/.test(digits))return null;
+  const normalized=normalizeNigerianPhone(digits);
+  return normalized.validFormat?normalized.local:null;
 }
 
 export async function checkTermiiNumberStatus(phone: string): Promise<{

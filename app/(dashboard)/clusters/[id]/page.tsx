@@ -1,4 +1,6 @@
 'use client';
+import { ClusterHouseholds } from '@/components/workspace/cluster-households';
+import { ClusterInsights } from '@/components/workspace/cluster-insights';
 
 import { PageHeader, RecordSummary } from '@/components/workspace/patterns';
 import { useState, useEffect, use } from 'react';
@@ -60,6 +62,7 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
   const [farmers, setFarmers] = useState<any[]>([]);
   const [pagination, setPagination] = useState({ current: 1, pages: 1, total: 0 });
   const [analytics, setAnalytics] = useState<any>(null);
+  const [includeSubclusters,setIncludeSubclusters]=useState(true);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -80,7 +83,7 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
         fetchClusterDetails();
       }
     }
-  }, [status, router, hasPermission, id, currentPage, statusFilter]);
+  }, [status, router, hasPermission, id, currentPage, statusFilter,includeSubclusters]);
 
   // Debounce search
   useEffect(() => {
@@ -96,6 +99,7 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
       const queryParams = new URLSearchParams({
         page: currentPage.toString(),
         limit: '100',
+        includeSubclusters:String(includeSubclusters),
         search: searchTerm,
         status: statusFilter
       });
@@ -208,19 +212,22 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="space-y-5 pb-6">
-      <PageHeader title={cluster.title} description={cluster.description || 'Cluster membership and lead information.'} back={{href: '/clusters', label: 'Clusters'}} actions={<>
+      <PageHeader title={cluster.title} description={cluster.description || 'Households, farmer membership and operational coverage.'} back={{href: '/clusters', label: 'Clusters'}} actions={<>
         {hasPermission(PERMISSIONS.CLUSTERS_UPDATE) && <Button variant="outline" asChild><Link href={`/clusters/${id}/edit`}><PencilIcon className="h-4 w-4"/>Edit cluster</Link></Button>}
         {hasPermission(PERMISSIONS.CLUSTERS_DELETE) && <Button variant="outline" className="text-destructive" onClick={handleDelete} disabled={isDeleting}><TrashIcon className="h-4 w-4"/>{isDeleting ? 'Deleting…' : 'Delete'}</Button>}
       </>}/>
       <div><Badge className={cluster.isActive ? 'bg-status-success-soft text-status-success border-transparent' : 'bg-secondary text-muted-foreground border-transparent'}>{cluster.isActive ? 'Active cluster' : 'Inactive cluster'}</Badge></div>
-      <RecordSummary note="Current farmer statuses in this cluster" items={[{label: 'Assigned farmers', value: totalFarmers.toLocaleString()}, {label: 'Approved / active', value: activeFarmers.toLocaleString()}, {label: 'Pending review', value: pendingFarmers.toLocaleString()}]}/>
+      <RecordSummary note={includeSubclusters?"Current records · cluster and subclusters":"Current records · this cluster only"} items={[...(cluster?._count?.households>0?[{label:'Households',value:cluster._count.households.toLocaleString()}]:[]),{label: 'Assigned farmers', value: totalFarmers.toLocaleString()}, {label: 'Approved / active', value: activeFarmers.toLocaleString()}, {label: 'Pending review', value: pendingFarmers.toLocaleString()},...(cluster?._count?.households===0?[{label:'Households',value:'0'}]:[])]}/>
 
-      <Tabs defaultValue="farmers" className="space-y-4">
+      <ClusterInsights id={id} includeSubclusters={includeSubclusters} onIncludeSubclustersChange={value=>{setIncludeSubclusters(value);setCurrentPage(1);}}/>
+      <Tabs defaultValue="households" className="space-y-4">
         <TabsList>
+          <TabsTrigger value="households">Households</TabsTrigger>
           <TabsTrigger value="farmers">Assigned Farmers</TabsTrigger>
           <TabsTrigger value="overview">Overview & Lead Info</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="households"><ClusterHouseholds id={id} includeSubclusters={includeSubclusters}/></TabsContent>
         <TabsContent value="farmers" className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-card dark:bg-card p-4 rounded-lg border dark:border-border">
             <div className="relative w-full sm:w-[300px]">

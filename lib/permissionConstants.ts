@@ -12,6 +12,9 @@ export const PERMISSIONS = {
   AGENTS_READ: 'agents.read',
   AGENTS_UPDATE: 'agents.update',
   AGENTS_DELETE: 'agents.delete',
+  AGENTS_EXPORT: 'agents.export',
+  REPORTS_EXPORT: 'reports.export',
+  REPORTS_ACCESS: 'reports.access',
   // Farmers
   FARMERS_CREATE: 'farmers.create',
   FARMERS_READ: 'farmers.read',
