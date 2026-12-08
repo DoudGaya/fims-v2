@@ -11,6 +11,7 @@ private-key.json
 coverage/
 docs/
 tests/
+tools/
 scripts/
 *.csv
 *.tsv
