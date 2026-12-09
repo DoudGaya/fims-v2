@@ -70,7 +70,7 @@ async function POSTHandler(req: NextRequest) {
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
 
-  const roleError = requireRole(user, 'agent', 'field_agent', 'household_agent', 'admin', 'super_admin');
+  const roleError = requireRole(user, 'agent', 'field_agent', 'household_agent', 'data_correction_agent', 'admin', 'super_admin');
   if (roleError) return roleError;
 
   let body: unknown;

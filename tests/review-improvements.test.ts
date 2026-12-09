@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {suggestReviewFields,reviewFieldLabel,FARM_CAPTURE_TASK} from '../lib/enrollment-review-fields';
+import {validateReviewPhoto} from '../lib/review-photo';
+const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVJ8AAAAASUVORK5CYII=';
+const fields=['headFirstName','headLastName','headPhone','headNin','headEmail','latitude','longitude','wivesCount','childrenCount','hasPUE','houseFrontPhotoUrl','headPhotoUrl'];
+const suggestions=suggestReviewFields('household',{headFirstName:'Stage',headLastName:'Household',headPhone:'08012345670',headNin:'12345678901',headEmail:'bad email',latitude:11,longitude:9,wivesCount:0,childrenCount:0,hasPUE:false,houseFrontPhotoUrl:null,headPhotoUrl:photo},fields);
+assert.ok(suggestions.some(s=>s.field==='houseFrontPhotoUrl'&&s.required&&s.kind==='missing'));
+assert.ok(suggestions.some(s=>s.field==='headEmail'&&s.kind==='invalid'));
+assert.ok(!suggestions.some(s=>['wivesCount','childrenCount','hasPUE','headPhotoUrl','headPhone'].includes(s.field)));
+assert.ok(suggestReviewFields('farmer',{phone:'08012345',latitude:0,longitude:0},['phone','latitude','longitude'],0).some(s=>s.field===FARM_CAPTURE_TASK));
+assert.ok(!suggestReviewFields('farmer',{phone:'08012345670',latitude:11,longitude:9},['phone','latitude','longitude'],1).length);
+assert.equal(reviewFieldLabel('houseFrontPhotoUrl'),'House front capture');
+assert.equal(reviewFieldLabel('nin'),'NIN');
+validateReviewPhoto(photo);validateReviewPhoto('https://example.invalid/house-front.jpg');
+for(const invalid of ['',null,'file:///device/photo.jpg','content://photo/1','data:image/svg+xml;base64,PHN2Zz4=','data:image/png;base64,SGVsbG8=','https://user:password@example.invalid/p.jpg','data:image/jpeg;base64,'+'A'.repeat(2*1024*1024+1)])assert.throws(()=>validateReviewPhoto(invalid));
+console.log('PASS missing-field suggestions preserve valid zero values, distinguish optional fields and request absent farms');
+console.log('PASS correction photo validation accepts bounded image evidence and rejects invalid formats and device paths');

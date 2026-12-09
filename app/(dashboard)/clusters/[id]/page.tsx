@@ -1,5 +1,6 @@
 'use client';
 import { ClusterHouseholds } from '@/components/workspace/cluster-households';
+import { ClusterAgents } from '@/components/workspace/cluster-agents';
 import { ClusterInsights } from '@/components/workspace/cluster-insights';
 
 import { PageHeader, RecordSummary } from '@/components/workspace/patterns';
@@ -223,11 +224,13 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
       <Tabs defaultValue="households" className="space-y-4">
         <TabsList>
           <TabsTrigger value="households">Households</TabsTrigger>
+          {hasPermission(PERMISSIONS.AGENTS_READ)&&<TabsTrigger value="agents">Agents</TabsTrigger>}
           <TabsTrigger value="farmers">Assigned Farmers</TabsTrigger>
           <TabsTrigger value="overview">Overview & Lead Info</TabsTrigger>
         </TabsList>
 
         <TabsContent value="households"><ClusterHouseholds id={id} includeSubclusters={includeSubclusters}/></TabsContent>
+        {hasPermission(PERMISSIONS.AGENTS_READ)&&<TabsContent value="agents"><ClusterAgents id={id} includeSubclusters={includeSubclusters}/></TabsContent>}
         <TabsContent value="farmers" className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-card dark:bg-card p-4 rounded-lg border dark:border-border">
             <div className="relative w-full sm:w-[300px]">

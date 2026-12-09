@@ -323,9 +323,9 @@ function FarmersContent() {
         <CardContent className="p-4">
           <form
             onSubmit={handleSearch}
-            className="flex flex-col md:flex-row gap-4"
+            className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-4"
           >
-            <div className="flex-1 relative">
+            <div className="relative sm:col-span-2">
               <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search farmers by name, phone, NIN..."
@@ -334,7 +334,7 @@ function FarmersContent() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <div className="w-full md:w-[200px]">
+            <div className="min-w-0">
               <Select value={filterStatus} onValueChange={setFilterStatus}>
                 <SelectTrigger>
                   <SelectValue placeholder="Status" />
@@ -349,13 +349,10 @@ function FarmersContent() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="w-full md:w-[200px]">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2 xl:col-span-1"><Button type="submit">Apply filters</Button><Button variant="outline" type="button" onClick={handleReset}>Reset</Button></div>
+            <div className="grid min-w-0 gap-3 sm:col-span-2 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-4">
               <LocationFields value={{state:filterState==='all'?'':filterState,...geo}} onChange={next=>{setFilterState(next.state||'all');setGeo({lga:next.lga,ward:next.ward,pollingUnit:next.pollingUnit});}}/>
             </div>
-            <Button type="submit">Filter</Button>
-            <Button variant="outline" type="button" onClick={handleReset}>
-              Reset
-            </Button>
           </form>
         </CardContent>
       </Card>

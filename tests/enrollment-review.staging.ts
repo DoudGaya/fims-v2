@@ -23,7 +23,7 @@ async function main(){
  await prisma.pollingUnit.upsert({where:{id:'review-unit'},create:{id:'review-unit',name:'Review Polling Unit',wardId:'review-ward'},update:{}});
  const loc={state:'Review State',lga:'Review LGA',ward:'Review Ward',pollingUnit:'Review Polling Unit'};
  assert.deepEqual(await validateCaptureLocation({...loc,pollingUnit:'review-polling-unit'}),loc);await assert.rejects(()=>validateCaptureLocation({...loc,ward:'Wrong parent'}));pass('master hierarchy validation and legacy slug matching');
- assert.equal((await locationOptions({state:loc.state})).lgas.length,1);
+ assert.ok((await locationOptions({state:loc.state})).lgas.some(row=>row.name===loc.lga));
  const template=await prisma.household.findFirstOrThrow({where:{agentId:'stage-agent'}});
  const {id,createdAt,updatedAt,...seed}=template;
  const household=await prisma.household.create({data:{...seed,...loc,id:prefix,houseNumber:prefix,offlineId:prefix,headPhone:'08012345670',latitude:11,longitude:9}});

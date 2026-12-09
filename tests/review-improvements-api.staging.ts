@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import prisma from '../lib/prisma';
+import bcrypt from 'bcryptjs';
+const file=process.env.FIMS_STAGE_SETTINGS;if(!file)throw Error('Local staging settings are required');const settings=JSON.parse(fs.readFileSync(file,'utf8')),db=new URL(process.env.DATABASE_URL||''),base=new URL(settings.appUrl);assert.equal(db.hostname,'127.0.0.1');assert.equal(db.port,'55432');assert.equal(db.pathname,'/fims_stage');assert.equal(base.hostname,'127.0.0.1');assert.equal(base.port,'3012');
+const targets=JSON.parse(fs.readFileSync(file.replace('settings.json','review-improvement-targets.json'),'utf8'));
+type Jar=Map<string,string>;
+async function req(path:string,jar:Jar|null=null,options:RequestInit={}){const headers=new Headers(options.headers);if(jar)headers.set('cookie',[...jar].map(([k,v])=>`${k}=${v}`).join('; '));const r=await fetch(new URL(path,base),{...options,headers,redirect:'manual'});if(jar)for(const raw of r.headers.getSetCookie()){const cookie=raw.split(';')[0],index=cookie.indexOf('=');jar.set(cookie.slice(0,index),cookie.slice(index+1));}const text=await r.text();let data:any;try{data=JSON.parse(text);}catch{}return {status:r.status,data,text};}
+async function login(email:string){const jar:Jar=new Map(),csrf=await req('/api/auth/csrf',jar);assert.equal(csrf.status,200);await req('/api/auth/callback/credentials',jar,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email,password:settings.adminPassword,csrfToken:csrf.data.csrfToken,callbackUrl:base.href+'dashboard',json:'true'})});return jar;}
+const json=(body:unknown)=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),mobile={Authorization:'Bearer TEST_TOKEN_123','Content-Type':'application/json'};
+async function main(){
+ const limited=await prisma.user.create({data:{email:'limited-'+Date.now()+'@example.invalid',role:'isolated_no_access',password:await bcrypt.hash(settings.adminPassword,10)}});
+ const admin=await login('stage-admin@example.invalid'),reader=await login(limited.email);
+ const roster='/api/clusters/'+targets.clusterId+'/agents?includeSubclusters=true';assert.equal((await req(roster)).status,401);assert.equal((await req(roster,reader)).status,403);const agents=await req(roster,admin);assert.equal(agents.status,200,agents.data?.error);assert.equal(new Set(agents.data.items.map((r:any)=>r.id)).size,agents.data.total);assert.ok(agents.data.items.find((r:any)=>r.id==='stage-agent').postings.length>=2);
+ console.log('PASS cluster-agent API requires both read permissions and returns unique named associations');
+ const original=await prisma.farmer.findUniqueOrThrow({where:{id:targets.farmerId}}),{id,createdAt,updatedAt,...seed}=original,prefix='api-improve-'+Date.now(),suffix=Date.now().toString().slice(-8);
+ const farmer=await prisma.farmer.create({data:{...seed,id:prefix+'farmer',nin:'176'+suffix,phone:'081'+suffix,bvn:null,email:null}});
+ const get=()=>'/api/enrollment-reviews?entity=farmer&recordId='+farmer.id;
+ const detail=await req(get(),admin);assert.equal(detail.status,200,detail.data?.error);assert.ok(detail.data.suggestions.some((s:any)=>s.field==='farmCapture'));assert.equal(detail.data.farmCount,0);assert.ok(detail.data.ownerAgent.email);assert.ok(detail.data.recordLabel);
+ const rejected=await req('/api/enrollment-reviews',admin,json({entity:'farmer',recordId:farmer.id,action:'reject',revision:0,fields:['farmCapture'],reason:'Capture this farmer’s missing farm.',assignedToId:'stage-agent'}));assert.equal(rejected.status,200,rejected.data?.error);
+ const early=await req('/api/mobile/enrollment-reviews',null,{...json({entity:'farmer',recordId:farmer.id,action:'resubmit',revision:rejected.data.revision,changes:{},explanation:'No farm captured yet.'}),headers:mobile});assert.equal(early.status,400);assert.match(early.data.error,/Capture and sync/);
+ const capture={farmerId:farmer.id,offlineId:prefix+'farm',primaryCrop:'Rice',secondaryCrop:[],farmSize:'1.5',farmOwnership:'Owned',farmingSeason:'Wet',farmState:'Review State',farmLocalGovernment:'Review LGA',farmWard:'Review Ward',farmPollingUnit:'Review Polling Unit',farmLatitude:'11',farmLongitude:'9',farmPolygon:[{latitude:11,longitude:9},{latitude:11.001,longitude:9},{latitude:11,longitude:9.001}]};
+ const farm=await req('/api/mobile/farms',null,{...json(capture),headers:mobile});assert.equal(farm.status,201,farm.data?.error);assert.equal(farm.data.capturedById,'stage-agent');
+ const submitted=await req('/api/mobile/enrollment-reviews',null,{...json({entity:'farmer',recordId:farmer.id,action:'resubmit',revision:rejected.data.revision,changes:{},explanation:'Captured and synced the farm for management review.'}),headers:mobile});assert.equal(submitted.status,200,submitted.data?.error);assert.ok(submitted.data.proposal.capturedFarmIds.includes(farm.data.id));
+ const approved=await req('/api/enrollment-reviews',admin,json({entity:'farmer',recordId:farmer.id,action:'approve',revision:submitted.data.revision}));assert.equal(approved.status,200,approved.data?.error);
+ assert.equal((await req('/api/mobile/farms',null,{...json(capture),headers:mobile})).data.id,farm.data.id);
+ const done=await req(get(),admin);assert.equal(done.data.farmCount,1);assert.ok(!done.data.fields.includes('farmCapture'));assert.ok(!done.data.suggestions.some((s:any)=>s.field==='farmCapture'));
+ console.log('PASS web-to-mobile farm capture completes a delegated correction, checks synced evidence and preserves retry IDs');
+ const householdTemplate=await prisma.household.findUniqueOrThrow({where:{id:targets.householdId}}),{id:hhId,createdAt:hhCreated,updatedAt:hhUpdated,...hhSeed}=householdTemplate;
+ const household=await prisma.household.create({data:{...hhSeed,id:prefix+'household',houseNumber:prefix+'house',offlineId:prefix+'hh',houseFrontPhotoUrl:null,headPhotoUrl:null}});
+ const hhDetail=await req('/api/enrollment-reviews?entity=household&recordId='+household.id,admin);assert.ok(hhDetail.data.fields.includes('houseFrontPhotoUrl'));assert.ok(hhDetail.data.suggestions.some((s:any)=>s.field==='houseFrontPhotoUrl'));assert.equal(hhDetail.data.ownerAgent.id,'stage-agent');
+ const hhRejected=await req('/api/enrollment-reviews',admin,json({entity:'household',recordId:household.id,action:'reject',revision:0,fields:['houseFrontPhotoUrl'],reason:'Capture a clear house-front photograph.'}));assert.equal(hhRejected.status,200,hhRejected.data?.error);
+ const bad=await req('/api/mobile/enrollment-reviews',null,{...json({entity:'household',recordId:household.id,action:'resubmit',revision:hhRejected.data.revision,changes:{houseFrontPhotoUrl:'content://local/photo'},explanation:'Device path must not be stored.'}),headers:mobile});assert.equal(bad.status,400);
+ const good=await req('/api/mobile/enrollment-reviews',null,{...json({entity:'household',recordId:household.id,action:'resubmit',revision:hhRejected.data.revision,changes:{houseFrontPhotoUrl:householdTemplate.houseFrontPhotoUrl},explanation:'Captured a clear dwelling-front photograph.'}),headers:mobile});assert.equal(good.status,200,good.data?.error);
+ const queue=await req('/api/enrollment-reviews?entity=household&status=RESUBMITTED',admin);assert.equal(queue.status,200);assert.ok(queue.data.items.every((r:any)=>!Object.hasOwn(r,'proposal')));assert.ok(queue.data.items.find((r:any)=>r.recordId===household.id)?.recordLabel);
+ const final=await req('/api/enrollment-reviews',admin,json({entity:'household',recordId:household.id,action:'approve',revision:good.data.revision}));assert.equal(final.status,200,final.data?.error);assert.equal((await req('/api/enrollment-reviews?entity=household&recordId='+household.id,admin)).data.media.houseFrontPhotoUrl.present,true);
+ console.log('PASS photo corrections authenticate, validate evidence, publish only after approval and keep queues free of image payloads');
+ for(const path of ['/farmers','/farms','/households','/clusters/'+targets.clusterId,'/corrections/enrollments','/farmers/'+farmer.id,'/households/'+household.id])assert.equal((await req(path,admin)).status,200,path);
+ console.log('PASS affected registries, cluster details and correction screens render in the authenticated preview');
+ fs.writeFileSync(file!.replace('settings.json','review-improvement-api-targets.json'),JSON.stringify({farmerId:farmer.id,householdId:household.id}));
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>prisma.$disconnect());

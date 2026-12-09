@@ -71,7 +71,9 @@ function CreateFarmForm() {
         const res = await fetch('/api/farmers?limit=200');
         if (res.ok) {
           const data = await res.json();
-          setFarmers(data.farmers);
+          let options:Farmer[]=data.farmers;
+          if(preselectedFarmerId&&!options.some(f=>f.id===preselectedFarmerId)){const selected=await fetch(`/api/farmers/${encodeURIComponent(preselectedFarmerId)}`);if(selected.ok){const result=await selected.json();const farmer=result.farmer||result;options=[farmer,...options];}}
+          setFarmers(options);
         }
       } catch (err) {
         console.error('Failed to fetch farmers', err);

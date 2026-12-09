@@ -31,7 +31,7 @@ export default function FarmsPage() {
   const query = new URLSearchParams({...applied, page: String(page), limit: String(pageSize)});
   const {data, loading, error, refresh} = useRegistryResource<FarmResponse>(`/api/farms?${query}`, enabled);
   const summary = useRegistryResource<FarmSummary>("/api/farms/analytics", enabled);
-  const filtered = applied.search !== "" || applied.state !== "all";
+  const filtered = !!(applied.search || applied.state || applied.lga || applied.ward || applied.pollingUnit);
   const reset = () => {setDraft(defaults); setApplied(defaults); setPage(1);};
   const total = data?.pagination.total ?? 0;
   const number = (value?: number, digits = 0) => value == null ? "—" : value.toLocaleString(undefined, {maximumFractionDigits: digits});
