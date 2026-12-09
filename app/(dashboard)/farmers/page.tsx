@@ -1,5 +1,6 @@
 "use client";
 
+import {LocationFields} from '@/components/workspace/location-fields';
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSession } from "next-auth/react";
 import { ZoraAccessButton } from "@/components/ZoraAccessButton";
@@ -102,6 +103,7 @@ function FarmersContent() {
     pages: 0,
   });
   const [searchTerm, setSearchTerm] = useState("");
+  const [geo,setGeo]=useState({lga:"",ward:"",pollingUnit:""});
   const [filterState, setFilterState] = useState("all"); // 'all' or state name
   const [filterStatus, setFilterStatus] = useState("all");
 
@@ -131,6 +133,7 @@ function FarmersContent() {
       if (searchTerm) params.append("search", searchTerm);
       if (filterState && filterState !== "all")
         params.append("state", filterState);
+      Object.entries(geo).forEach(([key,value])=>{if(value)params.append(key,value);});
       if (filterStatus && filterStatus !== "all")
         params.append("status", filterStatus);
 
@@ -151,6 +154,7 @@ function FarmersContent() {
     pagination.limit,
     searchTerm,
     filterState,
+    geo,
     filterStatus,
   ]);
 
@@ -172,7 +176,7 @@ function FarmersContent() {
   const handleReset = () => {
     setSearchTerm("");
     setFilterStatus("all");
-    setFilterState("all");
+    setFilterState("all");setGeo({lga:"",ward:"",pollingUnit:""});
     setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
@@ -346,19 +350,7 @@ function FarmersContent() {
               </Select>
             </div>
             <div className="w-full md:w-[200px]">
-              <Select value={filterState} onValueChange={setFilterState}>
-                <SelectTrigger>
-                  <SelectValue placeholder="State" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All States</SelectItem>
-                  {analytics?.farmersByState.map((item) => (
-                    <SelectItem key={item.state} value={item.state}>
-                      {item.state}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <LocationFields value={{state:filterState==='all'?'':filterState,...geo}} onChange={next=>{setFilterState(next.state||'all');setGeo({lga:next.lga,ward:next.ward,pollingUnit:next.pollingUnit});}}/>
             </div>
             <Button type="submit">Filter</Button>
             <Button variant="outline" type="button" onClick={handleReset}>

@@ -8,8 +8,9 @@ const prisma = new PrismaClient();
 const params = (value: Record<string, string>) => new URLSearchParams(value);
 
 async function main() {
-  const farm = await prisma.farm.findFirst({select: {id: true, farmerId: true, primaryCrop: true, farmState: true, farmer: {select: {firstName: true, lastName: true}}}});
+  const farm = await prisma.farm.findFirst({where:{farmerId:{not:null}},select: {id: true, farmerId: true, primaryCrop: true, farmState: true, farmer: {select: {firstName: true, lastName: true}}}});
   assert.ok(farm, 'A farm is required for live registry verification');
+  assert.ok(farm.farmerId&&farm.farmer,'This test needs a farmer-owned farm');
   const exact = await prisma.farm.findMany({where: farmRegistryWhere(params({search: farm.id, farmerId: farm.farmerId})), select: {id: true}, take: 5});
   assert.deepEqual(exact.map(f => f.id), [farm.id]);
   const fullName = [farm.farmer.firstName, farm.farmer.lastName].filter(Boolean).join(' ');

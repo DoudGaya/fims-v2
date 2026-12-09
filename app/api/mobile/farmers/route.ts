@@ -1,3 +1,4 @@
+import {validateReviewValues} from '@/lib/enrollment-review';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
@@ -115,6 +116,7 @@ async function POSTHandler(req: NextRequest) {
   }
 
   const data = parsed.data;
+    try{await validateReviewValues('farmer',data as unknown as Record<string,unknown>);}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Check required capture fields.'},{status:400});}
 
   // Duplicate check
   const orConditions: Prisma.FarmerWhereInput[] = [
@@ -149,6 +151,8 @@ async function POSTHandler(req: NextRequest) {
   const nin = data.nin || `GEN-${Date.now()}-${Math.random().toString(36).substring(7).toUpperCase()}`;
 
   const {
+    farmOwnership,
+    farmingSeason,
     farmSize,
     primaryCrop,
     secondaryCrop,
@@ -160,6 +164,7 @@ async function POSTHandler(req: NextRequest) {
     ...farmerData
   } = data;
 
+    if(farmSize!==undefined||primaryCrop||secondaryCrop||farmingExperience!==undefined||farmLatitude!==undefined||farmLongitude!==undefined||farmPolygon){try{await validateReviewValues('farm',{farmSize,primaryCrop,farmOwnership,farmingSeason,farmState:farmerData.state,farmLocalGovernment:farmerData.lga,farmWard:farmerData.ward,farmPollingUnit:farmerData.pollingUnit,farmLatitude,farmLongitude,farmPolygon});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Complete the farm details or register the farmer first, then add the farm.'},{status:400});}}
   const newFarmer = await prisma.farmer.create({
     data: {
       ...farmerData,
@@ -175,6 +180,9 @@ async function POSTHandler(req: NextRequest) {
       ...((farmSize !== undefined || primaryCrop || secondaryCrop || farmingExperience !== undefined || farmLatitude !== undefined || farmLongitude !== undefined || farmPolygon) ? {
         farms: {
           create: {
+            capturedById:user.id,
+            farmOwnership,
+            farmingSeason,
             farmSize,
             primaryCrop,
             secondaryCrop: secondaryCrop

@@ -116,7 +116,7 @@ export default function EditFarmPage() {
       const data = await res.json();
       const farm = data.farm;
 
-      setFarmerName(`${farm.farmer.firstName} ${farm.farmer.lastName}`);
+      setFarmerName(farm.farmer?`${farm.farmer.firstName} ${farm.farmer.lastName}`:`Household: ${farm.household?.houseNumber||""}`);
 
       // Reset form with data
       form.reset({

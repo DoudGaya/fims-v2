@@ -1,3 +1,4 @@
+import {locationFilter} from './location-filter';
 import type { Prisma } from "@prisma/client";
 import { activityPeriod } from './reporting/agent-metrics';
 
@@ -12,17 +13,20 @@ export function farmRegistryWhere(params: URLSearchParams): Prisma.FarmWhereInpu
   const search = params.get("search")?.trim().slice(0, 200);
   const state = params.get("state")?.trim().slice(0, 100);
   const where: Prisma.FarmWhereInput = {};
+  if(params.get("householdId"))where.householdId=params.get("householdId")!;
   if (params.get("farmerId")) where.farmerId = params.get("farmerId")!;
   if (state && state !== "all") {
     const aliases = state === "FCT" ? ["FCT", "FCT - Abuja", "Abuja", "FCT Abuja", "Federal Capital Territory"] : [state, `${state} State`];
     where.AND = [{OR: aliases.map(alias => ({farmState: {equals: alias, mode: "insensitive"}}))}];
   }
+  for(const [query,field] of [['lga','farmLocalGovernment'],['ward','farmWard'],['pollingUnit','farmPollingUnit']] as const){const value=params.get(query);if(value&&value!=='all')where[field]=locationFilter(value);}
   if (search) where.OR = [
     {id: {contains: search, mode: "insensitive"}},
     {primaryCrop: {contains: search, mode: "insensitive"}},
     {farmer: {firstName: {contains: search, mode: "insensitive"}}},
     {farmer: {lastName: {contains: search, mode: "insensitive"}}},
     {farmer: {nin: {contains: search, mode: "insensitive"}}},
+    {household:{OR:[{houseNumber:{contains:search,mode:'insensitive'}},{headFirstName:{contains:search,mode:'insensitive'}},{headLastName:{contains:search,mode:'insensitive'}}]}},
     {farmer: {AND: search.split(/\s+/).map(part => ({OR: [{firstName: {contains: part, mode: "insensitive"}}, {lastName: {contains: part, mode: "insensitive"}}]}))}},
   ];
   return where;

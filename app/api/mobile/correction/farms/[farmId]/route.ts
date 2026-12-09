@@ -93,6 +93,7 @@ async function PATCHHandler(
     return NextResponse.json({ error: 'No fields changed' }, { status: 400 });
   }
 
+  if(!existing.farmerId)return NextResponse.json({error:'Use Enrollment corrections for household farms.'},{status:400});
   const correction = await prisma.dataCorrection.create({
     data: {
       farmerId:       existing.farmerId,

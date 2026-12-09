@@ -1,3 +1,4 @@
+import {locationFilter} from './location-filter';
 import { householdClusterWhere,householdProgram } from './household-program';
 import type { Prisma } from '@prisma/client';
 import { clusterScope,hierarchyReady } from './cluster-hierarchy';
@@ -9,8 +10,7 @@ export function householdOrder(value:string|null):Prisma.HouseholdOrderByWithRel
   return [choices[value||'']||{createdAt:'desc'},{id:'asc'}];
 }
 export async function householdOperationalFilters(params:URLSearchParams,where:Prisma.HouseholdWhereInput){
-  const pollingUnit=params.get('pollingUnit')?.trim();
-  if(pollingUnit)where.pollingUnit={contains:pollingUnit,mode:'insensitive'};
+  for(const field of ['state','lga','ward','pollingUnit'] as const){const value=params.get(field);if(value&&value!=='all')where[field]=locationFilter(value);}
   for(const [query,field] of [['children','childrenCount'],['wives','wivesCount'],['members','totalHouseholdMembers'],['animals','totalAnimalsCount'],['cattle','cattleCount'],['goats','goatsCount'],['sheep','sheepCount'],['birds','poultryCount']] as const){
     const bounds:{gte?:number;lte?:number}={};
     for(const [prefix,operator] of [['min','gte'],['max','lte']] as const){const raw=params.get(`${prefix}_${query}`);if(raw){if(!/^\d+$/.test(raw)||Number(raw)>2147483647)throw new ReportInputError('Count filters must be nonnegative whole numbers.');bounds[operator]=Number(raw);}}

@@ -1,3 +1,4 @@
+import {enrollmentReviewLocked} from '@/lib/enrollment-review';
 import { normalizePhoneFields } from '@/lib/phone-input';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
@@ -57,6 +58,7 @@ async function PATCHHandler(
   if (roleError) return roleError;
 
   const { id } = await params;
+  if(await enrollmentReviewLocked('farmer',id))return NextResponse.json({error:'This record was returned for correction. Open My corrections to resubmit it for management review.'},{status:409});
 
   const existing = await prisma.farmer.findUnique({ where: { id } });
   if (!existing) {

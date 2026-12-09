@@ -1,3 +1,5 @@
+import {validateReviewValues} from '@/lib/enrollment-review';
+import {validateCaptureLocation} from '@/lib/location-hierarchy';
 import { canonicalProviders } from '@/lib/telco';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
@@ -212,6 +214,8 @@ async function POSTHandler(req: NextRequest) {
 
     for (let i = 0; i < items.length; i++) {
       const raw = items[i];
+      if(raw&&typeof raw.offlineId==='string'&&raw.offlineId.length<=150){const saved=await prisma.household.findFirst({where:{offlineId:raw.offlineId,agentId:user.id}});if(saved){results.push(saved);continue;}}
+
       const parsed = householdSchema.safeParse(raw);
 
       if (!parsed.success) {
@@ -242,7 +246,8 @@ async function POSTHandler(req: NextRequest) {
           });
         }
 
-        if(existing)houseNumber=existing.houseNumber;
+        if(existing){results.push({...existing,offlineId:data.offlineId});continue;}
+        await validateCaptureLocation({state:data.state,lga:data.lga,ward:data.ward,pollingUnit:data.pollingUnit});
         if (!existing) {
           // A client-generated number may collide with another household's. Never
           // overwrite that record; assign the next free sequence for this location.
@@ -329,13 +334,17 @@ async function POSTHandler(req: NextRequest) {
           syncedAt: new Date(),
         };
 
-        const attribution=existing?null:await resolveCaptureCluster(user.id,data,data.clusterId);
+        await validateReviewValues('household',payload);
+        const attribution=await resolveCaptureCluster(user.id,data,data.clusterId);
+        let wasCreated=false;
         const record=await prisma.$transaction(async tx=>{
-          const saved=existing?await tx.household.update({where:{id:existing.id},data:{...payload,headPhoneVerified:payload.headPhone===existing.headPhone?existing.headPhoneVerified:false}}):await tx.household.create({data:payload});
+          if(data.offlineId){await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id+':household:'+data.offlineId}))`;const saved=await tx.household.findFirst({where:{agentId:user.id,offlineId:data.offlineId}});if(saved)return saved;}
+
+          const saved=await tx.household.create({data:payload});wasCreated=true;
           if(attribution)await tx.householdClusterAttribution.create({data:{householdId:saved.id,...attribution,createdById:user.id}});
           return saved;
         });
-        if(!existing&&record.headPhone){
+        if(wasCreated&&record.headPhone){
           const smsText=`Dear ${record.headFirstName}, your household has been successfully enrolled in CCSA with House Number: ${record.houseNumber}. Thank you.`;
           termiiService.sendMessage(record.headPhone,smsText).catch(()=>console.error('Household enrollment SMS failed'));
         }

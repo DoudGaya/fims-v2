@@ -1,5 +1,6 @@
 'use client';
 
+import {EnrollmentReviewPanel} from '@/components/workspace/enrollment-reviews';
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { ZoraAccessButton } from '@/components/ZoraAccessButton';
@@ -390,7 +391,7 @@ export default function FarmerDetailsPage() {
           )}
         </div>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" className="space-y-6"><EnrollmentReviewPanel entity="farmer" recordId={id}/>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
             {/* Basic Details Section */}

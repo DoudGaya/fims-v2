@@ -6,7 +6,8 @@ export interface GISRecord {
   id: string;
   kind: 'farm' | 'farmer';
   title: string;
-  farmerId: string;
+  farmerId: string | null;
+  householdId?:string|null;
   farmerName: string;
   status: string;
   state: string;

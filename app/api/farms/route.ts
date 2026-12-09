@@ -1,3 +1,7 @@
+import {createCapturedFarm} from '@/lib/farm-capture';
+import {ReportInputError} from '@/lib/reporting/periods';
+import {hasPermission} from '@/lib/permissions';
+import {PERMISSIONS as P} from '@/lib/permissionConstants';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -7,16 +11,21 @@ import { z } from 'zod';
 import { registryPage, farmRegistryWhere, farmRegistryOrder } from '@/lib/registry-query';
 
 const farmSchema = z.object({
-  farmerId: z.string().min(1, "Farmer ID is required"),
+  farmerId: z.string().min(1).optional(),
+  householdId:z.string().min(1).optional(),
+  offlineId:z.string().min(1).max(150).optional(),
   farmSize: z.coerce.number().optional().nullable(),
   primaryCrop: z.string().min(1, "Primary crop is required"),
   secondaryCrop: z.union([z.string(), z.array(z.string())]).optional().nullable().transform(val => {
     if (typeof val === 'string') return val.split(',').map(s => s.trim()).filter(s => s.length > 0);
     return val;
   }),
+  cropVariety:z.string().optional().nullable(),
+  landforms:z.string().optional().nullable(),
   produceCategory: z.string().optional().nullable(),
   farmOwnership: z.string().min(1, "Farm ownership is required"),
   farmState: z.string().min(1, "Farm state is required"),
+  farmCity:z.string().optional().nullable(),
   farmLocalGovernment: z.string().min(1, "Farm LGA is required"),
   farmingSeason: z.string().min(1, "Farming season is required"),
   farmWard: z.string().min(1, "Farm ward is required"),
@@ -50,6 +59,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if(!await hasPermission(session.user.id,P.FARMS_READ))return NextResponse.json({error:'Farm read access is required.'},{status:403});
     const { searchParams } = new URL(request.url);
     const {page, limit, skip} = registryPage(searchParams, 50);
     const whereClause = farmRegistryWhere(searchParams);
@@ -79,6 +89,7 @@ export async function GET(request: Request) {
       prisma.farm.findMany({
         where: whereClause,
         include: {
+          household:{select:{id:true,houseNumber:true,headFirstName:true,headLastName:true}},
           farmer: {
             select: {
               id: true,
@@ -132,42 +143,12 @@ async function POSTHandler(request: Request) {
 
     const data = validation.data;
 
-    // Verify farmer exists
-    const farmer = await prisma.farmer.findUnique({
-      where: { id: data.farmerId }
-    });
-
-    if (!farmer) {
-      return NextResponse.json({ error: 'Farmer not found' }, { status: 404 });
-    }
-
-    const farm = await prisma.farm.create({
-      data: {
-        ...data,
-        secondaryCrop: data.secondaryCrop === null ? undefined : data.secondaryCrop,
-        farmPolygon: data.farmPolygon === null ? undefined : data.farmPolygon,
-        farmCoordinates: data.farmCoordinates === null ? undefined : data.farmCoordinates,
-        // Prisma handles the connection via farmerId automatically if we pass it as a field
-        // or we can use connect. The legacy code used connect.
-        // Since 'farmerId' is a field in the model, passing it directly works.
-        // However, Zod output has 'farmerId'.
-        // We need to ensure 'farmPolygon' and 'farmCoordinates' are treated as JSON.
-        // Prisma Client handles JSON types automatically from JS objects.
-      },
-      include: {
-        farmer: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            nin: true,
-          }
-        }
-      }
-    });
+    if(!await hasPermission(session.user.id,P.FARMS_CREATE))return NextResponse.json({error:'Farm creation access is required.'},{status:403});
+    const farm = await createCapturedFarm({...data,secondaryCrop:data.secondaryCrop||[],farmPolygon:data.farmPolygon||undefined,farmCoordinates:data.farmCoordinates||undefined},session.user.id,false);
 
     return NextResponse.json({ farm }, { status: 201 });
   } catch (error) {
+    if(error instanceof ReportInputError)return NextResponse.json({error:error.message},{status:400});
     console.error('Error creating farm:', error);
     return NextResponse.json(
       { error: 'Failed to create farm' },

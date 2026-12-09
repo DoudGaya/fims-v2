@@ -1,5 +1,6 @@
 'use client';
 
+import {EnrollmentReviewPanel} from '@/components/workspace/enrollment-reviews';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -73,6 +74,7 @@ interface Farm {
   farmLatitude?: number;
   farmLongitude?: number;
 
+  household?:{id:string;houseNumber:string;headFirstName:string;headLastName:string};
   farmer: {
     id: string;
     firstName: string;
@@ -257,7 +259,7 @@ export default function FarmDetailsPage() {
               <TabsTrigger value="harvest" className="flex-1 md:flex-none">Harvest Data</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="details" className="mt-6 space-y-6">
+            <TabsContent value="details" className="mt-6 space-y-6"><EnrollmentReviewPanel entity="farm" recordId={id}/>
               <Card>
                 <CardHeader>
                   <CardTitle>Farm Overview</CardTitle>
@@ -327,8 +329,8 @@ export default function FarmDetailsPage() {
         {/* Right Column: Key Summary & Map (1/3 width) */}
         <div className="space-y-6">
 
-          {/* Farmer Profile Card */}
-          <Card className="border-l-4 border-l-blue-600">
+          {farm.farmer?<>          {/* Farmer Profile Card */}
+          <Card className="border-l-4 border-l-primary">
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold text-muted-foreground uppercase tracking-wider">Farmer Profile</CardTitle>
             </CardHeader>
@@ -356,6 +358,7 @@ export default function FarmDetailsPage() {
             </CardContent>
           </Card>
 
+</>:<Card><CardHeader><CardTitle className="text-base">Household owner</CardTitle></CardHeader><CardContent><p>{farm.household?.headFirstName} {farm.household?.headLastName}</p><Link className="text-sm text-primary" href={`/households/${farm.household?.id}`}>{farm.household?.houseNumber} →</Link></CardContent></Card>}
           {/* Map Card */}
           <Card className="overflow-hidden">
             <CardHeader className="bg-muted border-b pb-3">

@@ -55,8 +55,8 @@ export default function CreateFarmerPage() {
     bankName: '', accountNumber: '', accountName: '',
     state: '', lga: '', ward: '', pollingUnit: '',
     clusterId: '', photoUrl: '',
-    primaryCrop: '', farmSize: '', secondaryCrop: '', farmingExperience: '',
-    farmLatitude: '', farmLongitude: '',
+    primaryCrop: '', farmOwnership:'',farmingSeason:'',farmSize: '', secondaryCrop: '', farmingExperience: '',
+    latitude:'',longitude:'',farmLatitude: '', farmLongitude: '',
   });
 
   useEffect(() => {
@@ -170,13 +170,14 @@ export default function CreateFarmerPage() {
       if (formData.accountNumber?.trim()) payload.accountNumber = formData.accountNumber.trim();
       if (formData.accountName?.trim()) payload.accountName = formData.accountName.trim();
       if (formData.photoUrl?.trim()) payload.photoUrl = formData.photoUrl.trim();
+      payload.latitude=Number(formData.latitude);payload.longitude=Number(formData.longitude);
       if (formData.state) payload.state = formData.state;
       if (formData.lga) payload.lga = formData.lga;
       if (formData.ward?.trim()) payload.ward = formData.ward.trim();
       if (formData.pollingUnit?.trim()) payload.pollingUnit = formData.pollingUnit.trim();
       if (formData.primaryCrop?.trim()) payload.primaryCrop = formData.primaryCrop.trim();
       if (formData.secondaryCrop?.trim()) payload.secondaryCrop = formData.secondaryCrop.trim();
-      if (formData.farmSize) payload.farmSize = parseFloat(formData.farmSize);
+      if (formData.farmSize) {payload.farmOwnership=formData.farmOwnership;payload.farmingSeason=formData.farmingSeason;payload.farmSize = parseFloat(formData.farmSize);}
       if (formData.farmingExperience) payload.farmingExperience = parseInt(formData.farmingExperience);
       if (formData.farmLatitude) payload.farmLatitude = parseFloat(formData.farmLatitude);
       if (formData.farmLongitude) payload.farmLongitude = parseFloat(formData.farmLongitude);
@@ -405,7 +406,7 @@ export default function CreateFarmerPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2"><Label>Farm ownership (required when adding a farm)</Label><Input value={formData.farmOwnership} onChange={e=>set('farmOwnership',e.target.value)} placeholder="Owned, rented, leased…"/></div><div className="space-y-2"><Label>Farming season (required when adding a farm)</Label><Input value={formData.farmingSeason} onChange={e=>set('farmingSeason',e.target.value)} placeholder="Wet, dry, year-round…"/></div><div className="space-y-2">
                     <Label>Primary Crop</Label>
                     <Input value={formData.primaryCrop} onChange={(e) => set('primaryCrop', e.target.value)} placeholder="e.g. Rice, Maize" />
                   </div>
@@ -489,7 +490,7 @@ export default function CreateFarmerPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="bg-muted dark:bg-gray-700/40 p-3 rounded-md space-y-3">
-                    <h4 className="text-sm font-semibold text-muted-foreground dark:text-muted-foreground">Residential Location</h4>
+                    <h4 className="text-sm font-semibold text-muted-foreground dark:text-muted-foreground">Residential Location</h4><p className="text-xs text-muted-foreground">Enter the verified GPS point from the farmer’s capture. Farm coordinates are recorded separately.</p><div className="space-y-2"><Label>Capture latitude *</Label><Input required type="number" step="any" min="-90" max="90" value={formData.latitude} onChange={e=>set('latitude',e.target.value)}/></div><div className="space-y-2"><Label>Capture longitude *</Label><Input required type="number" step="any" min="-180" max="180" value={formData.longitude} onChange={e=>set('longitude',e.target.value)}/></div>
                     <div className="space-y-2">
                       <Label>State</Label>
                       <Select onValueChange={handleStateChange} value={formData.state}>

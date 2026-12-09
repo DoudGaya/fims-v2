@@ -97,6 +97,7 @@ export async function GET(request: Request) {
     const {nodes,ready}=await clusterNodes();
     const withHouseholds=[];
     for(const cluster of clusters){const ids=clusterDescendants(nodes,cluster.id);const households=permissions.includes(PERMISSIONS.HOUSEHOLDS_READ)?await prisma.household.count({where:await householdClusterWhere(ids,ready)}):null;withHouseholds.push({...cluster,_count:{...cluster._count,households}});}
+    const linkedFarmCount=await prisma.farm.count({where:{OR:[{farmer:{clusterId:{not:null}}},{household:await householdClusterWhere(nodes.map(n=>n.id),ready)}]}});
     const totalHouseholds=permissions.includes(PERMISSIONS.HOUSEHOLDS_READ)?await prisma.household.count():null;
     return NextResponse.json({
       clusters:withHouseholds,
@@ -107,7 +108,7 @@ export async function GET(request: Request) {
         totalClusters,
         activeClusters,
         totalFarmers,
-        totalFarms,totalHouseholds
+        totalFarms:linkedFarmCount,totalHouseholds
       },
       topClusters: topClusters.map(c => ({ name: c.title, value: c._count.farmers }))
     });

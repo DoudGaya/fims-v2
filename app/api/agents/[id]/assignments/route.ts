@@ -1,3 +1,4 @@
+import {validateCaptureLocation} from '@/lib/location-hierarchy';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest,NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -17,7 +18,7 @@ async function POSTHandler(request:NextRequest,{params}:{params:Promise<{id:stri
   const agent=await db.user.findUnique({where:{id},select:{role:true}});if(!agent||!AGENT_ROLES.includes(agent.role))throw new ReportInputError('Choose an existing field agent.');
   const cluster=await db.cluster.findUnique({where:{id:data.clusterId},include:{placement:true}});if(!cluster)throw new ReportInputError('Choose an existing cluster or subcluster.');
   const p=cluster.placement,location={state:data.state||p?.state||null,lga:data.lga||p?.lga||null,ward:data.ward||p?.ward||null,pollingUnit:data.pollingUnit||p?.pollingUnit||null,locationDescription:data.locationDescription||null};
-  if(!location.state||!location.lga)throw new ReportInputError('State and LGA are required for a posting.');
+  Object.assign(location,await validateCaptureLocation({state:location.state||'',lga:location.lga||'',ward:location.ward||'',pollingUnit:location.pollingUnit||''}));
   const duplicate=await db.agentClusterAssignment.findFirst({where:{userId:id,clusterId:data.clusterId,state:location.state,lga:location.lga,ward:location.ward,pollingUnit:location.pollingUnit,endsAt:null}});if(duplicate)throw new ReportInputError('This active posting already exists.');
   const existing=await db.agentClusterAssignment.count({where:{userId:id,endsAt:null,isPrimary:true}}),isPrimary=data.isPrimary||existing===0;
   if(isPrimary)await db.agentClusterAssignment.updateMany({where:{userId:id,isPrimary:true,endsAt:null},data:{isPrimary:false}});

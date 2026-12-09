@@ -44,10 +44,11 @@ function expressions(id: DatasetId): Record<string, Prisma.Sql> {
       farmCount: sql`COALESCE(fc.value,0)`,
     },
     farms: {
-      farmerName: farmer,
+      farmerId:sql`r."farmerId"`,householdId:sql`r."householdId"`,houseNumber:sql`h."houseNumber"`,capturedById:sql`COALESCE(r."capturedById",f."agentId",h."agentId")`,
+      farmerName: sql`CASE WHEN f.id IS NOT NULL THEN TRIM(CONCAT_WS(' ',f."firstName",f."lastName")) ELSE TRIM(CONCAT_WS(' ',h."headFirstName",h."headLastName")) END`,
       crop: sql`r."primaryCrop"`,
       hectares: sql`r."farmSize"`,
-      state: sql`COALESCE(NULLIF(TRIM(r."farmState"),''),f.state)`,
+      state: sql`COALESCE(NULLIF(TRIM(r."farmState"),''),f.state,h.state)`,
       ownership: sql`r."farmOwnership"`,
     },
     households: {

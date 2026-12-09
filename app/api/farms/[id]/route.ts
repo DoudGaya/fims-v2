@@ -16,6 +16,7 @@ const farmUpdateSchema = z.object({
   produceCategory: z.string().optional().nullable(),
   farmOwnership: z.string().optional(),
   farmState: z.string().optional(),
+  farmCity:z.string().optional().nullable(),
   farmLocalGovernment: z.string().optional(),
   farmingSeason: z.string().optional(),
   farmWard: z.string().optional(),
@@ -56,6 +57,7 @@ export async function GET(
     const farm = await prisma.farm.findUnique({
       where: { id },
       include: {
+        household:{select:{id:true,houseNumber:true,headFirstName:true,headLastName:true}},
         farmer: {
           select: {
             id: true,

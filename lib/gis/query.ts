@@ -20,9 +20,10 @@ export function farmGISWhere(q: GISQuery): Prisma.FarmWhereInput {
   if (q.state) AND.push({ OR: [{ farmState: { equals: q.state, mode: 'insensitive' } }, { farmState: null, farmer: { state: { equals: q.state, mode: 'insensitive' } } }, { farmState: '', farmer: { state: { equals: q.state, mode: 'insensitive' } } }] });
   if (q.lga) AND.push({ OR: [{ farmLocalGovernment: { contains: q.lga, mode: 'insensitive' } }, { farmLocalGovernment: null, farmer: { lga: { contains: q.lga, mode: 'insensitive' } } }, { farmLocalGovernment: '', farmer: { lga: { contains: q.lga, mode: 'insensitive' } } }] });
   if (q.crop) AND.push({ primaryCrop: { contains: q.crop, mode: 'insensitive' } });
-  if (q.status) AND.push({ farmer: { status: { equals: q.status, mode: 'insensitive' } } });
+  if (q.status) AND.push({OR:[{farmer:{status:{equals:q.status,mode:'insensitive'}}},{household:{interventionStatus:{equals:q.status,mode:'insensitive'}}}]});
   if (q.cluster) AND.push({ farmer: { cluster: { title: { contains: q.cluster, mode: 'insensitive' } } } });
   for (const token of q.search.split(/\s+/).filter(Boolean).slice(0, 6)) AND.push({ OR: [
+    {household:{OR:[{headFirstName:{contains:token,mode:'insensitive'}},{headLastName:{contains:token,mode:'insensitive'}},{houseNumber:{contains:token,mode:'insensitive'}}]}},
     { id: { contains: token, mode: 'insensitive' } }, { primaryCrop: { contains: token, mode: 'insensitive' } },
     { farmer: { firstName: { contains: token, mode: 'insensitive' } } }, { farmer: { middleName: { contains: token, mode: 'insensitive' } } }, { farmer: { lastName: { contains: token, mode: 'insensitive' } } },
   ] });

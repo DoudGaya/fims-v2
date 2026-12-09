@@ -342,7 +342,7 @@ model ZoraAccessEvent {
 model FarmDeleteRequest {
   id                String              @id @default(cuid())
   farmId            String? // nullable — set null when farm is actually deleted
-  farmerId          String // denormalized for reference after deletion
+  farmerId          String? // denormalized for reference after deletion
   farmerName        String // denormalized
   farmSnapshot      Json // crop, size, state, lga, polygon captured at request time
   requestedByUserId String
@@ -493,6 +493,7 @@ model Farm {
   produceCategory     String?
   farmOwnership       String?
   farmState           String?
+  farmCity            String?
   farmLocalGovernment String?
   farmingSeason       String?
   farmWard            String?
@@ -514,14 +515,20 @@ model Farm {
   quantity            Float?
   cropVariety         String?
   landforms           String?
-  farmerId            String
+  farmerId            String?
+  householdId         String?
+  capturedById        String?
+  offlineId           String?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
-  farmer              Farmer               @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  farmer              Farmer?              @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  household           Household?           @relation(fields: [householdId], references: [id], onDelete: Restrict)
   analysisResults     FarmAnalysisResult[]
   deleteRequests      FarmDeleteRequest[]
   dataCorrections     DataCorrection[]
 
+  @@unique([capturedById, offlineId])
+  @@index([householdId])
   @@map("farms")
 }
 
@@ -1117,6 +1124,7 @@ model OutreachPlan {
 // ─── Household & Community Intervention ──────────────────────────────────────
 
 model Household {
+  farms                     Farm[]
   clusterAttribution        HouseholdClusterAttribution?
   id                        String    @id @default(cuid())
   /// Traceable synthetic identifier: [STATE]-[LGA]-[WARD]-[PU]-H[SEQ]
@@ -1323,4 +1331,27 @@ model HouseholdDeleteRequest {
   @@index([status, createdAt(sort: Desc)])
   @@index([householdId])
   @@map("household_delete_requests")
+}
+
+
+// Review cases reference existing records; corrections never create replacement enrolments.
+model EnrollmentReview {
+ id String @id @default(cuid())
+ entityType String
+ recordId String
+ status String @default("NEEDS_CORRECTION")
+ revision Int @default(1)
+ assignedToId String?
+ requestedById String
+ reason String
+ rejectedFields String[]
+ proposal Json?
+ baseUpdatedAt DateTime
+ reviewedById String?
+ reviewedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([entityType,recordId])
+ @@index([assignedToId,status,updatedAt])
+ @@map("enrollment_reviews")
 }

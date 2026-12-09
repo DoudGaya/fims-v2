@@ -1,5 +1,6 @@
 "use client";
 
+import {LocationFields} from '@/components/workspace/location-fields';
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -12,10 +13,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PageHeader, RecordSummary, SearchField, FilterField, FilterSummary, RegistryPagination, TableFeedback, useRegistryColumns } from "@/components/workspace/patterns";
 import { useRegistryResource } from "@/components/workspace/use-registry-resource";
 
-interface Farm {id: string; farmSize: number | null; primaryCrop: string; farmState: string; farmLocalGovernment: string; createdAt: string; farmer: {id: string; firstName: string; lastName: string; nin: string};}
+interface Farm {id: string; farmSize: number | null; primaryCrop: string; farmState: string; farmLocalGovernment: string; createdAt: string; household?:{id:string;houseNumber:string;headFirstName:string;headLastName:string}; farmer: {id: string; firstName: string; lastName: string; nin: string};}
 interface FarmResponse {farms: Farm[]; pagination: {total: number; pages: number};}
 interface FarmSummary {totalFarms: number; totalArea: number; avgSize: number;}
-const defaults = {search: "", state: "all", sort: "newest"};
+const defaults = {search: "", state: "", lga:"",ward:"",pollingUnit:"",sort: "newest"};
 const columns = [{id: "nin", label: "Farmer NIN", defaultVisible: false}, {id: "registered", label: "Registered date"}] as const;
 
 export default function FarmsPage() {
@@ -41,7 +42,7 @@ export default function FarmsPage() {
       <form className="workspace-toolbar" onSubmit={e => {e.preventDefault(); setApplied({...draft, search: draft.search.trim()}); setPage(1);}}>
         <div className="workspace-filter-row">
           <SearchField value={draft.search} onChange={search => setDraft(d => ({...d, search}))} placeholder="Search crop, farmer name, NIN or farm ID"/>
-          <FilterField label="State"><select aria-label="Farm state" value={draft.state} onChange={e => setDraft(d => ({...d, state: e.target.value}))}><option value="all">All states</option>{NIGERIAN_STATES.map(state => <option key={state}>{state}</option>)}</select></FilterField>
+          <LocationFields value={draft} onChange={next=>setDraft({...draft,...next})}/>
           <FilterField label="Sort by"><select aria-label="Sort farms" value={draft.sort} onChange={e => setDraft(d => ({...d, sort: e.target.value}))}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="crop">Crop A–Z</option><option value="size">Largest area</option></select></FilterField>
           <Button type="submit">Apply filters</Button><Button type="button" variant="outline" onClick={reset}>Reset</Button>
         </div>
@@ -54,8 +55,8 @@ export default function FarmsPage() {
             <TableCell><Link href={`/farms/${farm.id}`} className="font-medium">{farm.primaryCrop || "Crop not recorded"}</Link><div className="text-xs text-muted-foreground mt-1">{farm.id.slice(-10).toUpperCase()}</div></TableCell>
             <TableCell>{farm.farmSize != null && farm.farmSize > 0 ? number(farm.farmSize, 2) : <span className="text-muted-foreground">Not recorded</span>}</TableCell>
             <TableCell><div>{farm.farmState || "Not recorded"}</div><div className="text-xs text-muted-foreground mt-1">{farm.farmLocalGovernment}</div></TableCell>
-            <TableCell><Link href={`/farmers/${farm.farmer.id}`}>{farm.farmer.firstName} {farm.farmer.lastName}</Link></TableCell>
-            {visible("nin") && <TableCell>{farm.farmer.nin || "Not recorded"}</TableCell>}
+            <TableCell>{farm.farmer?<Link href={`/farmers/${farm.farmer.id}`}>{farm.farmer.firstName} {farm.farmer.lastName}</Link>:<Link href={`/households/${farm.household?.id}`}>{farm.household?.headFirstName} {farm.household?.headLastName}<span className="block text-xs text-muted-foreground">{farm.household?.houseNumber}</span></Link>}</TableCell>
+            {visible("nin") && <TableCell>{farm.farmer?.nin || "Not recorded"}</TableCell>}
             {visible("registered") && <TableCell className="text-muted-foreground">{new Date(farm.createdAt).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos"})}</TableCell>}
             <TableCell><div className="workspace-row-actions"><Button variant="ghost" size="sm" asChild><Link href={`/farms/${farm.id}`}>View</Link></Button>{hasPermission(PERMISSIONS.FARMS_UPDATE) && <Button variant="ghost" size="icon-sm" asChild><Link aria-label={`Edit ${farm.primaryCrop || "farm"}`} href={`/farms/${farm.id}/edit`}><Pencil size={14}/></Link></Button>}</div></TableCell>
           </TableRow>)}

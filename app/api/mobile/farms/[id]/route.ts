@@ -1,3 +1,4 @@
+import {enrollmentReviewLocked} from '@/lib/enrollment-review';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
@@ -17,6 +18,7 @@ const farmUpdateSchema = z.object({
   produceCategory: z.string().optional(),
   farmOwnership: z.string().optional(),
   farmState: z.string().optional(),
+  farmCity:z.string().optional().nullable(),
   farmLocalGovernment: z.string().optional(),
   farmingSeason: z.string().optional(),
   farmWard: z.string().optional(),
@@ -44,18 +46,18 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
   if ('error' in authResult) return authResult.error;
   const { user } = authResult;
 
-  const roleError = requireRole(user, 'agent', 'data_correction_agent', 'survey_agent', 'admin');
+  const roleError = requireRole(user, 'agent','field_agent','household_agent', 'data_correction_agent', 'survey_agent', 'admin','super_admin');
   if (roleError) return roleError;
 
   const { id } = await params;
 
   const farm = await prisma.farm.findUnique({
     where: { id },
-    include: { farmer: { select: { agentId: true } } },
+    include: { household:{select:{agentId:true}},farmer: { select: { agentId: true } } },
   });
   if (!farm) return NextResponse.json({ error: 'Farm not found' }, { status: 404 });
 
-  if (user.role === 'agent' && farm.farmer?.agentId !== user.id) {
+  if (!['admin','super_admin','data_correction_agent','survey_agent'].includes(user.role) && farm.capturedById !== user.id&&farm.farmer?.agentId !== user.id&&farm.household?.agentId!==user.id) {
     return NextResponse.json({ error: 'Access denied' }, { status: 403 });
   }
 
@@ -76,6 +78,7 @@ async function PUTHandler(req: NextRequest, { params }: RouteContext) {
   if (roleError) return roleError;
 
   const { id } = await params;
+  if(await enrollmentReviewLocked('farm',id))return NextResponse.json({error:'This record was returned for correction. Open My corrections to resubmit it for management review.'},{status:409});
 
   let body: unknown;
   try {

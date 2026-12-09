@@ -77,6 +77,8 @@ export const farmerSchema = z.object({
     }
     return val;
   }),
+  farmOwnership:z.string().optional(),
+  farmingSeason:z.string().optional(),
   farmSize: z.number().positive('Farm size must be positive').optional(),
   primaryCrop: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),
   secondaryCrop: z.string().optional().or(z.literal('')).transform(val => val === '' ? undefined : val),

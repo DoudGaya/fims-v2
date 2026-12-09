@@ -1,5 +1,6 @@
 'use client';
 
+import {LocationFields} from '@/components/workspace/location-fields';
 import { FormSectionNav, PageHeader } from '@/components/workspace/patterns';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -28,8 +29,12 @@ interface Farmer {
 function CreateFarmForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const householdId=searchParams.get('householdId');
   const preselectedFarmerId = searchParams.get('farmerId');
 
+  const [offlineId]=useState(()=>crypto.randomUUID());
+  const [owner,setOwner]=useState<{houseNumber:string;headFirstName:string;headLastName:string}|null>(null);
+  useEffect(()=>{if(!householdId)return;const controller=new AbortController();fetch(`/api/households/${householdId}`,{signal:controller.signal}).then(r=>r.json()).then(d=>setOwner(d.household||d)).catch(()=>{});return()=>controller.abort();},[householdId]);
   const [loading, setLoading] = useState(false);
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [error, setError] = useState('');
@@ -87,7 +92,7 @@ function CreateFarmForm() {
     setError('');
 
     try {
-      if (!formData.farmerId) throw new Error('Please select a farmer');
+      if (!formData.farmerId&&!householdId) throw new Error('Please select a farmer');
 
       let farmPolygon: any[] | undefined;
       if (formData.farmPolygon.trim()) {
@@ -99,7 +104,9 @@ function CreateFarmForm() {
       }
 
       const payload: Record<string, any> = {
-        farmerId: formData.farmerId,
+        farmerId: householdId?undefined:formData.farmerId,
+        householdId:householdId||undefined,
+        offlineId,
         primaryCrop: formData.primaryCrop,
         farmOwnership: formData.farmOwnership,
         farmState: formData.farmState,
@@ -138,7 +145,7 @@ function CreateFarmForm() {
       }
 
       const { farm } = await res.json();
-      router.push(`/farmers/${farm.farmerId}`);
+      router.push(householdId?`/households/${householdId}`:`/farmers/${farm.farmerId}`);
       router.refresh();
     } catch (err: any) {
       setError(err.message);
@@ -149,7 +156,7 @@ function CreateFarmForm() {
 
   return (
     <div className="max-w-3xl mx-auto py-6 space-y-6">
-      <PageHeader title="Register farm" description="Link a farm to a registered farmer. Required fields are marked *." back={{href: '/farms', label: 'Farms'}}/>
+      <PageHeader title="Register farm" description="Capture location, crops, soil and boundaries for a farmer or household. Required fields are marked *." back={{href: '/farms', label: 'Farms'}}/>
 
       {error && (
         <div className="p-4 rounded-md bg-status-danger-soft dark:bg-red-900/20 border border-red-200 dark:border-red-500/30 text-status-danger dark:text-red-400 text-sm">
@@ -158,10 +165,10 @@ function CreateFarmForm() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-<FormSectionNav sections={[{"id":"section-farmer","label":"Farmer"},{"id":"section-crop-farm-details","label":"Crop & Farm Details"},{"id":"section-farm-location","label":"Farm Location"},{"id":"section-soil-information","label":"Soil Information"},{"id":"section-harvest-yield","label":"Harvest & Yield"},{"id":"section-gps-boundary","label":"GPS Boundary"}]}/>
+<FormSectionNav sections={[{"id":"section-farmer","label":householdId?"Household":"Farmer"},{"id":"section-crop-farm-details","label":"Crop & Farm Details"},{"id":"section-farm-location","label":"Farm Location"},{"id":"section-soil-information","label":"Soil Information"},{"id":"section-harvest-yield","label":"Harvest & Yield"},{"id":"section-gps-boundary","label":"GPS Boundary"}]}/>
 
         {/* Farmer */}
-        <Card id="section-farmer">
+        {householdId?<div id="section-farmer" className="rounded-xl border bg-card p-5 text-sm">Household owner: {owner?`${owner.headFirstName} ${owner.headLastName} · ${owner.houseNumber}`:"Loading household…"}. <Link className="text-primary" href={`/households/${householdId}`}>View household</Link></div>:<Card id="section-farmer">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Farmer</CardTitle>
           </CardHeader>
@@ -182,7 +189,7 @@ function CreateFarmForm() {
               </Select>
             </div>
           </CardContent>
-        </Card>
+        </Card>}
 
         {/* Crop & Farm Details */}
         <Card id="section-crop-farm-details">
@@ -219,8 +226,8 @@ function CreateFarmForm() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="farmSize">Farm Size (hectares)</Label>
-              <Input id="farmSize" name="farmSize" type="number" step="0.01" min="0" value={formData.farmSize} onChange={handleChange} placeholder="e.g. 2.5" />
+              <Label htmlFor="farmSize">Farm Size (hectares) *</Label>
+              <Input id="farmSize" required min="0.000001" name="farmSize" type="number" step="any" value={formData.farmSize} onChange={handleChange} placeholder="e.g. 2.5" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="farmOwnership">Farm Ownership <span className="text-red-500">*</span></Label>
@@ -259,33 +266,21 @@ function CreateFarmForm() {
             <CardTitle className="text-base">Farm Location</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="farmState">State <span className="text-red-500">*</span></Label>
-              <Input id="farmState" name="farmState" value={formData.farmState} onChange={handleChange} placeholder="e.g. Kano" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="farmLocalGovernment">LGA <span className="text-red-500">*</span></Label>
-              <Input id="farmLocalGovernment" name="farmLocalGovernment" value={formData.farmLocalGovernment} onChange={handleChange} placeholder="e.g. Nassarawa" required />
-            </div>
+            <LocationFields required value={{state:formData.farmState,lga:formData.farmLocalGovernment,ward:formData.farmWard,pollingUnit:formData.farmPollingUnit}} onChange={next=>setFormData(prev=>({...prev,farmState:next.state,farmLocalGovernment:next.lga,farmWard:next.ward,farmPollingUnit:next.pollingUnit}))}/>
+
             <div className="space-y-2">
               <Label htmlFor="farmCity">City / Town</Label>
               <Input id="farmCity" name="farmCity" value={formData.farmCity} onChange={handleChange} placeholder="e.g. Kano" />
             </div>
+
+
             <div className="space-y-2">
-              <Label htmlFor="farmWard">Ward <span className="text-red-500">*</span></Label>
-              <Input id="farmWard" name="farmWard" value={formData.farmWard} onChange={handleChange} placeholder="e.g. Kabuwaya" required />
+              <Label htmlFor="farmLatitude">Latitude (GPS) *</Label>
+              <Input id="farmLatitude" required min="-90" max="90" name="farmLatitude" type="number" step="any" value={formData.farmLatitude} onChange={handleChange} placeholder="e.g. 11.9964" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="farmPollingUnit">Polling Unit <span className="text-red-500">*</span></Label>
-              <Input id="farmPollingUnit" name="farmPollingUnit" value={formData.farmPollingUnit} onChange={handleChange} placeholder="e.g. Polling Unit 003" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="farmLatitude">Latitude (GPS)</Label>
-              <Input id="farmLatitude" name="farmLatitude" type="number" step="any" value={formData.farmLatitude} onChange={handleChange} placeholder="e.g. 11.9964" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="farmLongitude">Longitude (GPS)</Label>
-              <Input id="farmLongitude" name="farmLongitude" type="number" step="any" value={formData.farmLongitude} onChange={handleChange} placeholder="e.g. 8.5172" />
+              <Label htmlFor="farmLongitude">Longitude (GPS) *</Label>
+              <Input id="farmLongitude" required min="-180" max="180" name="farmLongitude" type="number" step="any" value={formData.farmLongitude} onChange={handleChange} placeholder="e.g. 8.5172" />
             </div>
           </CardContent>
         </Card>
@@ -397,7 +392,7 @@ function CreateFarmForm() {
           <Button type="button" variant="outline" asChild>
             <Link href="/farms">Cancel</Link>
           </Button>
-          <Button type="submit" disabled={loading || !formData.farmerId}>
+          <Button type="submit" disabled={loading || (!formData.farmerId&&!householdId)}>
             {loading ? 'Saving...' : 'Register Farm'}
           </Button>
         </div>

@@ -55,7 +55,11 @@ export const RECORD_FIELDS: Record<DatasetId, ExportColumn[]> = {
   ],
   farms: [
     text("id", "Farm ID"),
-    text("farmerName", "Farmer"),
+    text("farmerName", "Farm owner"),
+    text("farmerId", "Linked farmer ID"),
+    text("householdId", "Linked household ID"),
+    text("houseNumber", "Household number"),
+    text("capturedById", "Capturing agent ID"),
     text("crop", "Primary enterprise"),
     number("hectares", "Recorded hectares"),
     text("state", "State"),

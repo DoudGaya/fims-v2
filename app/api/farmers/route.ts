@@ -1,3 +1,5 @@
+import {locationFilter} from '@/lib/location-filter';
+import {validateReviewValues} from '@/lib/enrollment-review';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -23,7 +25,7 @@ export async function GET(req: NextRequest) {
     }
 
     const userPermissions = (session.user as any).permissions as string[];
-    
+
     if (!checkPermission(userPermissions, PERMISSIONS.FARMERS_READ)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
@@ -66,7 +68,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (state) {
-      where.state = { contains: state, mode: 'insensitive' };
+      where.state = locationFilter(state);
     }
 
     if (cluster) {
@@ -88,15 +90,15 @@ export async function GET(req: NextRequest) {
     }
 
     if (lga) {
-      where.lga = { contains: lga, mode: 'insensitive' };
+      where.lga = locationFilter(lga);
     }
 
     if (ward) {
-      where.ward = { contains: ward, mode: 'insensitive' };
+      where.ward = locationFilter(ward);
     }
 
     if (pollingUnit) {
-      where.pollingUnit = { contains: pollingUnit, mode: 'insensitive' };
+      where.pollingUnit = locationFilter(pollingUnit);
     }
 
     if (nin) {
@@ -178,7 +180,7 @@ async function POSTHandler(req: NextRequest) {
     }
 
     const userPermissions = (session.user as any).permissions as string[];
-    
+
     if (!checkPermission(userPermissions, PERMISSIONS.FARMERS_CREATE)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
@@ -188,13 +190,14 @@ async function POSTHandler(req: NextRequest) {
     // Validate input
     const validationResult = farmerSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json({ 
-        error: 'Validation failed', 
-        details: validationResult.error.format() 
+      return NextResponse.json({
+        error: 'Validation failed',
+        details: validationResult.error.format()
       }, { status: 400 });
     }
 
     const data = validationResult.data;
+    try{await validateReviewValues('farmer',data as unknown as Record<string,unknown>);}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Check required capture fields.'},{status:400});}
 
     // Check for duplicate NIN or Phone (only if NIN is provided)
     const existingFarmer = await prisma.farmer.findFirst({
@@ -224,23 +227,26 @@ async function POSTHandler(req: NextRequest) {
     // Legacy system might have a specific format.
     // Let's assume the database handles ID generation or we generate a simple one.
     // The schema doesn't require farmerId in input, so we should generate it.
-    
+
     // const stateCode = data.state ? data.state.substring(0, 3).toUpperCase() : 'GEN';
     // const randomSuffix = Math.floor(10000 + Math.random() * 90000);
     // const farmerId = `FIMS-${stateCode}-${randomSuffix}`;
 
-    const { 
-      farmSize, 
-      primaryCrop, 
-      secondaryCrop, 
-      farmingExperience, 
-      farmLatitude, 
-      farmLongitude, 
+    const {
+      farmOwnership,
+    farmingSeason,
+    farmSize,
+      primaryCrop,
+      secondaryCrop,
+      farmingExperience,
+      farmLatitude,
+      farmLongitude,
       farmPolygon,
       referees,
-      ...farmerData 
+      ...farmerData
     } = data;
 
+    if(farmSize!==undefined||primaryCrop||secondaryCrop||farmingExperience!==undefined||farmLatitude!==undefined||farmLongitude!==undefined||farmPolygon){try{await validateReviewValues('farm',{farmSize,primaryCrop,farmOwnership,farmingSeason,farmState:farmerData.state,farmLocalGovernment:farmerData.lga,farmWard:farmerData.ward,farmPollingUnit:farmerData.pollingUnit,farmLatitude,farmLongitude,farmPolygon});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Complete the farm details or register the farmer first, then add the farm.'},{status:400});}}
     const newFarmer = await prisma.farmer.create({
       data: {
         ...farmerData,
@@ -256,7 +262,10 @@ async function POSTHandler(req: NextRequest) {
         ...((farmSize !== undefined || primaryCrop || secondaryCrop || farmingExperience !== undefined || farmLatitude !== undefined || farmLongitude !== undefined || farmPolygon) ? {
           farms: {
             create: {
-              farmSize,
+              capturedById:session.user.id,
+            farmOwnership,
+            farmingSeason,
+            farmSize,
               primaryCrop,
               secondaryCrop: secondaryCrop
                 ? (Array.isArray(secondaryCrop)

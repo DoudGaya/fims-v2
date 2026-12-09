@@ -81,12 +81,12 @@ const definitions: Record<DatasetId, Definition> = {
     ],
   },
   farms: {
-    from: sql`farms r JOIN farmers f ON f.id = r."farmerId"`,
+    from: sql`farms r LEFT JOIN farmers f ON f.id = r."farmerId" LEFT JOIN households h ON h.id=r."householdId"`,
     date: sql`r."createdAt"`,
-    state: sql`COALESCE(NULLIF(TRIM(r."farmState"), ''), f.state)`,
-    owner: sql`f."agentId"`,
+    state: sql`COALESCE(NULLIF(TRIM(r."farmState"), ''), f.state,h.state)`,
+    owner: sql`COALESCE(r."capturedById",f."agentId",h."agentId")`,
     geographyBasis:
-      "Farm state, falling back to the linked farmer state when absent.",
+      "Farm state, falling back to the linked farmer or household state when absent.",
     category: sql`r."primaryCrop"`,
     categoryLabel: "Primary enterprises",
     secondary: sql`r."farmOwnership"`,

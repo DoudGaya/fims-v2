@@ -26,6 +26,7 @@ async function POSTHandler(request: Request) {
     const farm = await prisma.farm.findUnique({
       where: { id: farmId },
       include: {
+        household:{select:{houseNumber:true,headFirstName:true,headLastName:true}},
         farmer: {
           select: { id: true, firstName: true, lastName: true },
         },
@@ -74,7 +75,7 @@ async function POSTHandler(request: Request) {
       data: {
         farmId,
         farmerId: farm.farmerId,
-        farmerName: `${farm.farmer.firstName} ${farm.farmer.lastName}`,
+        farmerName: farm.farmer?`${farm.farmer.firstName} ${farm.farmer.lastName}`:`Household ${farm.household?.houseNumber||farm.householdId}`,
         farmSnapshot,
         requestedByUserId: requestingUser.id,
         reason: reason.trim(),

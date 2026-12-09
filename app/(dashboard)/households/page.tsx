@@ -1,5 +1,6 @@
 "use client";
 
+import {LocationFields} from '@/components/workspace/location-fields';
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -460,7 +461,7 @@ function HouseholdsDirectoryContent() {
             onSubmit={handleSearchSubmit}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
           >
-            {(['state','lga','ward','pollingUnit','min_children','min_wives','min_animals'] as const).map(key=><label key={key} className="grid gap-1 text-xs text-muted-foreground">{{state:'State',lga:'LGA',ward:'Ward',pollingUnit:'Polling unit',min_children:'Minimum children',min_wives:'Minimum wives',min_animals:'Minimum animals'}[key]}<Input type={key.startsWith('min_')?'number':'text'} min="0" value={location[key]} onChange={e=>setLocation({...location,[key]:e.target.value})} placeholder="All"/></label>)}
+            <LocationFields value={location} onChange={next=>setLocation({...location,...next})}/>{(['min_children','min_wives','min_animals'] as const).map(key=><label key={key} className="grid gap-1 text-xs text-muted-foreground">{{state:'State',lga:'LGA',ward:'Ward',pollingUnit:'Polling unit',min_children:'Minimum children',min_wives:'Minimum wives',min_animals:'Minimum animals'}[key]}<Input type={key.startsWith('min_')?'number':'text'} min="0" value={location[key]} onChange={e=>setLocation({...location,[key]:e.target.value})} placeholder="All"/></label>)}
             <label className="grid gap-1 text-xs text-muted-foreground">Sort by<select className="h-9 rounded-md border bg-background px-2" value={location.sort} onChange={e=>setLocation({...location,sort:e.target.value})}>{[['newest','Newest'],['oldest','Oldest'],['state','State'],['lga','LGA'],['ward','Ward'],['pollingUnit','Polling unit'],['children','Children · highest'],['wives','Wives · highest'],['animals','Animals · highest']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
             <Button type="submit">Apply location & counts</Button>
             {/* Search */}

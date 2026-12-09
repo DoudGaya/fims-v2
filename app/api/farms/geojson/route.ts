@@ -35,6 +35,7 @@ export async function GET(request: Request) {
       },
       ...(limit > 0 ? { take: limit } : {}),
       include: {
+        household:{select:{id:true,houseNumber:true,headFirstName:true,headLastName:true}},
         farmer: {
           select: {
             id: true, firstName: true, middleName: true, lastName: true,
@@ -166,7 +167,8 @@ export async function GET(request: Request) {
 
       return {
         id: farm.id,
-        name: `${farm.farmer?.firstName || 'Unknown'}'s Farm`,
+        name: farm.farmer?`${farm.farmer.firstName}'s Farm`:`${farm.household?.houseNumber||'Household'} farm`,
+        householdId:farm.householdId,
         farmerName: farm.farmer
           ? `${farm.farmer.firstName} ${farm.farmer.middleName || ''} ${farm.farmer.lastName}`.trim()
           : 'Unknown',

@@ -1,4 +1,6 @@
 'use client';
+import {HouseholdFarms} from '@/components/workspace/household-farms';
+import {EnrollmentReviewPanel} from '@/components/workspace/enrollment-reviews';
 import { HouseholdCluster } from "@/components/workspace/household-cluster";
 import { HouseholdAnalytics } from '@/components/workspace/household-analytics';
 
@@ -270,7 +272,7 @@ export default function HouseholdDetailPage() {
 
       <Separator />
 
-      <HouseholdAnalytics household={household}/><Link href={`/reports/assets?householdId=${household.id}`} className="inline-flex text-sm text-primary">Review livestock asset values →</Link>
+      <EnrollmentReviewPanel entity="household" recordId={id}/><HouseholdFarms householdId={id}/><HouseholdAnalytics household={household}/><Link href={`/reports/assets?householdId=${household.id}`} className="inline-flex text-sm text-primary">Review livestock asset values →</Link>
       <HouseholdCluster id={id}/>
       {/* 2. Visual Evidence & Biometrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

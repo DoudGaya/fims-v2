@@ -1,3 +1,4 @@
+import {validateCaptureLocation} from './location-hierarchy';
 import { Prisma } from '@prisma/client';
 import prisma from './prisma';
 import { householdProgram } from './household-program';
@@ -22,7 +23,8 @@ export async function writePlacement(db:Prisma.TransactionClient,id:string,input
   const {nodes}=await clusterNodes(db),previous=await db.clusterPlacement.findUnique({where:{clusterId:id}});
   const data={...input,parentClusterId:input.parentClusterId===undefined?previous?.parentClusterId||null:input.parentClusterId||null};
   try{validateParent(nodes,id,data.parentClusterId);decorateClusterTree(nodes.map(n=>n.id===id?{...n,parentId:data.parentClusterId}:n));}catch(error){throw new ReportInputError(error instanceof Error?error.message:'Invalid parent cluster.');}
-  if(!data.state?.trim()||!data.lga?.trim())throw new ReportInputError('State and LGA are required for the operational cluster location.');
+  Object.assign(data,await validateCaptureLocation({state:data.state||'',lga:data.lga||'',ward:data.ward||'',pollingUnit:data.pollingUnit||''}));
+  if(!data.locationDescription?.trim())throw new ReportInputError('Describe the operational location or a nearby landmark.');
   const placement=await db.clusterPlacement.upsert({where:{clusterId:id},create:{clusterId:id,...data},update:data});
   await db.auditLog.create({data:{action:'CLUSTER_LOCATION_UPDATE',tableName:'cluster_placements',recordId:id,userId:actor,oldValues:previous?{parentClusterId:previous.parentClusterId,state:previous.state,lga:previous.lga}:Prisma.JsonNull,newValues:{parentClusterId:placement.parentClusterId,state:placement.state,lga:placement.lga,ward:placement.ward,pollingUnit:placement.pollingUnit}}});
   return placement;

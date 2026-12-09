@@ -1,5 +1,6 @@
 'use client';
 
+import {LocationFields} from '@/components/workspace/location-fields';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { ZoraAccessButton } from '@/components/ZoraAccessButton';
@@ -396,7 +397,7 @@ export default function AgentsClient() {
       <form className="workspace-toolbar" onSubmit={handleSearch}>
         <div className="workspace-filter-row">
           <SearchField value={search} onChange={setSearch} placeholder="Search agent name, email or phone"/>
-          <FilterField label="State"><select aria-label="Agent state" value={filterState} onChange={e => setFilterState(e.target.value)}><option value="all">All states</option>{locations.states.map(state => <option key={state}>{state}</option>)}</select></FilterField>
+          <FilterField label="State"><select aria-label="Agent state" value={filterState} onChange={e => {setFilterState(e.target.value);setFilterLGA('');setGeography({...geography,ward:'',pollingUnit:''});}}><option value="all">All states</option>{locations.states.map(state => <option key={state}>{state}</option>)}</select></FilterField>
           <FilterField label="Agent type"><select aria-label="Agent type" value={filterType} onChange={e => setFilterType(e.target.value)}><option value="all">All types</option><option value="enrollment">Farmer enrollment</option><option value="household">Household</option><option value="survey">Survey</option><option value="correction">Data correction</option><option value="agribusiness">Agri-business</option></select></FilterField>
           <Button type="submit">Apply filters</Button><Button type="button" variant="outline" onClick={handleReset}>Reset</Button>
           <Button type="button" variant="ghost" aria-expanded={advanced} aria-controls="agent-advanced-filters" onClick={() => setAdvanced(v => !v)}>{advanced ? 'Fewer filters' : 'More filters'}</Button>
@@ -404,10 +405,9 @@ export default function AgentsClient() {
         {advanced && <div id="agent-advanced-filters" className="workspace-filter-advanced"><div className="workspace-filter-row">
           <FilterField label="Account access"><select aria-label="Account access" value={accountStatus} onChange={e => setAccountStatus(e.target.value)}><option value="all">Any account access</option><option value="active">Enabled</option><option value="inactive">Disabled</option></select></FilterField>
           <FilterField label="Recruitment stage"><select aria-label="Recruitment stage" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}><option value="all">All stages</option><option value="Applied">New application</option><option value="CallForInterview">Interviewing</option><option value="Accepted">Onboarding</option><option value="Enrolled">Enrolled</option><option value="Rejected">Rejected</option><option value="pending">Pending</option></select></FilterField>
-          <FilterField label="Assigned LGA"><Input aria-label="Assigned LGA" value={filterLGA} onChange={e => setFilterLGA(e.target.value)} placeholder="Any LGA"/></FilterField>
+          <LocationFields value={{state:filterState==='all'?'':filterState,lga:filterLGA,ward:geography.ward,pollingUnit:geography.pollingUnit}} onChange={next=>{setFilterState(next.state||'all');setFilterLGA(next.lga);setGeography({...geography,ward:next.ward,pollingUnit:next.pollingUnit});}}/>
           <FilterField label="Cluster / subcluster"><select aria-label="Cluster or subcluster" value={geography.clusterId} onChange={e=>setGeography({...geography,clusterId:e.target.value})}><option value="">All clusters</option>{clusterNodes.map(n=><option key={n.id} value={n.id}>{n.path||n.title}</option>)}</select></FilterField>
-          <FilterField label="Assigned ward"><Input value={geography.ward} onChange={e=>setGeography({...geography,ward:e.target.value})} placeholder="Any ward"/></FilterField>
-          <FilterField label="Polling unit"><Input value={geography.pollingUnit} onChange={e=>setGeography({...geography,pollingUnit:e.target.value})} placeholder="Any polling unit"/></FilterField>
+<FilterField label="Polling unit"><Input value={geography.pollingUnit} onChange={e=>setGeography({...geography,pollingUnit:e.target.value})} placeholder="Any polling unit"/></FilterField>
           <FilterField label="Sort by"><select aria-label="Sort agents" value={sort} onChange={e => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></FilterField>
           <FilterField label="Activity from"><Input type="date" aria-label="Activity from" value={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, from: e.target.value ? new Date(`${e.target.value}T00:00:00+01:00`) : undefined}))}/></FilterField>
           <FilterField label="Activity to"><Input type="date" aria-label="Activity to" min={dateRange.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined} value={dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : ''} onChange={e => setDateRange(d => ({...d, to: e.target.value ? new Date(`${e.target.value}T23:59:59.999+01:00`) : undefined}))}/></FilterField>

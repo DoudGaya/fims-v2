@@ -1,3 +1,4 @@
+import {enrollmentReviewLocked} from '@/lib/enrollment-review';
 import { withMutationAudit } from '@/lib/request-audit';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -59,6 +60,7 @@ async function PATCHHandler(
   if (!correction) {
     return NextResponse.json({ error: 'Correction not found' }, { status: 404 });
   }
+  if(action==='approve'&&await enrollmentReviewLocked(correction.farmId?'farm':'farmer',correction.farmId||correction.farmerId))return NextResponse.json({error:'This record has an active enrollment correction. Review it in Enrollment corrections first.'},{status:409});
   if (correction.status !== 'PENDING') {
     return NextResponse.json(
       { error: `Correction is already ${correction.status.toLowerCase()}` },
