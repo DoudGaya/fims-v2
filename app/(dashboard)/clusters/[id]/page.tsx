@@ -64,6 +64,9 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
   const [pagination, setPagination] = useState({ current: 1, pages: 1, total: 0 });
   const [analytics, setAnalytics] = useState<any>(null);
   const [includeSubclusters,setIncludeSubclusters]=useState(true);
+  const [tab,setTab]=useState('households'),[agentCount,setAgentCount]=useState<number|null>(null);
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get('tab')==='agents')setTab('agents');},[id]);
+  useEffect(()=>{if(status!=='authenticated'||!hasPermission(PERMISSIONS.CLUSTERS_READ)||!hasPermission(PERMISSIONS.AGENTS_READ))return;const c=new AbortController();setAgentCount(null);fetch(`/api/clusters/${encodeURIComponent(id)}/agents?limit=1&includeSubclusters=${includeSubclusters}`,{signal:c.signal,cache:'no-store'}).then(async r=>{if(r.ok)setAgentCount((await r.json()).total);}).catch(()=>{});return()=>c.abort();},[id,status,includeSubclusters,hasPermission]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -214,17 +217,18 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-5 pb-6">
       <PageHeader title={cluster.title} description={cluster.description || 'Households, farmer membership and operational coverage.'} back={{href: '/clusters', label: 'Clusters'}} actions={<>
+        {hasPermission(PERMISSIONS.AGENTS_READ)&&<Button variant="outline" onClick={()=>{setTab('agents');document.getElementById('cluster-records')?.scrollIntoView({behavior:'smooth'});}}>View cluster agents{agentCount!==null?` (${agentCount})`:''}</Button>}
         {hasPermission(PERMISSIONS.CLUSTERS_UPDATE) && <Button variant="outline" asChild><Link href={`/clusters/${id}/edit`}><PencilIcon className="h-4 w-4"/>Edit cluster</Link></Button>}
         {hasPermission(PERMISSIONS.CLUSTERS_DELETE) && <Button variant="outline" className="text-destructive" onClick={handleDelete} disabled={isDeleting}><TrashIcon className="h-4 w-4"/>{isDeleting ? 'Deleting…' : 'Delete'}</Button>}
       </>}/>
       <div><Badge className={cluster.isActive ? 'bg-status-success-soft text-status-success border-transparent' : 'bg-secondary text-muted-foreground border-transparent'}>{cluster.isActive ? 'Active cluster' : 'Inactive cluster'}</Badge></div>
       <RecordSummary note={includeSubclusters?"Current records · cluster and subclusters":"Current records · this cluster only"} items={[...(cluster?._count?.households>0?[{label:'Households',value:cluster._count.households.toLocaleString()}]:[]),{label: 'Assigned farmers', value: totalFarmers.toLocaleString()}, {label: 'Approved / active', value: activeFarmers.toLocaleString()}, {label: 'Pending review', value: pendingFarmers.toLocaleString()},...(cluster?._count?.households===0?[{label:'Households',value:'0'}]:[])]}/>
 
-      <ClusterInsights id={id} includeSubclusters={includeSubclusters} onIncludeSubclustersChange={value=>{setIncludeSubclusters(value);setCurrentPage(1);}}/>
-      <Tabs defaultValue="households" className="space-y-4">
-        <TabsList>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeSubclusters} onChange={e=>{setIncludeSubclusters(e.target.checked);setCurrentPage(1);}}/>Include subclusters in records and agent roster</label>
+      <Tabs id="cluster-records" value={tab} onValueChange={setTab} className="space-y-4 scroll-mt-24">
+        <TabsList className="flex h-auto flex-wrap justify-start">
           <TabsTrigger value="households">Households</TabsTrigger>
-          {hasPermission(PERMISSIONS.AGENTS_READ)&&<TabsTrigger value="agents">Agents</TabsTrigger>}
+          {hasPermission(PERMISSIONS.AGENTS_READ)&&<TabsTrigger value="agents">Agents{agentCount!==null?` (${agentCount})`:''}</TabsTrigger>}
           <TabsTrigger value="farmers">Assigned Farmers</TabsTrigger>
           <TabsTrigger value="overview">Overview & Lead Info</TabsTrigger>
         </TabsList>
@@ -578,6 +582,7 @@ export default function ClusterDetailsPage({ params }: { params: Promise<{ id: s
           </div>
         </TabsContent>
       </Tabs>
+      <ClusterInsights id={id} includeSubclusters={includeSubclusters} onIncludeSubclustersChange={value=>{setIncludeSubclusters(value);setCurrentPage(1);}}/>
 
     </div>
   );

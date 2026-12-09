@@ -9,6 +9,7 @@ import prisma from './prisma';
 import {captureOwner,enrollmentRecord,reviewAction,reviewEntity,reviewReady,REVIEW_FIELDS,reviewSelectableFields} from './enrollment-review';
 import {isReviewPhoto,suggestReviewFields,FARM_CAPTURE_TASK} from './enrollment-review-fields';
 import {ReportInputError} from './reporting/periods';
+import {Prisma} from '@prisma/client';
 async function identity(req:NextRequest){
  if(req.headers.has('authorization')){const auth=await getMobileUser(req);if('error'in auth)return auth.error;return {id:auth.user.id,manager:false,permissions:[] as string[]};}
  const session=await getServerSession(authOptions);if(!session?.user?.id)return NextResponse.json({error:'Sign in to view corrections.'},{status:401});
@@ -37,11 +38,16 @@ export async function reviewGET(req:NextRequest){try{
  const status=req.nextUrl.searchParams.get('status'),types=(['farmer','farm','household'] as const).filter(t=>!user.manager||user.permissions.includes(P[t==='farm'?'FARMS_READ':t==='farmer'?'FARMERS_READ':'HOUSEHOLDS_READ']));
  const page=Math.max(1,Math.min(10000,Number(req.nextUrl.searchParams.get('page'))||1));
  const where={entityType:{in:entity?[reviewEntity(entity)].filter(t=>types.includes(t)):types},...(!user.manager?{assignedToId:user.id}:{}),...(status&&['NEEDS_CORRECTION','RESUBMITTED','APPROVED'].includes(status)?{status}:{})};
- const [items,total]=await Promise.all([prisma.enrollmentReview.findMany({where,select:{id:true,entityType:true,recordId:true,status:true,reason:true,rejectedFields:true,assignedToId:true,revision:true,updatedAt:true},orderBy:{updatedAt:'desc'},take:50,skip:(page-1)*50}),prisma.enrollmentReview.count({where})]);
+ const scope={entityType:where.entityType,...(!user.manager?{assignedToId:user.id}:{})},summary=req.nextUrl.searchParams.get('summary')==='1';
+ const [items,total,counts]=await Promise.all([prisma.enrollmentReview.findMany({where,select:{id:true,entityType:true,recordId:true,status:true,reason:true,rejectedFields:true,assignedToId:true,requestedById:true,reviewedById:true,reviewedAt:true,revision:true,updatedAt:true},orderBy:{updatedAt:'desc'},take:summary?3:50,skip:summary?0:(page-1)*50}),prisma.enrollmentReview.count({where}),prisma.enrollmentReview.groupBy({by:['status'],where:scope,_count:{_all:true}})]);
  const ids=(type:string)=>items.filter(item=>item.entityType===type).map(item=>item.recordId);
  const [farmers,households,farms]=await Promise.all([prisma.farmer.findMany({where:{id:{in:ids('farmer')}},select:{id:true,firstName:true,lastName:true}}),prisma.household.findMany({where:{id:{in:ids('household')}},select:{id:true,houseNumber:true,headFirstName:true,headLastName:true}}),prisma.farm.findMany({where:{id:{in:ids('farm')}},select:{id:true,primaryCrop:true}})]);
  const names=new Map([...farmers.map(r=>['farmer:'+r.id,[r.firstName,r.lastName].join(' ')] as const),...households.map(r=>['household:'+r.id,`${r.houseNumber} · ${r.headFirstName} ${r.headLastName}`] as const),...farms.map(r=>['farm:'+r.id,`${r.primaryCrop||'Farm'} · ${r.id.slice(-8)}`] as const)]);
- return NextResponse.json({ready:true,items:items.map(item=>({...item,recordLabel:names.get(item.entityType+':'+item.recordId)||item.recordId})),total,page,manager:user.manager},{headers:{'Cache-Control':'private, no-store'}});
+ const people=await prisma.user.findMany({where:{id:{in:[...new Set(items.flatMap(i=>[i.assignedToId,i.requestedById,i.reviewedById].filter((id):id is string=>!!id)))]}},select:{id:true,displayName:true,firstName:true,lastName:true,email:true}});
+ const personNames=new Map(people.map(p=>[p.id,p.displayName||[p.firstName,p.lastName].filter(Boolean).join(' ')||p.email]));
+ const responses=items.length?await prisma.$queryRaw<{id:string;explanation:string|null}[]>(Prisma.sql`SELECT id, proposal->>'explanation' AS explanation FROM enrollment_reviews WHERE id IN (${Prisma.join(items.map(i=>i.id))})`):[];
+ const explanations=new Map(responses.map(r=>[r.id,r.explanation]));
+ return NextResponse.json({ready:true,items:items.map(item=>({...item,recordLabel:names.get(item.entityType+':'+item.recordId)||item.recordId,assignedAgentName:personNames.get(item.assignedToId||'')||null,reviewerName:personNames.get(item.reviewedById||'')||null,explanation:explanations.get(item.id)||null})),total,page,statusCounts:Object.fromEntries(counts.map(c=>[c.status,c._count._all])),generatedAt:new Date().toISOString(),manager:user.manager},{headers:{'Cache-Control':'private, no-store'}});
  }catch(e){return NextResponse.json({error:e instanceof ReportInputError?e.message:'Could not load corrections.'},{status:e instanceof ReportInputError?400:503});}}
 export async function reviewPOST(req:NextRequest){try{
  const user=await identity(req);if(user instanceof NextResponse)return user;const body=await req.json(),entity=reviewEntity(body.entity),recordId=String(body.recordId||'');

@@ -5,6 +5,8 @@ import { clusterScope,hierarchyReady } from '@/lib/cluster-hierarchy';
 import { getUserPermissions,PERMISSIONS } from '@/lib/permissions';
 import { registryPage } from '@/lib/registry-query';
 import { ReportInputError } from '@/lib/reporting/periods';
+import {clusterProfileData} from '@/lib/cluster-editor';
+import {placementSchema,requireHierarchy,writePlacement} from '@/lib/cluster-hierarchy';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
@@ -62,6 +64,12 @@ export async function GET(
     const readPermissions = actorId ? await getUserPermissions(actorId) : [];
     if (!isMobileCaller && !readPermissions.includes(PERMISSIONS.CLUSTERS_READ)) {
       return NextResponse.json({ error: 'Cluster read access required.' }, { status: 403 });
+    }
+    if(searchParams.get('view')==='edit'){
+      const ready=await hierarchyReady();
+      const cluster=await prisma.cluster.findUnique({where:{id},include:ready?{placement:true}:undefined});
+      if(!cluster)return NextResponse.json({error:'Cluster not found'},{status:404});
+      return NextResponse.json({cluster,ready},{headers:{'Cache-Control':'private, no-store'}});
     }
     const {page,limit}=registryPage(searchParams,10);
     const {ids,ready}=await clusterScope(id);
@@ -215,18 +223,10 @@ async function PUTHandler(
     const { id } = await params;
     const body = await request.json();
     const previousPhones=await prisma.cluster.findUnique({where:{id}});
-    const phoneError=normalizePhoneFields(body,['clusterLeadPhone','clusterLeadAlternativePhone','clusterLeadWhatsAppNumber'],previousPhones||{},['clusterLeadPhone']);
-    if(phoneError)return NextResponse.json({error:phoneError},{status:400});
-    const validation = clusterSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: validation.error.format() },
-        { status: 400 }
-      );
-    }
-
-    const data = validation.data;
+    const data = clusterProfileData(body,previousPhones||{});
+    const placement=body.placement===undefined?null:placementSchema.safeParse(body.placement);
+    if(placement&&!placement.success)throw new ReportInputError('Check the operational location fields.');
+    if(placement)await requireHierarchy();
 
     // Check if cluster exists
     const existingCluster = await prisma.cluster.findUnique({
@@ -254,7 +254,7 @@ async function PUTHandler(
       }
     }
 
-    const cluster = await prisma.cluster.update({
+    const cluster = await prisma.$transaction(async db=>{await db.$executeRaw`SELECT pg_advisory_xact_lock(62260501)`;const latest=await db.cluster.findUnique({where:{id}});if(body.expectedUpdatedAt&&latest?.updatedAt.toISOString()!==body.expectedUpdatedAt)throw new ReportInputError('This cluster changed since you opened it. Reload saved details before saving.');const saved=await db.cluster.update({
       where: { id },
       data: {
         ...data,
@@ -264,10 +264,11 @@ async function PUTHandler(
           select: { farmers: true }
         }
       }
-    });
+    });if(placement?.success)await writePlacement(db,id,placement.data,(session.user as {id:string}).id);return saved;},{timeout:30000});
 
     return NextResponse.json(cluster);
   } catch (error) {
+    if(error instanceof ReportInputError)return NextResponse.json({error:error.message},{status:400});
     console.error('Error updating cluster:', error);
     return NextResponse.json(
       { error: 'Failed to update cluster' },
