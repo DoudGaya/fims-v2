@@ -1,5 +1,7 @@
 # CCSA FIMS · Cluster, correction and household farm update
 
+> Update · 9 December 2026: Production database prerequisites are now applied and verified. Application publication remains with the owner. See [deployment handover](DEPLOYMENT-HANDOVER-20261209.md) for completed checks and the Git push command.
+
 Prepared 8 December 2026 for Abdulrahman Dauda Gaya, CTO, CCSA, Cosmopolitan University Abuja.
 
 This is a deployment candidate. Production records and accounts have not been changed by this implementation. The live site was inspected: the hierarchy page exists, but its database-readiness check disables structured editing. Deploy the database prerequisites and application together to enable it.
