@@ -15,11 +15,13 @@ async function POSTHandler(req: Request) {
     
     // Validate input
     const validatedData = forgotPasswordSchema.parse(body);
-    const { email } = validatedData;
+    const normalizedEmail = validatedData.email.trim().toLowerCase();
 
-    // Check if user exists
-    const user = await prisma.user.findUnique({
-      where: { email },
+    // Check if user exists (case-insensitive)
+    const user = await prisma.user.findFirst({
+      where: {
+        email: { equals: normalizedEmail, mode: 'insensitive' },
+      },
     });
 
     // Always return success message for security (don't reveal if email exists)
@@ -42,24 +44,27 @@ async function POSTHandler(req: Request) {
 
     // Save reset token to database
     await prisma.user.update({
-      where: { email },
+      where: { id: user.id },
       data: {
         passwordResetToken: resetToken,
         passwordResetExpiry: resetTokenExpiry,
       },
     });
 
-    // Send password reset email if SMTP is configured
-    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    // Send password reset email via Resend
+    if (process.env.RESEND_API_KEY) {
       try {
-        await sendPasswordResetEmail(email, resetToken, user.displayName || user.firstName || 'User');
+        await sendPasswordResetEmail(user.email, resetToken, user.displayName || user.firstName || 'User');
       } catch (emailError) {
         console.error('Failed to send password reset email:', emailError);
-        // Still return success but log the error
+        return NextResponse.json(
+          { error: 'Unable to send password reset email right now. Please try again shortly.' },
+          { status: 502 }
+        );
       }
     } else {
-      console.warn('SMTP not configured. Password reset token generated but email not sent.');
-      console.log(`Reset URL: ${process.env.NEXTAUTH_URL}/auth/reset-password?token=${resetToken}`);
+      console.warn('RESEND_API_KEY not configured. Password reset token generated but email not sent.');
+      console.log(`Reset URL: ${process.env.NEXTAUTH_URL || 'https://fims.cosmopolitan.edu.ng'}/auth/reset-password?token=${resetToken}`);
     }
 
     return NextResponse.json({ 

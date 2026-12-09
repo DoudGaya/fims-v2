@@ -10,7 +10,7 @@ function getResendClient() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-const getFromAddress = () => process.env.EMAIL_FROM || 'onboarding@resend.dev';
+const getFromAddress = () => (process.env.EMAIL_FROM || 'CCSA <noreply@ccsa.cosmopolitan.edu.ng>').replace(/^['"]|['"]$/g, '').trim();
 
 export async function sendPasswordResetEmail(email: string, resetToken: string, displayName: string) {
   const resend = getResendClient();
@@ -18,7 +18,8 @@ export async function sendPasswordResetEmail(email: string, resetToken: string, 
     throw new Error('Email service not configured');
   }
   
-  const resetUrl = `${process.env.NEXTAUTH_URL}/auth/reset-password?token=${resetToken}`;
+  const appUrl = (process.env.NEXTAUTH_URL || 'https://fims.cosmopolitan.edu.ng').replace(/\/+$/, '');
+  const resetUrl = `${appUrl}/auth/reset-password?token=${encodeURIComponent(resetToken)}`;
   
   const fromAddress = getFromAddress();
   const subject = 'Reset Your CCSA Admin Password';
